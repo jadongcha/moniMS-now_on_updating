@@ -6,6 +6,9 @@ Write upcoming changes under **[Unreleased]**; `release.ps1` moves them into the
 
 ## [Unreleased]
 
+### Changed
+- New MoniMS logo for the app, tray and installer icons.
+
 ## [0.5.3] - 2026-10-14
 
 ### Changed
