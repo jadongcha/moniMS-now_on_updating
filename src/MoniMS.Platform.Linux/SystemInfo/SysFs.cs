@@ -48,4 +48,17 @@ internal static class SysFs
             return [];
         }
     }
+
+    /// <summary>폴더가 없거나 읽을 수 없으면 빈 목록.</summary>
+    public static IReadOnlyList<string> Files(string path, string pattern)
+    {
+        try
+        {
+            return Directory.GetFiles(path, pattern);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
 }
