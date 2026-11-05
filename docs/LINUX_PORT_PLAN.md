@@ -68,12 +68,21 @@ MoniMS를 Windows와 리눅스에서 같이 돌아가게 만드는 작업 계획
 - [x] 리눅스 테스트 환경 정하기: 빠른 확인은 WSL2(Ubuntu, WSLg), 실제 바탕화면 동작은 VM 또는 실제 PC (KDE Plasma 권장) → 아래 "테스트 환경" 참고
 
 ### Phase 1. 구조 분리 (동작 변화 없음)
-- [ ] `MoniMS.Core`를 `net10.0`으로. Windows API를 쓰는 코드(`Interop/`, `Desktop/*Service`, `SystemInfo/*Provider`, `StaticInfoReader`, `Media/MediaSessions`·`AudioVolume`·`MediaApps`의 Windows 부분, `Settings/StartupRegistration`)를 새 `MoniMS.Platform.Windows`로 이동
-- [ ] Core에 인터페이스 정의 (예: `ICpuUsageSource`, `IGpuUsageSource`, `IMemoryInfoSource`, `IStaticInfoSource`, `ISensorSource`(온도·팬, 이번엔 빈 구현), `IMediaSessionSource`, `IAudioVolumeControl`, `IStartupRegistration`). 기존 `IWallpaperService`, `IThemeService`, `IDesktopIconService`는 유지
-- [ ] 각 기능이 지원되는지 알려 주는 `IPlatformCapabilities` (예: `SupportsDesktopIcons`, `SupportsPerAppVolume`)
-- [ ] App의 DI 등록을 OS별로 (`OperatingSystem.IsWindows()`)
-- [ ] 테스트: OS 무관 테스트는 `MoniMS.Core.Tests`(`net10.0`), Windows 전용은 `MoniMS.Platform.Windows.Tests`
+- [x] `MoniMS.Core`를 `net10.0`으로. Windows API를 쓰는 코드(`Interop/`, `Desktop/*Service`, `SystemInfo/*Provider`, `StaticInfoReader`, `Media/MediaSessions`·`AudioVolume`·`MediaApps`의 Windows 부분, `Settings/StartupRegistration`)를 새 `MoniMS.Platform.Windows`로 이동
+- [x] Core에 인터페이스 정의 (예: `ICpuUsageSource`, `IGpuUsageSource`, `IMemoryInfoSource`, `IStaticInfoSource`, `ISensorSource`(온도·팬, 이번엔 빈 구현), `IMediaSessionSource`, `IAudioVolumeControl`, `IStartupRegistration`). 기존 `IWallpaperService`, `IThemeService`, `IDesktopIconService`는 유지
+- [x] 각 기능이 지원되는지 알려 주는 `IPlatformCapabilities` (예: `SupportsDesktopIcons`, `SupportsPerAppVolume`)
+- [x] App의 DI 등록을 OS별로 (`OperatingSystem.IsWindows()`)
+- [x] 테스트: OS 무관 테스트는 `MoniMS.Core.Tests`(`net10.0`), Windows 전용은 `MoniMS.Platform.Windows.Tests`
 - [ ] 완료 조건: Windows에서 `dotnet build`·`dotnet test` 통과, 앱 실행 시 0.5.3과 똑같이 동작. 리눅스에서 `dotnet build src/MoniMS.Core` 와 `dotnet test tests/MoniMS.Core.Tests` 통과
+
+위 목록 말고 Phase 1에서 함께 고친 Windows 의존:
+- 파일 이름 정렬: `StrCmpLogicalW` 호출을 `IFileNameComparer`로 분리. Windows는 `ShellNameComparer`(같은 함수), 다른 OS용 `NaturalNameComparer`는 Core에 있음
+- `PresetService`: `SetApartmentState`를 Windows에서만 호출 (리눅스에서는 예외가 남)
+- `SystemMonitor.ReadDisks`: `UnauthorizedAccessException`도 건너뜀 (리눅스의 권한 없는 마운트 때문에 측정이 멈추지 않도록)
+
+뒤 단계로 넘긴 것:
+- Phase 2: `SystemMonitor`에 `ISensorSource` 연결. 지금은 등록만 되어 있고 쓰지 않음
+- Phase 6: `FileTransferRules`의 대소문자 무시 경로 비교와 `SameDrive`, `FolderReader.ValidateName`의 Windows 규칙(예약 이름 등)을 리눅스에 맞게 처리
 
 ### Phase 2. 리눅스 시스템 정보 + 온도
 - [ ] `MoniMS.Platform.Linux` 프로젝트: CPU(`/proc/stat`), 메모리(`/proc/meminfo`), GPU(AMD sysfs, NVIDIA NVML, 없으면 null), 정적 정보, 디스크 필터

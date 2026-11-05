@@ -15,7 +15,7 @@
 
 필요한 것: Windows 11, [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (`global.json`이 10.0.100 이상을 요구), [Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk/) (아무 버전, Visual Studio의 "Windows 11 SDK" 구성 요소로도 설치됨), 그리고 Visual Studio 2026 / 2022 최신판 또는 VS Code + C# Dev Kit.
 
-Windows SDK는 빌드할 때만 씁니다. 음악 위젯이 쓰는 WinRT API(`Windows.Media.Control`)의 C# 코드를 C#/WinRT가 SDK의 형식 정보(`Windows Kits\10\UnionMetadata`)로 만들어 MoniMS.Core에 넣습니다. Windows SDK 전체 투영(`Microsoft.Windows.SDK.NET.dll`, 약 25MB) 대신 필요한 형식만 만들어서 배포 크기는 약 2MB만 늘어납니다 (`MoniMS.Core.csproj`의 `CsWinRTIncludes`). 투영할 형식을 더하다가 빌드 오류가 나면 그 형식이 끌어오는 다른 네임스페이스를 `CsWinRTExcludes`로 빼거나 필요한 형식을 더하세요.
+Windows SDK는 빌드할 때만 씁니다. 음악 위젯이 쓰는 WinRT API(`Windows.Media.Control`)의 C# 코드를 C#/WinRT가 SDK의 형식 정보(`Windows Kits\10\UnionMetadata`)로 만들어 MoniMS.Platform.Windows에 넣습니다. Windows SDK 전체 투영(`Microsoft.Windows.SDK.NET.dll`, 약 25MB) 대신 필요한 형식만 만들어서 배포 크기는 약 2MB만 늘어납니다 (`MoniMS.Platform.Windows.csproj`의 `CsWinRTIncludes`). 투영할 형식을 더하다가 빌드 오류가 나면 그 형식이 끌어오는 다른 네임스페이스를 `CsWinRTExcludes`로 빼거나 필요한 형식을 더하세요.
 
 ```powershell
 cd moniMS
@@ -44,16 +44,24 @@ Visual Studio에서는 `MoniMS.sln`을 열고 **MoniMS.App**을 시작 프로젝
 
 ```
 MoniMS.sln
-├─ src/MoniMS.Core            UI와 무관한 로직 (테스트 가능)
-│  ├─ AppPaths.cs             데이터 폴더 위치 (%APPDATA%\MoniMS)
-│  ├─ SystemInfo/             CPU·GPU·메모리·네트워크·디스크·OS·하드웨어 정보 수집
+├─ src/MoniMS.Core            UI와 OS에 무관한 로직 (net10.0, 리눅스에서도 빌드·테스트됨)
+│  ├─ AppPaths.cs             데이터 폴더 위치 (%APPDATA%\MoniMS, 리눅스는 ~/.config/MoniMS)
+│  ├─ IPlatformCapabilities   지금 OS에서 되는 기능
+│  ├─ SystemInfo/             SystemMonitor(측정 주기), 소스 인터페이스(ISystemSources), 네트워크, 디스크
 │  ├─ Presets/                프리셋 모델, JSON 저장소, PresetService (캡처/적용),
 │  │                          위젯 4종 레이아웃 모델, WidgetSizing(화면 비율), ImageStore(사진 보관)
-│  ├─ Desktop/                배경화면(COM), 테마(레지스트리), 아이콘 배치(ListView), 색상 유틸
-│  ├─ Settings/               앱 설정, 자동 실행 등록
-│  ├─ Files/                  파일 위젯: 폴더 읽기·정렬·이름 규칙, 끌어 놓기/붙여넣기 규칙
-│  ├─ Media/                  음악 위젯: 미디어 세션 감시·조작(MediaSessions), 보여 줄 세션 고르기, 재생 위치 추정,
-│  │                          앱 ID → 앱 이름·프로세스(MediaApps), 앱별·전체 음량(AudioVolume, Core Audio)
+│  ├─ Desktop/                배경화면·테마·아이콘 인터페이스(IDesktopServices), 색상 유틸
+│  ├─ Settings/               앱 설정, 자동 실행 인터페이스
+│  ├─ Files/                  파일 위젯: 폴더 읽기·정렬·이름 규칙, 끌어 놓기/붙여넣기 규칙, 이름 비교 인터페이스와 기본 구현
+│  └─ Media/                  음악 위젯: 세션·음량 인터페이스, 보여 줄 세션 고르기, 재생 위치 추정
+├─ src/MoniMS.Platform.Windows  Core 인터페이스의 Windows 구현 (net10.0-windows)
+│  ├─ WindowsPlatformServices AddWindowsPlatform(): 구현을 DI에 등록
+│  ├─ SystemInfo/             CPU·GPU(성능 카운터), 메모리, OS·하드웨어 정보(레지스트리)
+│  ├─ Desktop/                배경화면(COM), 테마(레지스트리), 아이콘 배치(ListView)
+│  ├─ Settings/               자동 실행 등록 (Run 키)
+│  ├─ Files/                  파일 탐색기 순서 비교 (StrCmpLogicalW)
+│  ├─ Media/                  미디어 세션 감시·조작(MediaSessions), 앱 ID → 앱 이름·프로세스(MediaApps),
+│  │                          앱별·전체 음량(AudioVolume, Core Audio)
 │  └─ Interop/                Win32 P/Invoke, COM 인터페이스 (배경화면, Core Audio)
 ├─ src/MoniMS.App             WPF 앱 (MVVM: CommunityToolkit.Mvvm, DI: Microsoft.Extensions.DependencyInjection)
 │  ├─ Program.cs              시작점: Velopack 처리 → WPF 앱 실행
@@ -71,14 +79,16 @@ MoniMS.sln
 │  ├─ Controls/OutlinedText   외곽선 글자
 │  ├─ Logging/FileLogger      파일 로그
 │  └─ Themes/                 공통 스타일(Styles.xaml), 설정 창 색상(Light.xaml, Dark.xaml)
-├─ tests/MoniMS.Core.Tests    xUnit 단위 테스트
+├─ tests/MoniMS.Core.Tests    xUnit 단위 테스트 (OS 무관, net10.0)
+├─ tests/MoniMS.Platform.Windows.Tests  Windows 전용 테스트 (드라이브 문자·숨김 속성·파일 탐색기 순서, DI 등록 확인)
 └─ .github/workflows          CI(빌드·테스트), Release(태그 → 설치 파일 → GitHub Release)
 ```
 
 **설계 원칙**
 
-- Core는 WPF를 모릅니다. UI가 필요한 부분은 인터페이스로 뒤집었습니다. 예를 들어 프리셋은 위젯을 `IWidgetLayoutHost`·`IImageWidgetHost`·`IFileWidgetHost`·`IMediaWidgetHost`로 다루고, App의 위젯 컨트롤러가 이를 구현합니다.
-- Windows에 닿는 서비스는 인터페이스(`IWallpaperService`, `IThemeService`, `IDesktopIconService` …)와 DI로 연결되어 있어서, 테스트에서 가짜 구현으로 바꿀 수 있습니다. 파일 위치를 쓰는 클래스(`PresetStore`, `ImageStore` …)는 테스트에서 임시 폴더를 받습니다.
+- Core는 WPF도 OS도 모릅니다. UI가 필요한 부분은 인터페이스로 뒤집었습니다. 예를 들어 프리셋은 위젯을 `IWidgetLayoutHost`·`IImageWidgetHost`·`IFileWidgetHost`·`IMediaWidgetHost`로 다루고, App의 위젯 컨트롤러가 이를 구현합니다.
+- OS에 닿는 서비스는 Core의 인터페이스(`IWallpaperService`, `IThemeService`, `ICpuUsageSource`, `IMediaSessionSource` …) 뒤에 있고, 구현은 `MoniMS.Platform.Windows`에 있습니다. App은 `OperatingSystem.IsWindows()`로 확인한 뒤 `AddWindowsPlatform()`으로 등록합니다. 그래서 테스트에서 가짜 구현으로 바꿀 수 있습니다.
+- 오래 걸리는 준비(성능 카운터 등)는 생성자가 아니라 `Initialize()`에 둡니다. DI가 UI 스레드에서 서비스를 만들기 때문에, 생성자에 두면 위젯이 늦게 뜹니다. 파일 위치를 쓰는 클래스(`PresetStore`, `ImageStore` …)는 테스트에서 임시 폴더를 받습니다.
 - 프리셋을 적용할 때 한 항목이 실패해도 나머지는 계속 적용되고, 실패한 항목은 경고로 알려 줍니다.
 - 위젯 4종과 설정 창은 같은 UI 스레드를 씁니다. 오래 걸리거나 멈출 수 있는 일(프리셋의 바탕화면 적용, 폴더 읽기, 셸 아이콘, 파일 복사·삭제)은 백그라운드나 별도 STA 스레드에서 합니다.
 
