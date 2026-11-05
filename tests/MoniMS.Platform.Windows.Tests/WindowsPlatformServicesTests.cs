@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using MoniMS.Core;
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Media;
+using MoniMS.Core.Settings;
 using MoniMS.Core.SystemInfo;
 
 namespace MoniMS.Platform.Windows.Tests;
@@ -29,6 +31,9 @@ public class WindowsPlatformServicesTests
     [InlineData(typeof(IWallpaperService))]
     [InlineData(typeof(IThemeService))]
     [InlineData(typeof(IDesktopIconService))]
+    [InlineData(typeof(IMediaSessionSource))]
+    [InlineData(typeof(IAudioVolumeControl))]
+    [InlineData(typeof(IStartupRegistration))]
     public void Every_platform_service_is_registered(Type service)
     {
         using var provider = Build();

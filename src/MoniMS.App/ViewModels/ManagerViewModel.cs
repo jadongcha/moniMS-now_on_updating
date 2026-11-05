@@ -72,6 +72,7 @@ public sealed partial class ManagerViewModel : ObservableObject
     private readonly WidgetController _widget;
     private readonly TrayIconService _tray;
     private readonly ISettingsStore _settings;
+    private readonly IStartupRegistration _startup;
     private bool _loadingWidget;
 
     private readonly UpdateService _updates;
@@ -79,7 +80,7 @@ public sealed partial class ManagerViewModel : ObservableObject
 
     public ManagerViewModel(PresetService presets, WidgetController widget, TrayIconService tray, ISettingsStore settings,
         UpdateService updates, ImageWidgetViewModel image, IThemeService theme, FileWidgetSettingsViewModel files,
-        MediaWidgetSettingsViewModel media)
+        MediaWidgetSettingsViewModel media, IStartupRegistration startup)
     {
         Image = image;
         Files = files;
@@ -92,7 +93,8 @@ public sealed partial class ManagerViewModel : ObservableObject
         _widget = widget;
         _tray = tray;
         _settings = settings;
-        _startWithWindows = StartupRegistration.IsEnabled;
+        _startup = startup;
+        _startWithWindows = startup.IsEnabled;
         _isDarkMode = settings.Current.UiTheme == UiTheme.Dark;
         GraphColor = new ColorPickerViewModel("graph color", theme.GetAccentColor, _ => PushWidget());
         ReloadPresets();
@@ -440,7 +442,7 @@ public sealed partial class ManagerViewModel : ObservableObject
     }
 
     partial void OnStartWithWindowsChanged(bool value) =>
-        Run(() => StartupRegistration.Set(value, Environment.ProcessPath!));
+        Run(() => _startup.Set(value, Environment.ProcessPath!));
 
     private T? Run<T>(Func<T> action) where T : class
     {

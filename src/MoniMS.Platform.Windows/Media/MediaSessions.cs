@@ -1,12 +1,13 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using MoniMS.Core.Media;
 using Windows.Foundation;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
 using Session = Windows.Media.Control.GlobalSystemMediaTransportControlsSession;
 using Status = Windows.Media.Control.GlobalSystemMediaTransportControlsSessionPlaybackStatus;
 
-namespace MoniMS.Core.Media;
+namespace MoniMS.Platform.Windows.Media;
 
 /// <summary>
 /// Windows 미디어 제어(GlobalSystemMediaTransportControls)로 재생 중인 앱을 지켜보고 조작한다.
@@ -17,7 +18,7 @@ namespace MoniMS.Core.Media;
 /// 상태는 모두 <see cref="Acquire"/>를 처음 부른 스레드(UI)에서 바꾸고, <see cref="Changed"/>도 거기서 알린다.
 /// Windows가 보내는 이벤트(스레드 풀)는 그 스레드로 넘긴다. 쓰는 곳이 없으면(위젯 숨김, 설정 창 닫힘) 구독을 끊는다.
 /// </remarks>
-public sealed class MediaSessions : IDisposable
+public sealed class MediaSessions : IMediaSessionSource
 {
     /// <summary>이보다 큰 앨범 아트는 받지 않는다.</summary>
     private const int MaxThumbnailBytes = 4 * 1024 * 1024;

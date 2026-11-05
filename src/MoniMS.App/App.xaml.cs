@@ -96,8 +96,6 @@ public partial class App : Application
         services.AddSingleton<IPresetStore>(sp => new PresetStore(logger: sp.GetRequiredService<ILogger<PresetStore>>()));
         services.AddSingleton<ISystemMonitor, SystemMonitor>();
         services.AddSingleton<PresetService>();
-        services.AddSingleton<MediaSessions>();
-        services.AddSingleton<AudioVolume>();
 
         // App
         services.AddSingleton<WidgetViewModel>();

@@ -1,5 +1,8 @@
 namespace MoniMS.Core.Media;
 
+/// <summary>미디어 세션을 낸 앱: 보여 줄 이름과, 그 앱의 소리 세션을 찾을 프로세스 이름들 (확장자 없이).</summary>
+public sealed record MediaAppInfo(string Name, IReadOnlyList<string> ProcessNames);
+
 /// <summary>미디어 세션 하나 (Windows 미디어 제어에 나오는 앱 하나).</summary>
 /// <param name="Id">앱 ID (AppUserModelID).</param>
 public sealed record MediaSessionInfo(string Id, string AppName, bool IsPlaying, string Title, string Artist);

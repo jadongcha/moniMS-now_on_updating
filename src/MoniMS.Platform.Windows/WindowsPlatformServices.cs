@@ -1,8 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
 using MoniMS.Core;
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Media;
+using MoniMS.Core.Settings;
 using MoniMS.Core.SystemInfo;
 using MoniMS.Platform.Windows.Desktop;
+using MoniMS.Platform.Windows.Media;
+using MoniMS.Platform.Windows.Settings;
 using MoniMS.Platform.Windows.SystemInfo;
 
 namespace MoniMS.Platform.Windows;
@@ -25,6 +29,12 @@ public static class WindowsPlatformServices
         services.AddSingleton<IWallpaperService, WallpaperService>();
         services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<IDesktopIconService, DesktopIconService>();
+
+        // 음악
+        services.AddSingleton<IMediaSessionSource, MediaSessions>();
+        services.AddSingleton<IAudioVolumeControl, AudioVolume>();
+
+        services.AddSingleton<IStartupRegistration, StartupRegistration>();
         return services;
     }
 }

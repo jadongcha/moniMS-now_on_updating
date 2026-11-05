@@ -1,14 +1,15 @@
 using Microsoft.Win32;
+using MoniMS.Core.Settings;
 
-namespace MoniMS.Core.Settings;
+namespace MoniMS.Platform.Windows.Settings;
 
 /// <summary>HKCU\...\Run 에 등록해 Windows 로그인 시 자동 실행.</summary>
-public static class StartupRegistration
+public sealed class StartupRegistration : IStartupRegistration
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "MoniMS";
 
-    public static bool IsEnabled
+    public bool IsEnabled
     {
         get
         {
@@ -17,7 +18,7 @@ public static class StartupRegistration
         }
     }
 
-    public static void Set(bool enabled, string executablePath)
+    public void Set(bool enabled, string executablePath)
     {
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
         if (enabled)

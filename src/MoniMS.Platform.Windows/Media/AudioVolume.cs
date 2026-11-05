@@ -1,16 +1,14 @@
 using System.Runtime.InteropServices;
 using MoniMS.Core.Interop;
+using MoniMS.Core.Media;
 
-namespace MoniMS.Core.Media;
-
-/// <summary>음량 (0 ~ 1)과 음소거.</summary>
-public readonly record struct VolumeState(float Level, bool Muted);
+namespace MoniMS.Platform.Windows.Media;
 
 /// <summary>
 /// 앱별 음량(볼륨 믹서의 앱 항목)과 Windows 전체 음량. 기본 출력 장치(스피커/헤드폰) 기준.
 /// 앱은 프로세스 이름으로 찾는다. 브라우저는 소리를 내는 프로세스가 따로 있어도 이름이 같다 (chrome.exe 등).
 /// </summary>
-public sealed class AudioVolume
+public sealed class AudioVolume : IAudioVolumeControl
 {
     private const int eRender = 0;
     private const int eMultimedia = 1;
@@ -29,10 +27,10 @@ public sealed class AudioVolume
 
     // ================= Windows 전체 =================
 
-    public static VolumeState? GetSystem() => WithEndpoint<VolumeState?>(v =>
+    public VolumeState? GetSystem() => WithEndpoint<VolumeState?>(v =>
         v.GetMasterVolumeLevelScalar(out var level) == 0 && v.GetMute(out var muted) == 0 ? new VolumeState(level, muted) : null);
 
-    public static bool SetSystem(float level) => WithEndpoint(v =>
+    public bool SetSystem(float level) => WithEndpoint(v =>
     {
         var ok = v.SetMasterVolumeLevelScalar(Math.Clamp(level, 0, 1), ref _eventContext) == 0;
         if (ok && level > 0)
@@ -40,7 +38,7 @@ public sealed class AudioVolume
         return ok;
     });
 
-    public static bool SetSystemMute(bool mute) => WithEndpoint(v => v.SetMute(mute, ref _eventContext) == 0);
+    public bool SetSystemMute(bool mute) => WithEndpoint(v => v.SetMute(mute, ref _eventContext) == 0);
 
     // ================= 앱별 =================
 

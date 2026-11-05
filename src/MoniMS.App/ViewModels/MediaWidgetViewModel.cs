@@ -17,8 +17,8 @@ public sealed partial class MediaWidgetViewModel : ObservableObject, IDisposable
     private const string PlayGlyph = "";
     private const string PauseGlyph = "";
 
-    private readonly MediaSessions _media;
-    private readonly AudioVolume _volume;
+    private readonly IMediaSessionSource _media;
+    private readonly IAudioVolumeControl _volume;
 
     /// <summary>재생 중일 때 1초마다 진행 막대를 움직인다 (앱은 위치를 가끔만 알려 준다).</summary>
     private readonly DispatcherTimer _clock;
@@ -38,7 +38,7 @@ public sealed partial class MediaWidgetViewModel : ObservableObject, IDisposable
     private byte[]? _artBytes;
     private int _artVersion;
 
-    public MediaWidgetViewModel(MediaSessions media, AudioVolume volume)
+    public MediaWidgetViewModel(IMediaSessionSource media, IAudioVolumeControl volume)
     {
         _media = media;
         _volume = volume;
@@ -318,7 +318,7 @@ public sealed partial class MediaWidgetViewModel : ObservableObject, IDisposable
         VolumeState? state;
         if (_volumeTarget == MediaVolumeTarget.System)
         {
-            state = AudioVolume.GetSystem();
+            state = _volume.GetSystem();
             VolumeToolTip = "Windows volume · click the speaker to mute";
         }
         else if (_media.Current is { } now)
@@ -349,7 +349,7 @@ public sealed partial class MediaWidgetViewModel : ObservableObject, IDisposable
         if (_syncingVolume)
             return;
         var level = (float)(Math.Clamp(value, 0, 100) / 100);
-        var ok = _volumeTarget == MediaVolumeTarget.System ? AudioVolume.SetSystem(level) : _volume.SetApp(AppProcesses, level);
+        var ok = _volumeTarget == MediaVolumeTarget.System ? _volume.SetSystem(level) : _volume.SetApp(AppProcesses, level);
         if (ok && level > 0 && IsMuted)
             SetMutedSilently(false); // 막대를 올리면 음소거도 풀린다
     }
@@ -358,7 +358,7 @@ public sealed partial class MediaWidgetViewModel : ObservableObject, IDisposable
     private void ToggleMute()
     {
         var mute = !IsMuted;
-        var ok = _volumeTarget == MediaVolumeTarget.System ? AudioVolume.SetSystemMute(mute) : _volume.SetAppMute(AppProcesses, mute);
+        var ok = _volumeTarget == MediaVolumeTarget.System ? _volume.SetSystemMute(mute) : _volume.SetAppMute(AppProcesses, mute);
         if (ok)
             SetMutedSilently(mute);
     }
