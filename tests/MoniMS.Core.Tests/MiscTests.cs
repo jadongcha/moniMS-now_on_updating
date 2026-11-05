@@ -18,6 +18,12 @@ public class MiscTests
     public void Format_temperature_rounds_to_whole_degrees(double celsius, string expected) =>
         Assert.Equal(expected, Format.Temperature(celsius));
 
+    [Fact]
+    public void Temperature_line_shows_the_value() => Assert.Equal("Temp 58°C", Format.TemperatureLine(58.4));
+
+    [Fact]
+    public void Temperature_line_is_null_without_a_value_so_the_widget_can_hide_it() => Assert.Null(Format.TemperatureLine(null));
+
     [Theory]
     [InlineData(1, 2, 38, "1 day, 2 hours, 38 mins")]
     [InlineData(3, 1, 1, "3 days, 1 hour, 1 min")]

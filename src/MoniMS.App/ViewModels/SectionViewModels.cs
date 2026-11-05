@@ -21,11 +21,11 @@ public abstract class SectionViewModel : ObservableObject
     {
         WidgetSection.System => new SystemSectionViewModel(info),
         WidgetSection.Cpu => new GaugeSectionViewModel(kind, "CPU", (s, i) =>
-            (s.CpuPercent, $"{i.LogicalProcessors} threads")),
+            (s.CpuPercent, $"{i.LogicalProcessors} threads"), s => s.CpuTemperature),
         WidgetSection.Memory => new GaugeSectionViewModel(kind, "RAM", (s, _) =>
             (s.MemoryPercent, $"{Format.Bytes(s.MemoryUsedBytes)} / {Format.Bytes(s.MemoryTotalBytes)}")),
         WidgetSection.Gpu => new GaugeSectionViewModel(kind, "GPU", (s, i) =>
-            (s.GpuPercent, GpuDetail(s, i))),
+            (s.GpuPercent, GpuDetail(s, i)), s => s.GpuTemperature),
         WidgetSection.Disk => new DiskSectionViewModel(),
         WidgetSection.Network => new NetworkSectionViewModel(),
         WidgetSection.Uptime => new UptimeSectionViewModel(),
@@ -77,19 +77,26 @@ public sealed partial class GaugeSectionViewModel : SectionViewModel
 {
     public const int HistoryLength = 60;
     private readonly Func<SystemSnapshot, StaticSystemInfo, (double? Percent, string Detail)> _read;
+    private readonly Func<SystemSnapshot, double?>? _temperature;
     private readonly Queue<double> _history = new();
 
     public GaugeSectionViewModel(WidgetSection kind, string title,
-        Func<SystemSnapshot, StaticSystemInfo, (double? Percent, string Detail)> read) : base(kind)
+        Func<SystemSnapshot, StaticSystemInfo, (double? Percent, string Detail)> read,
+        Func<SystemSnapshot, double?>? temperature = null) : base(kind)
     {
         Title = title;
         _read = read;
+        _temperature = temperature;
     }
 
     public string Title { get; }
 
     [ObservableProperty] private string _percentText = "--";
     [ObservableProperty] private string _detail = "";
+
+    /// <summary>온도를 모르면 null이고, 위젯에서 줄이 접힌다.</summary>
+    [ObservableProperty] private string? _temperatureText;
+
     [ObservableProperty] private double _fraction;
     [ObservableProperty] private PointCollection _linePoints = [];
     [ObservableProperty] private PointCollection _areaPoints = [];
@@ -98,6 +105,7 @@ public sealed partial class GaugeSectionViewModel : SectionViewModel
     {
         var (percent, detail) = _read(snapshot, info);
         Detail = detail;
+        TemperatureText = Format.TemperatureLine(_temperature?.Invoke(snapshot));
         if (percent is not { } p)
         {
             PercentText = "--";

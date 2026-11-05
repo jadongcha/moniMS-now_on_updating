@@ -23,6 +23,9 @@ public static class Format
 
     public static string Temperature(double celsius) => celsius.ToString("0", CultureInfo.InvariantCulture) + "°C";
 
+    /// <summary>위젯의 온도 줄. 온도를 모르면 null이고 위젯은 줄을 숨긴다.</summary>
+    public static string? TemperatureLine(double? celsius) => celsius is { } c ? $"Temp {Temperature(c)}" : null;
+
     /// <summary>"1 day, 2 hours, 38 mins" (1이면 단수).</summary>
     public static string Uptime(TimeSpan t)
     {
