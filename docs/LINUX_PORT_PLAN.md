@@ -81,15 +81,34 @@ MoniMS를 Windows와 리눅스에서 같이 돌아가게 만드는 작업 계획
 - `SystemMonitor.ReadDisks`: `UnauthorizedAccessException`이 나는 드라이브도 건너뜀 (리눅스의 권한 없는 마운트 때문에 측정이 멈추지 않도록). Windows에도 적용되는, 이 단계의 유일한 동작 변경이다. 전에는 그런 드라이브가 있으면 디스크를 읽는 틱의 정보가 통째로 빠졌다
 
 뒤 단계로 넘긴 것:
-- Phase 2: `SystemMonitor`에 `ISensorSource` 연결. 지금은 등록만 되어 있고 쓰지 않음
+- Phase 2 (완료): `SystemMonitor`에 `ISensorSource` 연결
 - Phase 6: `FileTransferRules`의 대소문자 무시 경로 비교와 `SameDrive`, `FolderReader.ValidateName`의 Windows 규칙(예약 이름 등)을 리눅스에 맞게 처리
 
 ### Phase 2. 리눅스 시스템 정보 + 온도
-- [ ] `MoniMS.Platform.Linux` 프로젝트: CPU(`/proc/stat`), 메모리(`/proc/meminfo`), GPU(AMD sysfs, NVIDIA NVML, 없으면 null), 정적 정보, 디스크 필터
-- [ ] 온도·팬 `ISensorSource`: 리눅스 `/sys/class/hwmon/hwmon*/temp*_input`·`temp*_label`·`fan*_input` (coretemp, k10temp, amdgpu, nvme 등). CPU 패키지 온도와 GPU 온도를 골라내는 규칙
-- [ ] 모든 파서는 루트 경로를 인자로 받아 가짜 `/proc`, `/sys` 폴더로 테스트
-- [ ] 정보 위젯에 온도 줄 추가 (지원 안 되면 숨김). 이 단계에서는 WPF UI에 최소한으로
-- [ ] 완료 조건: 리눅스(WSL2 포함)에서 콘솔 진단 명령(`MoniMS --diagnose` 같은)이나 테스트로 값 확인. Windows 동작 그대로
+- [x] `MoniMS.Platform.Linux` 프로젝트: CPU(`/proc/stat`), 메모리(`/proc/meminfo`), GPU(AMD sysfs, NVIDIA NVML, 없으면 null), 정적 정보, 디스크 필터
+- [x] 온도·팬 `ISensorSource`: 리눅스 `/sys/class/hwmon/hwmon*/temp*_input`·`temp*_label`·`fan*_input` (coretemp, k10temp, amdgpu, nvme 등). CPU 패키지 온도와 GPU 온도를 골라내는 규칙
+- [x] 모든 파서는 루트 경로를 인자로 받아 가짜 `/proc`, `/sys` 폴더로 테스트
+- [x] 정보 위젯에 온도 줄 추가 (지원 안 되면 숨김). 이 단계에서는 WPF UI에 최소한으로
+- [x] 완료 조건: 리눅스(WSL2 포함)에서 콘솔 진단 명령(`MoniMS --diagnose` 같은)이나 테스트로 값 확인. Windows 동작 그대로
+
+위 목록과 달라진 점:
+- 진단 명령은 `MoniMS --diagnose`가 아니라 별도 콘솔 프로젝트 `src/MoniMS.Diagnose`다. WPF 앱은 리눅스에서 실행되지 않기 때문이다. 실행: `dotnet run --project src/MoniMS.Diagnose`
+- 디스크 목록도 OS마다 달라서 `IDiskSource`를 새로 만들었다. Windows 쪽 코드는 `SystemMonitor`에서 `WindowsDiskSource`로 그대로 옮겼다
+- GPU 절전 규칙을 추가했다. 자는 GPU의 값을 읽지 않고, 절전을 쓰는 NVIDIA 카드(`power/control`이 `auto`)는 NVML 연결을 읽을 때마다 닫는다
+
+WSL2에서 확인한 것: OS, 커널, CPU 이름, CPU 사용률(`/proc/stat` 직접 계산과 비교), 메모리, 디스크(`df`와 비교, `/`만 표시), 네트워크, 가동 시간(`/proc/uptime`과 비교), 실제 심볼릭 링크 폴더 열거, GPU·보드·센서가 없을 때의 표시.
+
+**미검증** (실제 리눅스 PC가 생기면 진단 명령으로 확인):
+- 실제 GPU 사용률과 VRAM, `pci.ids`의 실제 GPU 이름
+- 실제 온도·팬 값과 CPU·GPU 대표 온도 선택 규칙. 지금은 일반적으로 알려진 드라이버 이름과 라벨로 만든 가짜 폴더로만 테스트했고, 실제 기기의 출력과 비교한 적이 없다
+- NVML 호출 전체. 진짜 `libnvidia-ml.so.1`로 실행한 적이 없고, 라이브러리가 없을 때의 동작만 확인했다
+- GPU 절전 규칙. 노트북의 외장 GPU로 확인한 적이 없다
+
+온도 줄의 모양은 임시 가짜 값으로 Windows에서 확인했다. 드라이브 3개일 때 위젯 높이 안에 들어오고, 드라이브가 더 많으면 넘칠 수 있다. Windows는 센서가 없어서 지금은 줄이 나타나지 않는다.
+
+뒤 단계로 넘긴 것:
+- Phase 3: 앱에 `AddLinuxPlatform()` 연결, 진단 명령을 `MoniMS --diagnose`로 옮기기, 위젯 기본 높이 다시 보기. `StaticInfo`는 UI 스레드에서 처음 읽힐 수 있는데 리눅스는 `pci.ids`와 NVML을 읽으므로 시작이 느려지지 않는지 확인
+- Phase 5·6: `IPlatformCapabilities`의 리눅스 구현
 
 ### Phase 3. UI를 Avalonia로 이전 + 언어 변경
 - [ ] Avalonia 11 프로젝트로 새 앱(`MoniMS.App`을 교체), MVVM·DI·CommunityToolkit 유지

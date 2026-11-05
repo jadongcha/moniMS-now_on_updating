@@ -26,6 +26,14 @@ dotnet publish src/MoniMS.App -c Release -r win-x64 --self-contained false -o pu
 
 Visual Studio에서는 `MoniMS.sln`을 열고 **MoniMS.App**을 시작 프로젝트로 지정한 뒤 F5를 누르면 됩니다.
 
+리눅스(WSL2 포함)에서는 앱 대신 진단 프로그램으로 읽은 값을 확인합니다. `MoniMS.sln`은 WPF 프로젝트 때문에 리눅스에서 빌드되지 않으니 프로젝트를 직접 지정합니다.
+
+```bash
+dotnet run --project src/MoniMS.Diagnose
+dotnet test tests/MoniMS.Core.Tests
+dotnet test tests/MoniMS.Platform.Linux.Tests
+```
+
 실행하면 알림 영역(트레이)에 아이콘이 생깁니다. 아이콘을 더블클릭하면 설정 창이 열리고, 우클릭 메뉴에서 할 수 있는 일:
 
 - 프리셋 적용 (마지막으로 적용한 프리셋에 체크 표시)
@@ -63,6 +71,10 @@ MoniMS.sln
 │  ├─ Media/                  미디어 세션 감시·조작(MediaSessions), 앱 ID → 앱 이름·프로세스(MediaApps),
 │  │                          앱별·전체 음량(AudioVolume, Core Audio)
 │  └─ Interop/                Win32 P/Invoke, COM 인터페이스 (배경화면, Core Audio)
+├─ src/MoniMS.Platform.Linux  Core 인터페이스의 리눅스 구현 (net10.0, 지금은 시스템 정보만)
+│  ├─ LinuxPlatformServices   AddLinuxPlatform(): 구현을 DI에 등록. 앱에는 Phase 3에서 연결
+│  └─ SystemInfo/             CPU·메모리(/proc), GPU(sysfs, NVML), OS·하드웨어 정보, 디스크(/proc/self/mounts), 온도·팬(hwmon)
+├─ src/MoniMS.Diagnose        리눅스에서 읽은 값을 출력하는 콘솔 프로그램 (WPF 앱이 리눅스에서 실행되지 않아서 따로 있음)
 ├─ src/MoniMS.App             WPF 앱 (MVVM: CommunityToolkit.Mvvm, DI: Microsoft.Extensions.DependencyInjection)
 │  ├─ Program.cs              시작점: Velopack 처리 → WPF 앱 실행
 │  ├─ App.xaml.cs             중복 실행 방지, DI 구성, 위젯·트레이 시작, 업데이트 확인
@@ -81,6 +93,7 @@ MoniMS.sln
 │  └─ Themes/                 공통 스타일(Styles.xaml), 설정 창 색상(Light.xaml, Dark.xaml)
 ├─ tests/MoniMS.Core.Tests    xUnit 단위 테스트 (OS 무관, net10.0)
 ├─ tests/MoniMS.Platform.Windows.Tests  Windows 전용 테스트 (드라이브 문자·숨김 속성·파일 탐색기 순서, DI 등록 확인)
+├─ tests/MoniMS.Platform.Linux.Tests  리눅스 구현 테스트 (임시 폴더의 가짜 /proc, /sys를 읽어서 Windows에서도 돌아감)
 └─ .github/workflows          CI(빌드·테스트), Release(태그 → 설치 파일 → GitHub Release)
 ```
 
@@ -129,12 +142,18 @@ MoniMS.sln
 | 네트워크 | 기본 게이트웨이가 있는 활성 어댑터(여럿이면 가장 빠른 것)를 주 네트워크로 봄. 네트워크 변경 알림이 오거나 60초가 지나면 다시 고름 |
 | 하드웨어 이름 | CPU·메인보드는 레지스트리 `HARDWARE\DESCRIPTION\System\...`에서 읽음 (WMI는 부팅 직후 수 초가 걸림). GPU 이름과 메모리 크기는 디스플레이 드라이버 레지스트리(`qwMemorySize`) |
 | OS 이름 | 레지스트리의 ProductName은 Windows 11에서도 "Windows 10"이라서 빌드 번호(22000 이상)로 판단 |
+| 리눅스 CPU·메모리 | CPU는 `/proc/stat`을 이전 값과 비교 (유휴 = idle + iowait, 첫 값은 0). 메모리는 `/proc/meminfo`의 `MemAvailable` |
+| 리눅스 GPU | AMD는 `/sys/class/drm/card*/device`의 `gpu_busy_percent`·`mem_info_vram_used`, NVIDIA는 NVML(`libnvidia-ml.so.1`, 배포하지 않고 시스템의 것을 부름), 인텔은 "unavailable". 여러 개면 가장 바쁜 GPU. 자는 GPU(`power/runtime_status`가 `suspended`)는 깨우지 않으려고 읽지 않고, 절전을 쓰는 NVIDIA 카드(`power/control`이 `auto`)는 잠들 수 있도록 NVML 연결을 읽을 때마다 닫음 |
+| 리눅스 디스크 | `/proc/self/mounts`에서 실제 로컬 파일시스템만 허용 목록으로 고름. `/boot`, `/efi`, loop 장치는 빼고, 같은 장치는 가장 짧은 경로 하나만 |
+| 리눅스 온도·팬 | `/sys/class/hwmon/hwmon*`의 `temp*_input`(밀리도)·`fan*_input`(RPM), NVIDIA 독점 드라이버는 NVML. CPU 대표: `coretemp` > `k10temp` > `zenpower` > `cpu_thermal` 중 드라이버 하나 (`Package id N`, `Tdie`, `Tctl` 순). GPU 대표: `amdgpu`·`radeon`·`nouveau`·`i915`·`xe`·NVML에서 장치마다 하나 (`edge`, `pkg`, 첫 온도 순). `acpitz`는 메인보드 값이라 쓰지 않음. 값은 디스크처럼 5틱마다 읽음 |
 
 **알려진 제약**
 
 - 아이콘 배치를 쓰려면 바탕화면에서 **아이콘 자동 정렬**을 꺼야 합니다 (우클릭 → 보기).
 - '시작/작업표시줄에 강조색 표시'는 Windows 규칙상 시스템이 다크 모드일 때만 적용됩니다.
-- CPU·GPU 온도와 팬 속도는 아직 지원하지 않습니다. 추가하려면 LibreHardwareMonitor와 관리자 권한이 필요합니다.
+- Windows에서는 CPU·GPU 온도와 팬 속도를 아직 지원하지 않습니다. 추가하려면 LibreHardwareMonitor와 관리자 권한이 필요합니다. 값이 없으면 정보 위젯의 온도 줄은 숨겨집니다.
+- 리눅스에서는 외장 USB 디스크도 디스크 목록에 보입니다 (Windows는 고정 드라이브만).
+- 리눅스에서는 가동 시간에 절전 시간이 빠질 수 있습니다 (`Environment.TickCount64`).
 
 ## 릴리스 방법
 
