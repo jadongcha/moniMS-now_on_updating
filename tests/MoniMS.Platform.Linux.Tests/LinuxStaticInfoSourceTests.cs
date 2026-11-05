@@ -10,7 +10,8 @@ public class LinuxStaticInfoSourceTests
         public MemoryInfo Read() => new(8192, 1024);
     }
 
-    private static StaticSystemInfo Read(FakeRoot root) => new LinuxStaticInfoSource(root.Root, new FakeMemory()).Read();
+    private static StaticSystemInfo Read(FakeRoot root, FakeNvml? nvml = null) =>
+        new LinuxStaticInfoSource(root.Root, new FakeMemory(), new NvmlGpuReader(root.Root, nvml ?? new FakeNvml())).Read();
 
     [Theory]
     [InlineData("PRETTY_NAME=\"Ubuntu 24.04.4 LTS\"\nNAME=\"Ubuntu\"\n", "Ubuntu 24.04.4 LTS")]
@@ -100,6 +101,28 @@ public class LinuxStaticInfoSourceTests
             .Write("sys/class/drm/card0/device/power/runtime_status", "suspended\n");
 
         Assert.Equal([new GpuAdapterInfo("AMD GPU", 0)], Read(root).Gpus);
+    }
+
+    [Fact]
+    public void Nvml_names_and_vram_replace_nvidia_drm_cards()
+    {
+        using var root = new FakeRoot()
+            .Write("sys/class/drm/card0/device/vendor", "0x1002\n")
+            .Write("sys/class/drm/card1/device/vendor", "0x10de\n");
+        var nvml = new FakeNvml(new NvmlGpu("NVIDIA GeForce RTX 4090", 0, 0, 24000, null));
+
+        Assert.Equal([new GpuAdapterInfo("AMD GPU", 0), new GpuAdapterInfo("NVIDIA GeForce RTX 4090", 24000)], Read(root, nvml).Gpus);
+    }
+
+    [Fact]
+    public void Sleeping_nvidia_gpu_keeps_its_drm_name()
+    {
+        using var root = new FakeRoot()
+            .Write("sys/class/drm/card0/device/vendor", "0x10de\n")
+            .Write("sys/class/drm/card0/device/power/runtime_status", "suspended\n");
+        var nvml = new FakeNvml(new NvmlGpu("NVIDIA GeForce RTX 4090", 0, 0, 24000, null));
+
+        Assert.Equal([new GpuAdapterInfo("NVIDIA GPU", 0)], Read(root, nvml).Gpus);
     }
 
     [Fact]

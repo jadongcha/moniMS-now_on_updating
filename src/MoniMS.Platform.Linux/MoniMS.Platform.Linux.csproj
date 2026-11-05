@@ -2,6 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>MoniMS.Platform.Linux</RootNamespace>
+    <!-- NVML 호출에 LibraryImport를 쓴다 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\MoniMS.Core\MoniMS.Core.csproj" />
