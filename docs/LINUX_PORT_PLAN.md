@@ -73,7 +73,7 @@ MoniMS를 Windows와 리눅스에서 같이 돌아가게 만드는 작업 계획
 - [x] 각 기능이 지원되는지 알려 주는 `IPlatformCapabilities` (예: `SupportsDesktopIcons`, `SupportsPerAppVolume`)
 - [x] App의 DI 등록을 OS별로 (`OperatingSystem.IsWindows()`)
 - [x] 테스트: OS 무관 테스트는 `MoniMS.Core.Tests`(`net10.0`), Windows 전용은 `MoniMS.Platform.Windows.Tests`
-- [ ] 완료 조건: Windows에서 `dotnet build`·`dotnet test` 통과, 앱 실행 시 0.5.3과 똑같이 동작. 리눅스에서 `dotnet build src/MoniMS.Core` 와 `dotnet test tests/MoniMS.Core.Tests` 통과
+- [x] 완료 조건: Windows에서 `dotnet build`·`dotnet test` 통과, 앱 실행 시 0.5.3과 똑같이 동작. 리눅스에서 `dotnet build src/MoniMS.Core` 와 `dotnet test tests/MoniMS.Core.Tests` 통과
 
 위 목록 말고 Phase 1에서 함께 고친 Windows 의존:
 - 파일 이름 정렬: `StrCmpLogicalW` 호출을 `IFileNameComparer`로 분리. Windows는 `ShellNameComparer`(같은 함수), 다른 OS용 `NaturalNameComparer`는 Core에 있음
