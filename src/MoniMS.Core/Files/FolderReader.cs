@@ -1,6 +1,5 @@
 using System.Buffers;
 using System.IO.Enumeration;
-using MoniMS.Core.Interop;
 
 namespace MoniMS.Core.Files;
 
@@ -118,28 +117,29 @@ public static class FolderReader
     }
 
     /// <summary>폴더가 항상 위. 이름은 파일 탐색기처럼 숫자를 크기대로 비교한다 (file2 &lt; file10).</summary>
-    public static IComparer<FileEntry> GetComparer(FileSortColumn by, bool descending) =>
+    /// <param name="names">OS에 맞는 이름 비교. 잘못 고르면 파일 관리자와 순서가 달라지므로 기본값을 두지 않는다.</param>
+    public static IComparer<FileEntry> GetComparer(FileSortColumn by, bool descending, IFileNameComparer names) =>
         Comparer<FileEntry>.Create((a, b) =>
         {
             if (a.IsFolder != b.IsFolder)
                 return a.IsFolder ? -1 : 1;
-            var r = by == FileSortColumn.Extension ? CompareNames(a.Extension, b.Extension) : 0;
+            var r = by == FileSortColumn.Extension ? CompareNames(a.Extension, b.Extension, names) : 0;
             if (r == 0)
-                r = CompareNames(a.Name, b.Name);
+                r = CompareNames(a.Name, b.Name, names);
             return descending ? -r : r;
         });
 
-    public static List<FileEntry> Sort(IEnumerable<FileEntry> entries, FileSortColumn by, bool descending)
+    public static List<FileEntry> Sort(IEnumerable<FileEntry> entries, FileSortColumn by, bool descending, IFileNameComparer names)
     {
         var list = entries.ToList();
-        list.Sort(GetComparer(by, descending));
+        list.Sort(GetComparer(by, descending, names));
         return list;
     }
 
-    /// <summary>파일 탐색기 순서 (StrCmpLogicalW). 같다고 보는 이름(file01, file1)은 글자 순으로 갈라 순서를 항상 정한다.</summary>
-    public static int CompareNames(string a, string b)
+    /// <summary>같다고 보는 이름(file01, file1)은 글자 순으로 갈라 순서를 항상 정한다.</summary>
+    public static int CompareNames(string a, string b, IFileNameComparer names)
     {
-        var r = NativeMethods.StrCmpLogicalW(a, b);
+        var r = names.Compare(a, b);
         return r != 0 ? r : string.CompareOrdinal(a, b);
     }
 

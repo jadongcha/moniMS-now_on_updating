@@ -170,15 +170,17 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
     /// <summary>파일이 바뀐 알림이 몰려 와도 한 번만 다시 읽도록 잠깐 기다린다.</summary>
     private readonly DispatcherTimer _reloadTimer;
 
+    private readonly IFileNameComparer _names;
     private FileSystemWatcher? _watcher;
     private string? _loadedPath;
     private (FileSortColumn, bool) _loadedSort;
     private int _loadVersion;
     private bool _active;
 
-    public FileWidgetViewModel(ShellIcons icons, ILogger<FileWidgetViewModel> logger)
+    public FileWidgetViewModel(ShellIcons icons, IFileNameComparer names, ILogger<FileWidgetViewModel> logger)
     {
         _icons = icons;
+        _names = names;
         _logger = logger;
         _dispatcher = Dispatcher.CurrentDispatcher;
         _reloadTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(300) };
@@ -460,7 +462,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         string? message = null;
         try
         {
-            entries = await Task.Run(() => FolderReader.Sort(FolderReader.List(path, showHidden, showProtected), sort.SortBy, sort.SortDescending));
+            entries = await Task.Run(() => FolderReader.Sort(FolderReader.List(path, showHidden, showProtected), sort.SortBy, sort.SortDescending, _names));
         }
         catch (UnauthorizedAccessException)
         {

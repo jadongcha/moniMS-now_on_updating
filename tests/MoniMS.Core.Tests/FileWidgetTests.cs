@@ -97,10 +97,10 @@ public sealed class FileWidgetTests : IDisposable
     {
         FileEntry[] entries = [File_("file10.txt"), Folder("zeta"), File_("File2.txt"), File_("b.md"), Folder("Alpha")];
 
-        var byName = FolderReader.Sort(entries, FileSortColumn.Name, descending: false).Select(e => e.Name);
+        var byName = FolderReader.Sort(entries, FileSortColumn.Name, descending: false, NaturalNameComparer.Instance).Select(e => e.Name);
         Assert.Equal(["Alpha", "zeta", "b.md", "File2.txt", "file10.txt"], byName);
 
-        var byNameDesc = FolderReader.Sort(entries, FileSortColumn.Name, descending: true).Select(e => e.Name);
+        var byNameDesc = FolderReader.Sort(entries, FileSortColumn.Name, descending: true, NaturalNameComparer.Instance).Select(e => e.Name);
         Assert.Equal(["zeta", "Alpha", "file10.txt", "File2.txt", "b.md"], byNameDesc); // 폴더는 여전히 위
     }
 
@@ -109,7 +109,7 @@ public sealed class FileWidgetTests : IDisposable
     {
         FileEntry[] entries = [File_("b.txt"), File_("a.txt"), File_("z.md"), File_("noext"), Folder("dir")];
 
-        var byExt = FolderReader.Sort(entries, FileSortColumn.Extension, descending: false).Select(e => e.Name);
+        var byExt = FolderReader.Sort(entries, FileSortColumn.Extension, descending: false, NaturalNameComparer.Instance).Select(e => e.Name);
 
         Assert.Equal(["dir", "noext", "z.md", "a.txt", "b.txt"], byExt);
     }
@@ -118,9 +118,37 @@ public sealed class FileWidgetTests : IDisposable
     public void Sort_order_is_total_even_when_names_compare_equal()
     {
         FileEntry[] entries = [File_("file1.txt"), File_("file01.txt")];
-        var a = FolderReader.Sort(entries, FileSortColumn.Name, false).Select(e => e.Name).ToList();
-        var b = FolderReader.Sort(entries.Reverse(), FileSortColumn.Name, false).Select(e => e.Name).ToList();
+        var a = FolderReader.Sort(entries, FileSortColumn.Name, false, NaturalNameComparer.Instance).Select(e => e.Name).ToList();
+        var b = FolderReader.Sort(entries.Reverse(), FileSortColumn.Name, false, NaturalNameComparer.Instance).Select(e => e.Name).ToList();
         Assert.Equal(a, b);
+    }
+
+    [Theory]
+    [InlineData("file2", "file10")]
+    [InlineData("File2", "file10")]
+    [InlineData("a", "b")]
+    public void Numbers_compare_by_value(string smaller, string larger)
+    {
+        Assert.True(NaturalNameComparer.Instance.Compare(smaller, larger) < 0);
+        Assert.True(NaturalNameComparer.Instance.Compare(larger, smaller) > 0);
+    }
+
+    [Fact]
+    public void Case_is_ignored_and_leading_zeros_compare_equal() =>
+        Assert.Equal(0, NaturalNameComparer.Instance.Compare("FILE1", "file01"));
+
+    [Fact]
+    public void Digit_runs_longer_than_any_integer_do_not_overflow()
+    {
+        Assert.True(NaturalNameComparer.Instance.Compare("a99999999999999999999999", "a9") > 0);
+        Assert.True(NaturalNameComparer.Instance.Compare("n100000000000000000000000000001", "n100000000000000000000000000002") < 0);
+    }
+
+    [Fact]
+    public void Empty_names_sort_first()
+    {
+        Assert.True(NaturalNameComparer.Instance.Compare("", "a") < 0);
+        Assert.Equal(0, NaturalNameComparer.Instance.Compare("", ""));
     }
 
     // ---------- 끌어 놓기 / 붙여넣기 ----------

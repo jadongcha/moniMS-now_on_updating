@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using MoniMS.Core;
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Files;
 using MoniMS.Core.Media;
 using MoniMS.Core.Settings;
 using MoniMS.Core.SystemInfo;
@@ -34,6 +35,7 @@ public class WindowsPlatformServicesTests
     [InlineData(typeof(IMediaSessionSource))]
     [InlineData(typeof(IAudioVolumeControl))]
     [InlineData(typeof(IStartupRegistration))]
+    [InlineData(typeof(IFileNameComparer))]
     public void Every_platform_service_is_registered(Type service)
     {
         using var provider = Build();
