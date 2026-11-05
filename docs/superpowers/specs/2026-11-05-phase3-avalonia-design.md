@@ -151,7 +151,7 @@ Windows는 `Win32RenderingMode.Software` + `Win32CompositionMode.RedirectionSurf
 
 **교체 때 하는 일**
 - 새 앱을 `src/MoniMS.App`으로 옮기고 이름을 `MoniMS`로 바꾼다.
-- 배포 설정을 고친다: 배포본에서 `.pdb`를 빼고, `release.yml`과 `release.ps1`의 `--framework`를 Desktop Runtime(`net10.0-x64-desktop`)에서 일반 .NET Runtime으로 바꾼다. 정확한 값은 Velopack으로 확인한다. `PublishReadyToRun`은 유지한다.
+- 배포 설정을 고친다: 배포본에서 `.pdb`를 빼고, `release.yml`과 `DEVELOPMENT.md`의 `--framework`를 Desktop Runtime(`net10.0-x64-desktop`)에서 일반 .NET Runtime으로 바꾼다. 정확한 값은 Velopack으로 확인한다. `PublishReadyToRun`은 유지한다.
 - `THIRD-PARTY-NOTICES.md`에서 WPF를 뺀다.
 - `README`, `DEVELOPMENT.md`, `LINUX_PORT_PLAN.md`, `CHANGELOG.md`를 고친다.
 
