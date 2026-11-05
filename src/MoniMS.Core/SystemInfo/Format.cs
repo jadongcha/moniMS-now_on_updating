@@ -21,6 +21,8 @@ public static class Format
 
     public static string Speed(double bytesPerSec) => Bytes(bytesPerSec) + "/s";
 
+    public static string Temperature(double celsius) => celsius.ToString("0", CultureInfo.InvariantCulture) + "°C";
+
     /// <summary>"1 day, 2 hours, 38 mins" (1이면 단수).</summary>
     public static string Uptime(TimeSpan t)
     {

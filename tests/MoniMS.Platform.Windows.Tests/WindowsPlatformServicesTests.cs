@@ -29,6 +29,7 @@ public class WindowsPlatformServicesTests
     [InlineData(typeof(IMemoryInfoSource))]
     [InlineData(typeof(IStaticInfoSource))]
     [InlineData(typeof(ISensorSource))]
+    [InlineData(typeof(IDiskSource))]
     [InlineData(typeof(IWallpaperService))]
     [InlineData(typeof(IThemeService))]
     [InlineData(typeof(IDesktopIconService))]

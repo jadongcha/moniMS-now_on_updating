@@ -10,6 +10,8 @@ public sealed class SystemMonitor : ISystemMonitor
     private readonly ICpuUsageSource _cpu;
     private readonly IGpuUsageSource _gpu;
     private readonly IMemoryInfoSource _memory;
+    private readonly IDiskSource _disks;
+    private readonly ISensorSource _sensors;
     private readonly NetworkProvider _network = new();
     private CancellationTokenSource? _cts;
     private Task? _loop;
@@ -17,11 +19,13 @@ public sealed class SystemMonitor : ISystemMonitor
     private bool _initialized;
 
     public SystemMonitor(ICpuUsageSource cpu, IGpuUsageSource gpu, IMemoryInfoSource memory, IStaticInfoSource staticInfo,
-        ILogger<SystemMonitor>? logger = null)
+        IDiskSource disks, ISensorSource sensors, ILogger<SystemMonitor>? logger = null)
     {
         _cpu = cpu;
         _gpu = gpu;
         _memory = memory;
+        _disks = disks;
+        _sensors = sensors;
         _static = new Lazy<StaticSystemInfo>(staticInfo.Read);
         _logger = logger ?? NullLogger<SystemMonitor>.Instance;
     }
@@ -69,15 +73,19 @@ public sealed class SystemMonitor : ISystemMonitor
         _ = _static.Value;
 
         IReadOnlyList<DiskUsage> disks = [];
+        IReadOnlyList<SensorReading> sensors = [];
         while (!ct.IsCancellationRequested)
         {
             try
             {
-                // 디스크는 자주 바뀌지 않으므로 5틱마다 갱신
+                // 디스크와 온도·팬은 천천히 바뀌므로 5틱마다 갱신
                 if (_tick++ % 5 == 0)
-                    disks = ReadDisks();
+                {
+                    disks = _disks.Read();
+                    sensors = _sensors.Read();
+                }
 
-                var snapshot = Sample(disks);
+                var snapshot = Sample(disks, sensors);
                 Latest = snapshot;
                 SnapshotUpdated?.Invoke(this, snapshot);
             }
@@ -97,7 +105,7 @@ public sealed class SystemMonitor : ISystemMonitor
         }
     }
 
-    private SystemSnapshot Sample(IReadOnlyList<DiskUsage> disks)
+    private SystemSnapshot Sample(IReadOnlyList<DiskUsage> disks, IReadOnlyList<SensorReading> sensors)
     {
         var mem = _memory.Read();
         var gpu = _gpu.Read();
@@ -112,25 +120,8 @@ public sealed class SystemMonitor : ISystemMonitor
             Disks: disks,
             Network: _network.Read(),
             Uptime: TimeSpan.FromMilliseconds(Environment.TickCount64),
+            Sensors: sensors,
             GpuMemoryShared: gpu.MemoryShared);
-    }
-
-    private static List<DiskUsage> ReadDisks()
-    {
-        var result = new List<DiskUsage>();
-        foreach (var d in DriveInfo.GetDrives())
-        {
-            try
-            {
-                if (d.DriveType == DriveType.Fixed && d.IsReady)
-                    result.Add(new DiskUsage(d.Name.TrimEnd('\\'), d.VolumeLabel, (ulong)d.TotalSize, (ulong)d.TotalFreeSpace));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // 읽을 수 없는 드라이브는 건너뛴다 (리눅스의 권한 없는 마운트 등)
-            }
-        }
-        return result;
     }
 
     public void Dispose()

@@ -25,6 +25,7 @@ public static class WindowsPlatformServices
         services.AddSingleton<IGpuUsageSource, GpuUsageProvider>();
         services.AddSingleton<IMemoryInfoSource, WindowsMemoryInfoSource>();
         services.AddSingleton<IStaticInfoSource, StaticInfoReader>();
+        services.AddSingleton<IDiskSource, WindowsDiskSource>();
         services.AddSingleton<ISensorSource, NullSensorSource>(); // 온도·팬은 Phase 8
 
         // 바탕화면

@@ -12,8 +12,16 @@ public enum SensorKind
     Fan,
 }
 
+/// <summary>위젯에 보여 줄 대표 온도인지. 어떤 센서가 대표인지는 드라이버 이름을 아는 OS별 구현이 정한다.</summary>
+public enum SensorRole
+{
+    Other,
+    Cpu,
+    Gpu,
+}
+
 /// <param name="Value">온도는 ℃, 팬은 RPM.</param>
-public readonly record struct SensorReading(string Name, SensorKind Kind, double Value);
+public readonly record struct SensorReading(string Name, SensorKind Kind, double Value, SensorRole Role = SensorRole.Other);
 
 /// <summary>CPU 사용률 (0 ~ 100).</summary>
 public interface ICpuUsageSource
@@ -41,6 +49,12 @@ public interface IMemoryInfoSource
 public interface IStaticInfoSource
 {
     StaticSystemInfo Read();
+}
+
+/// <summary>위젯에 보여 줄 디스크 목록. 어떤 디스크를 보여 줄지는 OS마다 다르다.</summary>
+public interface IDiskSource
+{
+    IReadOnlyList<DiskUsage> Read();
 }
 
 /// <summary>온도·팬 센서. 읽을 수 있는 센서가 없으면 빈 목록.</summary>

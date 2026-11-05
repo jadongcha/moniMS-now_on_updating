@@ -45,6 +45,28 @@ public class SystemMonitorTests
         }
     }
 
+    private sealed class FakeDisks(params DiskUsage[] disks) : IDiskSource
+    {
+        public int Reads { get; private set; }
+
+        public IReadOnlyList<DiskUsage> Read()
+        {
+            Reads++;
+            return disks;
+        }
+    }
+
+    private sealed class FakeSensors(params SensorReading[] readings) : ISensorSource
+    {
+        public int Reads { get; private set; }
+
+        public IReadOnlyList<SensorReading> Read()
+        {
+            Reads++;
+            return readings;
+        }
+    }
+
     private static void Record(List<string> calls, string call)
     {
         lock (calls)
@@ -54,8 +76,11 @@ public class SystemMonitorTests
     private static SystemMonitor Create(List<string> calls, GpuUsage gpu, ManualResetEventSlim? gate, out FakeCpu cpu)
     {
         cpu = new FakeCpu(calls, gate);
-        return new SystemMonitor(cpu, new FakeGpu(calls, gpu), new FakeMemory(), new FakeStatic(calls));
+        return new SystemMonitor(cpu, new FakeGpu(calls, gpu), new FakeMemory(), new FakeStatic(calls), new FakeDisks(), new FakeSensors());
     }
+
+    private static SystemMonitor Create(IDiskSource disks, ISensorSource sensors) =>
+        new(new FakeCpu([]), new FakeGpu([], new GpuUsage(null, null, false)), new FakeMemory(), new FakeStatic([]), disks, sensors);
 
     private static async Task<SystemSnapshot> FirstSnapshotAsync(SystemMonitor monitor)
     {
@@ -119,5 +144,65 @@ public class SystemMonitorTests
 
         Assert.Equal(["cpu.init", "gpu.init", "static.read"], calls);
         Assert.NotEqual(Environment.CurrentManagedThreadId, cpu.InitThread);
+    }
+
+    [Fact]
+    public async Task Snapshot_contains_disks_and_sensors_from_the_sources()
+    {
+        var disk = new DiskUsage("/", "", 100, 40);
+        var sensor = new SensorReading("nvme Composite", SensorKind.Temperature, 41);
+        using var monitor = Create(new FakeDisks(disk), new FakeSensors(sensor));
+
+        var s = await FirstSnapshotAsync(monitor);
+
+        Assert.Equal([disk], s.Disks);
+        Assert.Equal([sensor], s.Sensors);
+    }
+
+    [Fact]
+    public async Task Disks_and_sensors_are_read_every_fifth_tick()
+    {
+        var disks = new FakeDisks();
+        var sensors = new FakeSensors();
+        using var monitor = Create(disks, sensors);
+        monitor.Interval = TimeSpan.FromMilliseconds(1);
+        var sixth = new TaskCompletionSource<(int Disks, int Sensors)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var snapshots = 0;
+        monitor.SnapshotUpdated += (_, _) =>
+        {
+            if (++snapshots == 6)
+                sixth.TrySetResult((disks.Reads, sensors.Reads));
+        };
+
+        monitor.Start();
+
+        Assert.Equal((2, 2), await sixth.Task.WaitAsync(Timeout)); // 0번째, 5번째 틱
+    }
+
+    private static SystemSnapshot SnapshotWith(params SensorReading[] sensors) => new(
+        DateTimeOffset.Now, 0, 0, 0, null, null, [], null, TimeSpan.Zero, sensors);
+
+    [Fact]
+    public void Temperatures_are_the_hottest_sensor_of_each_role()
+    {
+        var s = SnapshotWith(
+            new SensorReading("coretemp Package id 0", SensorKind.Temperature, 50, SensorRole.Cpu),
+            new SensorReading("coretemp Package id 1", SensorKind.Temperature, 60, SensorRole.Cpu),
+            new SensorReading("amdgpu edge", SensorKind.Temperature, 70, SensorRole.Gpu),
+            new SensorReading("nvme Composite", SensorKind.Temperature, 90));
+
+        Assert.Equal(60, s.CpuTemperature);
+        Assert.Equal(70, s.GpuTemperature);
+    }
+
+    [Fact]
+    public void Temperatures_are_null_without_a_matching_sensor()
+    {
+        var s = SnapshotWith(
+            new SensorReading("nvme Composite", SensorKind.Temperature, 40),
+            new SensorReading("nct6775 fan1", SensorKind.Fan, 1200, SensorRole.Cpu));
+
+        Assert.Null(s.CpuTemperature);
+        Assert.Null(s.GpuTemperature);
     }
 }

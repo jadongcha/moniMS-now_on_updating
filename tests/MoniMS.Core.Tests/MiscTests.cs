@@ -12,6 +12,13 @@ public class MiscTests
     public void Format_bytes(double bytes, string expected) => Assert.Equal(expected, Format.Bytes(bytes));
 
     [Theory]
+    [InlineData(58.4, "58°C")]
+    [InlineData(58.6, "59°C")]
+    [InlineData(-5, "-5°C")]
+    public void Format_temperature_rounds_to_whole_degrees(double celsius, string expected) =>
+        Assert.Equal(expected, Format.Temperature(celsius));
+
+    [Theory]
     [InlineData(1, 2, 38, "1 day, 2 hours, 38 mins")]
     [InlineData(3, 1, 1, "3 days, 1 hour, 1 min")]
     [InlineData(0, 0, 0, "0 hours, 0 mins")]
