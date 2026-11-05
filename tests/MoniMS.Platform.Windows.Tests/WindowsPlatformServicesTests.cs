@@ -1,0 +1,27 @@
+using Microsoft.Extensions.DependencyInjection;
+using MoniMS.Core;
+
+namespace MoniMS.Platform.Windows.Tests;
+
+public class WindowsPlatformServicesTests
+{
+    private static ServiceProvider Build() =>
+        new ServiceCollection().AddLogging().AddWindowsPlatform().BuildServiceProvider();
+
+    [Fact]
+    public void Windows_supports_every_capability()
+    {
+        var c = Build().GetRequiredService<IPlatformCapabilities>();
+        Assert.True(c.SupportsDesktopIcons);
+        Assert.True(c.SupportsPerAppVolume);
+    }
+
+    /// <summary>등록이 빠지면 앱 시작 때에야 터지므로 여기서 미리 잡는다.</summary>
+    [Theory]
+    [InlineData(typeof(IPlatformCapabilities))]
+    public void Every_platform_service_is_registered(Type service)
+    {
+        using var provider = Build();
+        Assert.NotNull(provider.GetRequiredService(service));
+    }
+}

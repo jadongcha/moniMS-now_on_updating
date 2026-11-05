@@ -41,5 +41,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="MoniMS.Core.Tests" />
+    <!-- 임시: Interop을 옮기기 전까지 Platform.Windows가 NativeMethods를 쓴다 -->
+    <InternalsVisibleTo Include="MoniMS.Platform.Windows" />
   </ItemGroup>
 </Project>

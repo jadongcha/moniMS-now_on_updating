@@ -13,6 +13,7 @@ using MoniMS.Core.Media;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
 using MoniMS.Core.SystemInfo;
+using MoniMS.Platform.Windows;
 
 namespace MoniMS.App;
 
@@ -83,6 +84,12 @@ public partial class App : Application
             b.AddDebug();
             b.AddProvider(new FileLoggerProvider(Path.Combine(AppPaths.DataDirectory, "logs")));
         });
+
+        // OS별 구현
+        if (OperatingSystem.IsWindows())
+            services.AddWindowsPlatform();
+        else
+            throw new PlatformNotSupportedException("MoniMS doesn't run on this OS yet.");
 
         // Core
         services.AddSingleton<ISettingsStore, SettingsStore>();
