@@ -29,6 +29,10 @@ internal static class SysFs
     public static long? ReadLong(string path) =>
         long.TryParse(ReadTrimmed(path), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var value) ? value : null;
 
+    /// <summary>장치가 런타임 절전 중인지. 이 파일 자체는 읽어도 장치를 깨우지 않는다.</summary>
+    public static bool IsSleeping(string devicePath) =>
+        ReadTrimmed(Path.Combine(devicePath, "power", "runtime_status")) == "suspended";
+
     /// <summary>폴더가 없거나 읽을 수 없으면 빈 목록. 이름순이라 결과가 항상 같은 순서다.</summary>
     public static IReadOnlyList<string> Directories(string path)
     {
