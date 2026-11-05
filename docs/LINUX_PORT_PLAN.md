@@ -1,0 +1,111 @@
+# 리눅스 지원 계획 (Linux port plan)
+
+MoniMS를 Windows와 리눅스에서 같이 돌아가게 만드는 작업 계획입니다. 단계(Phase)마다 Claude Code 세션 하나로 진행하고, 끝나면 이 문서의 체크박스를 갱신합니다.
+
+기준 버전: 0.5.3 (2026-10-14)
+
+## 목표와 원칙
+
+- **목표:** 리눅스(X11 + KDE Plasma 우선)에서 정보·사진·파일·음악 위젯, 프리셋, 트레이, 자동 업데이트가 동작한다. Windows 기능은 하나도 잃지 않는다.
+- **UI는 하나로:** WPF를 **Avalonia**로 옮기고 Windows도 Avalonia로 통일한다. WPF와 Avalonia를 동시에 유지하지 않는다.
+- **OS별 코드는 인터페이스 뒤로:** 공통 로직은 `MoniMS.Core`(`net10.0`), Windows 전용은 `MoniMS.Platform.Windows`(`net10.0-windows`), 리눅스 전용은 `MoniMS.Platform.Linux`(`net10.0`)에 둔다. 앱은 실행 중인 OS에 맞는 구현을 DI로 등록한다.
+- **단계마다 Windows가 그대로 동작해야 한다.** 각 단계 끝에 Windows에서 빌드·테스트·실행 확인.
+- **리눅스에서 안 되는 기능은 숨긴다.** 오류를 내거나 빈 화면을 보여 주지 않고, 설정 창에서 "Not available on Linux" 같은 안내와 함께 비활성화한다.
+- 작업 브랜치: `linux-port`. 단계마다 커밋. 릴리스와 `main` 병합은 모든 단계가 끝나고 사람이 직접 한다.
+
+## 리눅스 화면 방식에 따른 제약
+
+| 환경 | 바탕화면 고정·클릭 통과 | 위젯 위치 지정 |
+|---|---|---|
+| X11 (모든 데스크톱) | 가능: `_NET_WM_WINDOW_TYPE_DESKTOP` 또는 `_NET_WM_STATE_BELOW` + skip taskbar/pager, 입력 영역은 XShape로 비움 | 가능 |
+| Wayland + KDE / Hyprland / Sway | 가능: wlr **layer-shell** (background/bottom 레이어), 입력 영역 비우기 | 화면 가장자리 기준 anchor + margin으로 |
+| Wayland + GNOME | 불가 (layer-shell 미지원) | 불가 → 일반 창으로 띄우고 안내 |
+
+## 바꿔야 할 부분 (0.5.3 기준)
+
+| 영역 | 지금 (Windows) | 리눅스 대안 | 난이도 | 단계 |
+|---|---|---|---|---|
+| 프로젝트 구조 | 전부 `net10.0-windows` | Core `net10.0` + Platform.Windows / Platform.Linux | 중 | 1 |
+| CPU 사용률 | `SystemInfo/CpuUsageProvider` (성능 카운터) | `/proc/stat` | 하 | 2 |
+| 메모리 | `GlobalMemoryStatusEx` | `/proc/meminfo` | 하 | 2 |
+| GPU 사용률 | `SystemInfo/GpuUsageProvider` (GPU Engine 카운터) | AMD `/sys/class/drm/card*/device/gpu_busy_percent`, NVIDIA NVML(`libnvidia-ml.so`), Intel은 없으면 "N/A" | 상 | 2 |
+| 하드웨어·OS 정보 | `SystemInfo/StaticInfoReader` (레지스트리) | `/etc/os-release`, `/proc/cpuinfo`, `/sys/class/dmi/id/*`, `/sys/class/drm` | 하 | 2 |
+| 디스크·네트워크·가동 시간 | .NET 기본 API | 거의 그대로, 가상 파일시스템(tmpfs, squashfs, overlay 등) 걸러내기 | 하 | 2 |
+| **온도·팬 (새 기능)** | 없음 | 리눅스 `/sys/class/hwmon` (권한 불필요) / Windows LibreHardwareMonitor (관리자 권한) | 중 | 2, 8 |
+| 위젯 고정·클릭 통과 | `App/Interop/DesktopPinning` (Progman, `WS_EX_TRANSPARENT`) | X11 창 속성 + XShape / Wayland layer-shell | **상** | 4 |
+| 모니터·배율 | `App/Interop/MonitorMetrics` | Avalonia `Screens` API | 하 | 3 |
+| 위젯 자석 정렬 | `App/Interop/WidgetSnapping` | 계산은 Core로 옮겨 재사용, 창 좌표만 Avalonia | 중 | 3 |
+| 가려지면 GIF 멈춤 | `App/Interop/Occlusion` (DWM) | X11만 가능, Wayland는 기능 끔 | 중 | 4 |
+| 배경화면 | `Desktop/WallpaperService` (`IDesktopWallpaper` COM) | GNOME `gsettings`, KDE D-Bus(`org.kde.PlasmaShell.evaluateScript`), XFCE `xfconf-query` | 중 | 5 |
+| 다크 모드·강조색 | `Desktop/ThemeService` (레지스트리) | GNOME `org.gnome.desktop.interface color-scheme`/`accent-color`, KDE `plasma-apply-colorscheme` | 중 | 5 |
+| 바탕화면 아이콘 배치 | `Desktop/DesktopIconService` (ListView) | **리눅스에서는 지원 안 함** (프리셋 항목 숨김) | — | 5 |
+| 파일 위젯 | `App/Interop/ShellContextMenu`, `ShellFiles`, `ShellIcons` | 우클릭 메뉴 직접 구현, freedesktop 아이콘 테마 + shared-mime-info, `gio trash`, `xdg-open`, `text/uri-list` 끌어 놓기 | 상 | 6 |
+| 음악 위젯 | `Media/MediaSessions` (WinRT GSMTC), `Media/AudioVolume` (Core Audio) | MPRIS (D-Bus, Tmds.DBus), 앱별 음량은 PipeWire/PulseAudio (`pactl`) | 중 | 6 |
+| 트레이 아이콘 | `App/Services/TrayIconService` (WinForms `NotifyIcon`) | Avalonia `TrayIcon` (GNOME은 AppIndicator 확장 필요) | 하 | 3 |
+| 라이트/다크 창 | `App/Services/UiThemeManager` (DWM) | Avalonia `RequestedThemeVariant` | 하 | 3 |
+| 시작 시 자동 실행 | `Settings/StartupRegistration` (Run 키) | `~/.config/autostart/moniMS.desktop` | 하 | 5 |
+| 데이터 폴더 | `AppPaths` (`%APPDATA%\MoniMS`) | `Environment.SpecialFolder.ApplicationData` → `~/.config/MoniMS` | 하 | 1 |
+| 배포·업데이트 | Velopack Setup.exe | Velopack AppImage (`vpk pack` on Linux), release.yml에 Ubuntu 작업 추가 | 중 | 7 |
+| 테스트 | 테스트 프로젝트 `net10.0-windows`, Windows 경로 테스트 13개 | Core 테스트 `net10.0`, OS 전용 테스트 분리 | 하 | 1 |
+| **언어 변경 (새 기능)** | UI 문구가 XAML·코드에 영어로 직접 | `.resx` 리소스(en, ko) + 실행 중 전환 | 중 | 3 |
+
+## 단계
+
+### Phase 0. 준비
+- [ ] `linux-port` 브랜치 생성
+- [ ] 리눅스 테스트 환경 정하기: 빠른 확인은 WSL2(Ubuntu, WSLg), 실제 바탕화면 동작은 VM 또는 실제 PC (KDE Plasma 권장)
+
+### Phase 1. 구조 분리 (동작 변화 없음)
+- [ ] `MoniMS.Core`를 `net10.0`으로. Windows API를 쓰는 코드(`Interop/`, `Desktop/*Service`, `SystemInfo/*Provider`, `StaticInfoReader`, `Media/MediaSessions`·`AudioVolume`·`MediaApps`의 Windows 부분, `Settings/StartupRegistration`)를 새 `MoniMS.Platform.Windows`로 이동
+- [ ] Core에 인터페이스 정의 (예: `ICpuUsageSource`, `IGpuUsageSource`, `IMemoryInfoSource`, `IStaticInfoSource`, `ISensorSource`(온도·팬, 이번엔 빈 구현), `IMediaSessionSource`, `IAudioVolumeControl`, `IStartupRegistration`). 기존 `IWallpaperService`, `IThemeService`, `IDesktopIconService`는 유지
+- [ ] 각 기능이 지원되는지 알려 주는 `IPlatformCapabilities` (예: `SupportsDesktopIcons`, `SupportsPerAppVolume`)
+- [ ] App의 DI 등록을 OS별로 (`OperatingSystem.IsWindows()`)
+- [ ] 테스트: OS 무관 테스트는 `MoniMS.Core.Tests`(`net10.0`), Windows 전용은 `MoniMS.Platform.Windows.Tests`
+- [ ] 완료 조건: Windows에서 `dotnet build`·`dotnet test` 통과, 앱 실행 시 0.5.3과 똑같이 동작. 리눅스에서 `dotnet build src/MoniMS.Core` 와 `dotnet test tests/MoniMS.Core.Tests` 통과
+
+### Phase 2. 리눅스 시스템 정보 + 온도
+- [ ] `MoniMS.Platform.Linux` 프로젝트: CPU(`/proc/stat`), 메모리(`/proc/meminfo`), GPU(AMD sysfs, NVIDIA NVML, 없으면 null), 정적 정보, 디스크 필터
+- [ ] 온도·팬 `ISensorSource`: 리눅스 `/sys/class/hwmon/hwmon*/temp*_input`·`temp*_label`·`fan*_input` (coretemp, k10temp, amdgpu, nvme 등). CPU 패키지 온도와 GPU 온도를 골라내는 규칙
+- [ ] 모든 파서는 루트 경로를 인자로 받아 가짜 `/proc`, `/sys` 폴더로 테스트
+- [ ] 정보 위젯에 온도 줄 추가 (지원 안 되면 숨김). 이 단계에서는 WPF UI에 최소한으로
+- [ ] 완료 조건: 리눅스(WSL2 포함)에서 콘솔 진단 명령(`MoniMS --diagnose` 같은)이나 테스트로 값 확인. Windows 동작 그대로
+
+### Phase 3. UI를 Avalonia로 이전 + 언어 변경
+- [ ] Avalonia 11 프로젝트로 새 앱(`MoniMS.App`을 교체), MVVM·DI·CommunityToolkit 유지
+- [ ] 순서: 설정 창 → 정보 위젯 → 사진 위젯(GIF 포함) → 음악 위젯 → 파일 위젯 → 트레이 → 미리보기
+- [ ] 문구를 `.resx`(영어 기본, 한국어)로 옮기면서 화면을 이전. 설정 → General에 Language(System / English / 한국어), 바꾸면 바로 적용
+- [ ] JetBrains Mono 내장, 라이트/다크, 위젯 스타일(Dark/Light/Glass), 화면 비율 크기(`WidgetSizing`) 유지
+- [ ] Windows 전용 창 기능(바탕화면 고정, 클릭 통과, 가려짐 감지, Shell 메뉴)은 Platform.Windows의 Avalonia용 구현으로 (창 핸들은 `TryGetPlatformHandle()`)
+- [ ] WPF·WinForms 참조 제거
+- [ ] 완료 조건: Windows에서 0.5.3의 모든 기능이 같은 모양·동작으로 됨 (DEVELOPMENT.md의 기능 목록으로 확인)
+
+### Phase 4. 리눅스 위젯 창 (바탕화면 고정·클릭 통과)
+- [ ] X11: 창 타입 DESKTOP 또는 BELOW + sticky + skip taskbar/pager, XShape로 입력 영역 비우기(편집 모드에서는 되돌림)
+- [ ] Wayland: layer-shell 지원 컴포지터면 background/bottom 레이어 + anchor/margin으로 위치 저장. 미지원(GNOME)이면 일반 창 + 설정 창에 안내
+- [ ] 가려짐 감지: X11만, 아니면 끔
+- [ ] 완료 조건: KDE Plasma(X11, Wayland 둘 다)에서 위젯이 창 아래·바탕화면 위에 고정, 클릭 통과, 편집 모드에서 이동·크기 조절, 재시작 후 위치 유지
+
+### Phase 5. 리눅스 바탕화면 기능
+- [ ] 배경화면: GNOME, KDE, XFCE 구현 + 감지 (`XDG_CURRENT_DESKTOP`). 모르는 데스크톱은 기능 숨김
+- [ ] 다크 모드·강조색: GNOME, KDE
+- [ ] 바탕화면 아이콘 배치: 리눅스에서는 숨김 (프리셋 저장·미리보기 포함)
+- [ ] 자동 실행: `~/.config/autostart/moniMS.desktop`
+- [ ] 완료 조건: 프리셋 저장·적용이 리눅스에서 지원되는 항목만으로 동작
+
+### Phase 6. 리눅스 파일·음악 위젯
+- [ ] 파일 위젯: 아이콘(freedesktop 아이콘 테마 + MIME), 열기(`xdg-open`), 휴지통(`gio trash`), 복사·이동·이름 바꾸기·새 폴더, 끌어 놓기, 우클릭 메뉴(직접 구현), 숨김 파일(`.`으로 시작)
+- [ ] 음악 위젯: MPRIS로 지금 곡·앨범 아트·재생 위치·조작·탐색, 앱별 음량은 PipeWire/PulseAudio, 안 되면 전체 음량
+- [ ] 완료 조건: Spotify·Firefox/Chrome의 YouTube로 확인
+
+### Phase 7. 배포
+- [ ] Velopack 리눅스 패키지(AppImage), `release.yml`에 `ubuntu-latest` 작업 추가, `ci.yml`도 리눅스 빌드·테스트
+- [ ] README/README.ko/DEVELOPMENT/THIRD-PARTY-NOTICES 갱신 (Avalonia, Tmds.DBus 등 라이선스)
+- [ ] 완료 조건: 태그 하나로 Windows Setup.exe와 리눅스 AppImage가 함께 올라감
+
+### Phase 8. Windows 온도 (선택)
+- [ ] LibreHardwareMonitorLib(MPL 2.0)로 CPU·GPU 온도와 팬. 관리자 권한이 필요하므로 켜는 옵션 + 안내, 실패하면 숨김
+- [ ] THIRD-PARTY-NOTICES에 추가
+
+## 추가 기능 후보 (위 단계 이후)
+
+경고 알림(온도·디스크), 배터리 위젯, 프로세스 Top 5, 프리셋 자동 전환(시간대·모니터·단축키), 일정·할 일 위젯.
