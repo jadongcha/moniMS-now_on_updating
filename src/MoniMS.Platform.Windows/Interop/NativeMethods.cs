@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace MoniMS.Core.Interop;
+namespace MoniMS.Platform.Windows.Interop;
 
 /// <summary>Win32 P/Invoke 선언 모음. 외부에서는 서비스 클래스를 통해서만 사용한다.</summary>
 internal static partial class NativeMethods

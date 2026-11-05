@@ -168,7 +168,8 @@ public sealed class PresetService
             IsBackground = true,
             Name = "MoniMS.PresetApply",
         };
-        thread.SetApartmentState(ApartmentState.STA); // 배경화면 COM
+        if (OperatingSystem.IsWindows())
+            thread.SetApartmentState(ApartmentState.STA); // 배경화면 COM
         thread.Start();
         return tcs.Task;
     }

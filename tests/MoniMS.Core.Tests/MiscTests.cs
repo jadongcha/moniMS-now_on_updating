@@ -19,6 +19,10 @@ public class MiscTests
         Assert.Equal(expected, Format.Uptime(new TimeSpan(days, hours, minutes, 0)));
 
     [Fact]
+    public void Data_folder_is_MoniMS_under_the_user_config_folder() =>
+        Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MoniMS"), AppPaths.DataDirectory);
+
+    [Fact]
     public void WidgetLayout_clone_is_deep_for_sections()
     {
         var a = new WidgetLayout();

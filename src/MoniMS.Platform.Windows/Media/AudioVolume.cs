@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using MoniMS.Core.Interop;
+using MoniMS.Platform.Windows.Interop;
 using MoniMS.Core.Media;
 
 namespace MoniMS.Platform.Windows.Media;

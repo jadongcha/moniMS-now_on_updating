@@ -1,5 +1,5 @@
 using Microsoft.Win32;
-using MoniMS.Core.Interop;
+using MoniMS.Platform.Windows.Interop;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Desktop;
 

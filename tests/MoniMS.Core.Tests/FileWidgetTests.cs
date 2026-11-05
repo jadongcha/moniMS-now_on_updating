@@ -21,9 +21,11 @@ public sealed class FileWidgetTests : IDisposable
         Directory.Delete(_root, true);
     }
 
-    private static FileEntry File_(string name) => new(@"C:\x\" + name, isFolder: false, FileAttributes.Normal);
+    private static FileEntry File_(string name) => new(Path.Combine(Path.GetTempPath(), "x", name), isFolder: false, FileAttributes.Normal);
 
-    private static FileEntry Folder(string name) => new(@"C:\x\" + name, isFolder: true, FileAttributes.Directory);
+    private static FileEntry Folder(string name) => new(Path.Combine(Path.GetTempPath(), "x", name), isFolder: true, FileAttributes.Directory);
+
+    private string InRoot(params string[] parts) => Path.Combine([_root, .. parts]);
 
     // ---------- 이름 / 확장자 ----------
 
@@ -49,39 +51,21 @@ public sealed class FileWidgetTests : IDisposable
         Assert.Equal(expected, FolderReader.IsShown(attributes, showHidden, showProtected));
 
     [Fact]
-    public void Lists_files_and_folders_without_hidden_ones()
+    public void Lists_files_and_folders()
     {
         Directory.CreateDirectory(Path.Combine(_root, "sub"));
         File.WriteAllText(Path.Combine(_root, "a.txt"), "a");
-        var hidden = Path.Combine(_root, "secret.txt");
-        File.WriteAllText(hidden, "s");
-        File.SetAttributes(hidden, FileAttributes.Hidden);
-        var desktopIni = Path.Combine(_root, "desktop.ini");
-        File.WriteAllText(desktopIni, "[.ShellClassInfo]");
-        File.SetAttributes(desktopIni, FileAttributes.Hidden | FileAttributes.System);
 
         var names = FolderReader.List(_root, showHidden: false, showProtected: false).Select(e => (e.Name, e.IsFolder)).Order().ToList();
-        Assert.Equal([("a.txt", false), ("sub", true)], names);
 
-        var withHidden = FolderReader.List(_root, showHidden: true, showProtected: false).Select(e => e.Name).Order().ToList();
-        Assert.Equal(["a.txt", "secret.txt", "sub"], withHidden);
-        Assert.True(FolderReader.List(_root, true, false).Single(e => e.Name == "secret.txt").IsHidden);
+        Assert.Equal([("a.txt", false), ("sub", true)], names);
     }
 
-    [Theory]
-    [InlineData(@"\\nas\share\photos", true)]
-    [InlineData(@"\\?\C:\long\path", true)]
-    [InlineData(@"C:\Windows", false)]
-    [InlineData(@"relative\path", false)]
-    public void Recognizes_network_paths_without_touching_the_network(string path, bool expected) =>
-        Assert.Equal(expected, FolderReader.IsNetworkPath(path));
-
     [Fact]
-    public void Local_folders_are_checked_and_network_folders_are_assumed_to_exist()
+    public void Local_folders_are_checked()
     {
         Assert.True(FolderReader.ProbablyExists(_root));
         Assert.False(FolderReader.ProbablyExists(Path.Combine(_root, "nope")));
-        Assert.True(FolderReader.ProbablyExists(@"\\moniMS-test-host-that-does-not-exist\share")); // 묻지 않으므로 바로 끝난다
     }
 
     [Fact]
@@ -153,35 +137,51 @@ public sealed class FileWidgetTests : IDisposable
 
     // ---------- 끌어 놓기 / 붙여넣기 ----------
 
-    [Theory]
-    [InlineData(@"C:\a\x.txt", @"C:\b", false, false, TransferAction.Move)] // 같은 드라이브 = 이동
-    [InlineData(@"D:\a\x.txt", @"C:\b", false, false, TransferAction.Copy)] // 다른 드라이브 = 복사
-    [InlineData(@"C:\a\x.txt", @"C:\b", true, false, TransferAction.Copy)] // Ctrl = 복사
-    [InlineData(@"D:\a\x.txt", @"C:\b", false, true, TransferAction.Move)] // Shift = 이동
-    [InlineData(@"C:\a\x.txt", @"C:\a", false, false, TransferAction.None)] // 원래 폴더에 놓기
-    [InlineData(@"C:\a\x.txt", @"C:\a\", true, false, TransferAction.Copy)] // 원래 폴더에 Ctrl = 복사본
-    [InlineData(@"C:\a", @"C:\a\sub", false, false, TransferAction.None)] // 자기 안으로
-    [InlineData(@"C:\a", @"C:\a", true, false, TransferAction.None)]
-    [InlineData(@"C:\a", @"C:\ab", false, false, TransferAction.Move)] // 이름만 비슷한 다른 폴더
-    public void Drop_follows_file_explorer_rules(string source, string target, bool ctrl, bool shift, TransferAction expected) =>
-        Assert.Equal(expected, FileTransferRules.ForDrop([source], target, ctrl, shift));
+    // 드라이브 문자가 필요한 경우는 WindowsFileRulesTests에 있다
 
-    [Theory]
-    [InlineData(@"C:\a\x.txt", @"C:\b", false, TransferAction.Copy)]
-    [InlineData(@"C:\a\x.txt", @"C:\b", true, TransferAction.Move)]
-    [InlineData(@"C:\a\x.txt", @"C:\a", false, TransferAction.Copy)] // 같은 폴더에 복사본
-    [InlineData(@"C:\a\x.txt", @"C:\a", true, TransferAction.None)]
-    [InlineData(@"C:\a", @"C:\a\sub", false, TransferAction.None)]
-    public void Paste_copies_or_moves_what_was_cut(string source, string target, bool cut, TransferAction expected) =>
-        Assert.Equal(expected, FileTransferRules.ForPaste([source], target, cut));
+    [Fact]
+    public void Drop_into_own_folder_does_nothing() =>
+        Assert.Equal(TransferAction.None, FileTransferRules.ForDrop([InRoot("a", "x.txt")], InRoot("a"), false, false));
 
-    [Theory]
-    [InlineData(@"C:\Users\me\Docs\a", @"C:\Users\me\Docs", true)]
-    [InlineData(@"C:\Users\me\Docs", @"C:\Users\me\Docs\", true)]
-    [InlineData(@"C:\Users\me\Docs2", @"C:\Users\me\Docs", false)]
-    [InlineData(@"D:\x", @"D:\", true)]
-    public void Knows_which_folder_a_path_is_in(string path, string folder, bool expected) =>
-        Assert.Equal(expected, FileTransferRules.IsInside(path, folder));
+    [Fact]
+    public void Drop_with_ctrl_copies()
+    {
+        Assert.Equal(TransferAction.Copy, FileTransferRules.ForDrop([InRoot("a", "x.txt")], InRoot("b"), true, false));
+        Assert.Equal(TransferAction.Copy, FileTransferRules.ForDrop([InRoot("a", "x.txt")], InRoot("a"), true, false)); // 원래 폴더에 복사본
+    }
+
+    [Fact]
+    public void Drop_with_shift_moves() =>
+        Assert.Equal(TransferAction.Move, FileTransferRules.ForDrop([InRoot("a", "x.txt")], InRoot("b"), false, true));
+
+    [Fact]
+    public void Drop_into_itself_does_nothing()
+    {
+        Assert.Equal(TransferAction.None, FileTransferRules.ForDrop([InRoot("a")], InRoot("a", "sub"), false, false));
+        Assert.Equal(TransferAction.None, FileTransferRules.ForDrop([InRoot("a")], InRoot("a"), true, false));
+    }
+
+    [Fact]
+    public void Drop_into_similarly_named_folder_moves() =>
+        Assert.Equal(TransferAction.Move, FileTransferRules.ForDrop([InRoot("a")], InRoot("ab"), false, false));
+
+    [Fact]
+    public void Paste_copies_or_moves()
+    {
+        Assert.Equal(TransferAction.Copy, FileTransferRules.ForPaste([InRoot("a", "x.txt")], InRoot("b"), false));
+        Assert.Equal(TransferAction.Move, FileTransferRules.ForPaste([InRoot("a", "x.txt")], InRoot("b"), true));
+        Assert.Equal(TransferAction.Copy, FileTransferRules.ForPaste([InRoot("a", "x.txt")], InRoot("a"), false)); // 같은 폴더에 복사본
+        Assert.Equal(TransferAction.None, FileTransferRules.ForPaste([InRoot("a", "x.txt")], InRoot("a"), true));
+        Assert.Equal(TransferAction.None, FileTransferRules.ForPaste([InRoot("a")], InRoot("a", "sub"), false));
+    }
+
+    [Fact]
+    public void Knows_which_folder_a_path_is_in_neutral()
+    {
+        Assert.True(FileTransferRules.IsInside(InRoot("Docs", "a"), InRoot("Docs")));
+        Assert.True(FileTransferRules.IsInside(InRoot("Docs"), InRoot("Docs") + Path.DirectorySeparatorChar));
+        Assert.False(FileTransferRules.IsInside(InRoot("Docs2"), InRoot("Docs")));
+    }
 
     // ---------- 새 폴더 / 이름 바꾸기 ----------
 

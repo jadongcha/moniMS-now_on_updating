@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace MoniMS.Core.Interop;
+namespace MoniMS.Platform.Windows.Interop;
 
 // Windows Core Audio (mmdeviceapi.h, audiopolicy.h, endpointvolume.h).
 // 메서드 순서가 vtable 순서라 바꾸면 안 됨. 쓰지 않는 메서드도 자리를 채우려고 선언해 둔다.

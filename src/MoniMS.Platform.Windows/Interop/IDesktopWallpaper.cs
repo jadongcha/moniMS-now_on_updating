@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace MoniMS.Core.Interop;
+namespace MoniMS.Platform.Windows.Interop;
 
 [StructLayout(LayoutKind.Sequential)]
 internal struct RECT

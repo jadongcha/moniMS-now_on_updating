@@ -1,4 +1,4 @@
-using MoniMS.Core.Interop;
+using MoniMS.Platform.Windows.Interop;
 
 namespace MoniMS.Platform.Windows.Desktop;
 

@@ -111,8 +111,8 @@ public sealed class PresetServiceTests : IDisposable
         var result = await svc.ApplyAsync(p);
 
         Assert.Equal(PresetParts.Wallpaper | PresetParts.Theme | PresetParts.Icons | PresetParts.Widget, result.Applied); // 사진 위젯 없음
-        Assert.StartsWith("theme:STA:", _calls[0], StringComparison.Ordinal);
-        Assert.NotEqual($"theme:STA:{caller}", _calls[0]);
+        Assert.StartsWith(OperatingSystem.IsWindows() ? "theme:STA:" : "theme:", _calls[0], StringComparison.Ordinal); // 배경화면 COM은 STA가 필요
+        Assert.False(_calls[0].EndsWith($":{caller}", StringComparison.Ordinal));
         Assert.Equal(["wallpaper", "icons", "widget"], _calls[1..]);
         Assert.Equal(2, result.Warnings.Count);
     }
