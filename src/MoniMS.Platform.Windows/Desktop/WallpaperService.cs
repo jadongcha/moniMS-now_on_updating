@@ -1,8 +1,9 @@
 using System.Runtime.InteropServices;
 using MoniMS.Core.Interop;
 using MoniMS.Core.Presets;
+using MoniMS.Core.Desktop;
 
-namespace MoniMS.Core.Desktop;
+namespace MoniMS.Platform.Windows.Desktop;
 
 /// <summary>IDesktopWallpaper COM으로 모니터별 배경화면을 읽고 쓴다. UI(STA) 스레드에서 호출할 것.</summary>
 public sealed class WallpaperService : IWallpaperService

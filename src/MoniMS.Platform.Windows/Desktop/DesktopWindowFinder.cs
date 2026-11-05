@@ -1,6 +1,6 @@
 using MoniMS.Core.Interop;
 
-namespace MoniMS.Core.Desktop;
+namespace MoniMS.Platform.Windows.Desktop;
 
 /// <summary>바탕화면 관련 창 핸들 찾기 (Windows 11 23H2/24H2 구조 모두 대응).</summary>
 public static class DesktopWindowFinder

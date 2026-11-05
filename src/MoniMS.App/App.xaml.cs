@@ -94,9 +94,6 @@ public partial class App : Application
         // Core
         services.AddSingleton<ISettingsStore, SettingsStore>();
         services.AddSingleton<IPresetStore>(sp => new PresetStore(logger: sp.GetRequiredService<ILogger<PresetStore>>()));
-        services.AddSingleton<IWallpaperService, WallpaperService>();
-        services.AddSingleton<IThemeService, ThemeService>();
-        services.AddSingleton<IDesktopIconService, DesktopIconService>();
         services.AddSingleton<ISystemMonitor, SystemMonitor>();
         services.AddSingleton<PresetService>();
         services.AddSingleton<MediaSessions>();

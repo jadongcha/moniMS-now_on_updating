@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using MoniMS.Core.Desktop;
+using MoniMS.Platform.Windows.Desktop;
 
 namespace MoniMS.App.Interop;
 

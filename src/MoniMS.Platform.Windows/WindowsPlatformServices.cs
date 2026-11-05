@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using MoniMS.Core;
+using MoniMS.Core.Desktop;
 using MoniMS.Core.SystemInfo;
+using MoniMS.Platform.Windows.Desktop;
 using MoniMS.Platform.Windows.SystemInfo;
 
 namespace MoniMS.Platform.Windows;
@@ -18,6 +20,11 @@ public static class WindowsPlatformServices
         services.AddSingleton<IMemoryInfoSource, WindowsMemoryInfoSource>();
         services.AddSingleton<IStaticInfoSource, StaticInfoReader>();
         services.AddSingleton<ISensorSource, NullSensorSource>(); // 온도·팬은 Phase 8
+
+        // 바탕화면
+        services.AddSingleton<IWallpaperService, WallpaperService>();
+        services.AddSingleton<IThemeService, ThemeService>();
+        services.AddSingleton<IDesktopIconService, DesktopIconService>();
         return services;
     }
 }

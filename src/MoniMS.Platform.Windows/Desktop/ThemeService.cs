@@ -1,8 +1,9 @@
 using Microsoft.Win32;
 using MoniMS.Core.Interop;
 using MoniMS.Core.Presets;
+using MoniMS.Core.Desktop;
 
-namespace MoniMS.Core.Desktop;
+namespace MoniMS.Platform.Windows.Desktop;
 
 /// <summary>
 /// 다크/라이트 모드, 투명 효과, 강조색. 설정 앱이 쓰는 것과 같은 HKCU 레지스트리 값을 쓰고

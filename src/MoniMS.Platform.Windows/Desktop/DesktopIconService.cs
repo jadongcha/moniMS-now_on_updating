@@ -1,8 +1,9 @@
 using System.Runtime.InteropServices;
 using MoniMS.Core.Interop;
 using MoniMS.Core.Presets;
+using MoniMS.Core.Desktop;
 
-namespace MoniMS.Core.Desktop;
+namespace MoniMS.Platform.Windows.Desktop;
 
 /// <summary>
 /// 바탕화면 아이콘 위치 저장/복원.
