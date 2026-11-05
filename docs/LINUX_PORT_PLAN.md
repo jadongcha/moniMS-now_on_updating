@@ -49,11 +49,23 @@ MoniMS를 Windows와 리눅스에서 같이 돌아가게 만드는 작업 계획
 | 테스트 | 테스트 프로젝트 `net10.0-windows`, Windows 경로 테스트 13개 | Core 테스트 `net10.0`, OS 전용 테스트 분리 | 하 | 1 |
 | **언어 변경 (새 기능)** | UI 문구가 XAML·코드에 영어로 직접 | `.resx` 리소스(en, ko) + 실행 중 전환 | 중 | 3 |
 
+## 테스트 환경
+
+| 환경 | 쓰는 단계 | 용도 | 한계 |
+|---|---|---|---|
+| WSL2 (Ubuntu 24.04 + WSLg) | 1~3 | 빌드·테스트, 창이 뜨는지 확인 | 실제 바탕화면 셸 없음 |
+| VMware Workstation Pro + Kubuntu VM | 4~ | KDE Plasma에서 위젯 고정·클릭 통과, X11·Wayland 확인 | 실제 GPU·센서 값 없음 |
+
+- **WSL2 준비:** .NET SDK는 `~/.dotnet`에 사용자 설치(`dotnet-install.sh --channel 10.0`)해서 Windows와 SDK 대역을 맞춘다. PATH는 `~/.profile`에 있으므로 명령을 바깥에서 실행할 때는 `bash -l`을 쓴다.
+- **WSL2 저장소 위치:** `~/moniMS`(ext4)에 클론해서 쓴다. `/mnt/c`에서 직접 빌드하면 Windows 쪽 `bin/`·`obj/`와 충돌하고 느리다. `origin`은 Windows 쪽 저장소이고, 커밋은 `git fetch`로 받는다.
+- **VM 준비:** Phase 4 시작 때 설치한다. X11과 Wayland를 둘 다 시험해야 하므로 두 세션을 모두 쓸 수 있는 Kubuntu 버전을 그때 골라 여기에 적는다.
+- **남는 한계:** 두 환경 모두 실제 GPU 사용률과 온도·팬 값을 읽기 어렵다. Phase 2의 파서는 가짜 `/proc`, `/sys`로 테스트하고, 실제 값 확인은 실제 리눅스 PC가 생기기 전까지 미검증으로 표시한다.
+
 ## 단계
 
 ### Phase 0. 준비
-- [ ] `linux-port` 브랜치 생성
-- [ ] 리눅스 테스트 환경 정하기: 빠른 확인은 WSL2(Ubuntu, WSLg), 실제 바탕화면 동작은 VM 또는 실제 PC (KDE Plasma 권장)
+- [x] `linux-port` 브랜치 생성
+- [x] 리눅스 테스트 환경 정하기: 빠른 확인은 WSL2(Ubuntu, WSLg), 실제 바탕화면 동작은 VM 또는 실제 PC (KDE Plasma 권장) → 아래 "테스트 환경" 참고
 
 ### Phase 1. 구조 분리 (동작 변화 없음)
 - [ ] `MoniMS.Core`를 `net10.0`으로. Windows API를 쓰는 코드(`Interop/`, `Desktop/*Service`, `SystemInfo/*Provider`, `StaticInfoReader`, `Media/MediaSessions`·`AudioVolume`·`MediaApps`의 Windows 부분, `Settings/StartupRegistration`)를 새 `MoniMS.Platform.Windows`로 이동
