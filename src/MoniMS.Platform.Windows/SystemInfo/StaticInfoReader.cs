@@ -1,13 +1,13 @@
 using Microsoft.Win32;
-using MoniMS.Core.Interop;
+using MoniMS.Core.SystemInfo;
 
-namespace MoniMS.Core.SystemInfo;
+namespace MoniMS.Platform.Windows.SystemInfo;
 
-internal static class StaticInfoReader
+internal sealed class StaticInfoReader(IMemoryInfoSource memory) : IStaticInfoSource
 {
     private const string DisplayClassKey = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
 
-    public static StaticSystemInfo Read()
+    public StaticSystemInfo Read()
     {
         using var cv = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
         var build = cv?.GetValue("CurrentBuild") as string ?? Environment.OSVersion.Version.Build.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -25,7 +25,7 @@ internal static class StaticInfoReader
             LogicalProcessors: Environment.ProcessorCount,
             Motherboard: ReadMotherboard(),
             Gpus: ReadGpus(),
-            TotalMemoryBytes: ReadTotalMemory());
+            TotalMemoryBytes: memory.Read().TotalBytes);
     }
 
     /// <summary>
@@ -102,11 +102,5 @@ internal static class StaticInfoReader
             }
         }
         return list;
-    }
-
-    private static ulong ReadTotalMemory()
-    {
-        var status = new NativeMethods.MEMORYSTATUSEX { dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf<NativeMethods.MEMORYSTATUSEX>() };
-        return NativeMethods.GlobalMemoryStatusEx(ref status) ? status.ullTotalPhys : 0;
     }
 }

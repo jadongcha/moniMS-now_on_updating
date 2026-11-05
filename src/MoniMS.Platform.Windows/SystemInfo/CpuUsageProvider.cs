@@ -1,15 +1,16 @@
 using System.Diagnostics;
+using MoniMS.Core.SystemInfo;
 
-namespace MoniMS.Core.SystemInfo;
+namespace MoniMS.Platform.Windows.SystemInfo;
 
 /// <summary>
 /// 작업 관리자와 같은 값을 얻기 위해 "% Processor Utility"를 우선 사용하고, 없으면 "% Processor Time"으로 대체.
 /// </summary>
-internal sealed class CpuUsageProvider : IDisposable
+internal sealed class CpuUsageProvider : ICpuUsageSource, IDisposable
 {
-    private readonly PerformanceCounter? _counter;
+    private PerformanceCounter? _counter;
 
-    public CpuUsageProvider()
+    public void Initialize()
     {
         _counter = TryCreate("Processor Information", "% Processor Utility", "_Total")
                    ?? TryCreate("Processor", "% Processor Time", "_Total");

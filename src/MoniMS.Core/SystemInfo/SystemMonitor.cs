@@ -1,23 +1,28 @@
-using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using MoniMS.Core.Interop;
 
 namespace MoniMS.Core.SystemInfo;
 
 public sealed class SystemMonitor : ISystemMonitor
 {
     private readonly ILogger<SystemMonitor> _logger;
-    private readonly Lazy<StaticSystemInfo> _static = new(StaticInfoReader.Read);
-    private CpuUsageProvider? _cpu;
-    private GpuUsageProvider? _gpu;
+    private readonly Lazy<StaticSystemInfo> _static;
+    private readonly ICpuUsageSource _cpu;
+    private readonly IGpuUsageSource _gpu;
+    private readonly IMemoryInfoSource _memory;
     private readonly NetworkProvider _network = new();
     private CancellationTokenSource? _cts;
     private Task? _loop;
     private int _tick;
+    private bool _initialized;
 
-    public SystemMonitor(ILogger<SystemMonitor>? logger = null)
+    public SystemMonitor(ICpuUsageSource cpu, IGpuUsageSource gpu, IMemoryInfoSource memory, IStaticInfoSource staticInfo,
+        ILogger<SystemMonitor>? logger = null)
     {
+        _cpu = cpu;
+        _gpu = gpu;
+        _memory = memory;
+        _static = new Lazy<StaticSystemInfo>(staticInfo.Read);
         _logger = logger ?? NullLogger<SystemMonitor>.Instance;
     }
 
@@ -55,8 +60,12 @@ public sealed class SystemMonitor : ISystemMonitor
     private async Task RunAsync(CancellationToken ct)
     {
         // 성능 카운터 초기화는 수백 ms가 걸려서 백그라운드에서 수행
-        _cpu ??= new CpuUsageProvider();
-        _gpu ??= new GpuUsageProvider();
+        if (!_initialized)
+        {
+            _cpu.Initialize();
+            _gpu.Initialize();
+            _initialized = true;
+        }
         _ = _static.Value;
 
         IReadOnlyList<DiskUsage> disks = [];
@@ -90,21 +99,20 @@ public sealed class SystemMonitor : ISystemMonitor
 
     private SystemSnapshot Sample(IReadOnlyList<DiskUsage> disks)
     {
-        var mem = new NativeMethods.MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<NativeMethods.MEMORYSTATUSEX>() };
-        NativeMethods.GlobalMemoryStatusEx(ref mem);
-        var (gpuPercent, gpuMem) = _gpu!.Read();
+        var mem = _memory.Read();
+        var gpu = _gpu.Read();
 
         return new SystemSnapshot(
             Timestamp: DateTimeOffset.Now,
-            CpuPercent: _cpu!.Read(),
-            MemoryUsedBytes: mem.ullTotalPhys - mem.ullAvailPhys,
-            MemoryTotalBytes: mem.ullTotalPhys,
-            GpuPercent: gpuPercent,
-            GpuMemoryUsedBytes: gpuMem?.Used,
+            CpuPercent: _cpu.Read(),
+            MemoryUsedBytes: mem.TotalBytes - mem.AvailableBytes,
+            MemoryTotalBytes: mem.TotalBytes,
+            GpuPercent: gpu.Percent,
+            GpuMemoryUsedBytes: gpu.MemoryUsedBytes,
             Disks: disks,
             Network: _network.Read(),
             Uptime: TimeSpan.FromMilliseconds(Environment.TickCount64),
-            GpuMemoryShared: gpuMem?.Shared ?? false);
+            GpuMemoryShared: gpu.MemoryShared);
     }
 
     private static List<DiskUsage> ReadDisks()
@@ -117,8 +125,9 @@ public sealed class SystemMonitor : ISystemMonitor
                 if (d.DriveType == DriveType.Fixed && d.IsReady)
                     result.Add(new DiskUsage(d.Name.TrimEnd('\\'), d.VolumeLabel, (ulong)d.TotalSize, (ulong)d.TotalFreeSpace));
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                // 읽을 수 없는 드라이브는 건너뛴다 (리눅스의 권한 없는 마운트 등)
             }
         }
         return result;
@@ -127,7 +136,6 @@ public sealed class SystemMonitor : ISystemMonitor
     public void Dispose()
     {
         Stop();
-        _cpu?.Dispose();
         _network.Dispose();
     }
 }

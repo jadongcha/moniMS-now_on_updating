@@ -1,7 +1,8 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using MoniMS.Core.SystemInfo;
 
-namespace MoniMS.Core.SystemInfo;
+namespace MoniMS.Platform.Windows.SystemInfo;
 
 /// <summary>
 /// "GPU Engine" 성능 카운터로 GPU 사용률을 계산한다.
@@ -10,7 +11,7 @@ namespace MoniMS.Core.SystemInfo;
 /// 매번 카테고리 전체를 인스턴스 수만큼 다시 읽게 된다 (틱당 ~1초, 78MB 할당).
 /// 그래서 틱마다 카테고리를 한 번만 읽고(ReadCategory) 이전 샘플과의 차이로 직접 계산한다.
 /// </summary>
-internal sealed partial class GpuUsageProvider
+internal sealed partial class GpuUsageProvider : IGpuUsageSource
 {
     private const string EngineCounter = "Utilization Percentage";
     private const string DedicatedCounter = "Dedicated Usage";
@@ -19,20 +20,20 @@ internal sealed partial class GpuUsageProvider
     /// <summary>전용 메모리를 이만큼도 안 쓰면 내장 GPU로 본다 (내장 GPU는 전용 메모리 사용량이 항상 0).</summary>
     private const ulong DedicatedThreshold = 1024 * 1024;
 
-    private readonly PerformanceCounterCategory? _engines;
-    private readonly PerformanceCounterCategory? _memory;
+    private PerformanceCounterCategory? _engines;
+    private PerformanceCounterCategory? _memory;
     private Dictionary<string, CounterSample> _previous = new();
 
-    public GpuUsageProvider()
+    public void Initialize()
     {
         _engines = TryOpen("GPU Engine");
         _memory = TryOpen("GPU Adapter Memory");
     }
 
-    public (double? Percent, (ulong Used, bool Shared)? Memory) Read()
+    public GpuUsage Read()
     {
         if (_engines is null)
-            return (null, null);
+            return new GpuUsage(null, null, false);
 
         InstanceDataCollection engines;
         try
@@ -42,7 +43,7 @@ internal sealed partial class GpuUsageProvider
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             _previous.Clear();
-            return (null, null);
+            return new GpuUsage(null, null, false);
         }
 
         // 사라진 프로세스는 이번 샘플에 없으므로 이전 샘플 목록도 매번 새로 만든다
@@ -63,7 +64,8 @@ internal sealed partial class GpuUsageProvider
         _previous = current;
 
         var percent = perEngine.Count == 0 ? 0 : Math.Clamp(perEngine.Values.Max(), 0, 100);
-        return (percent, ReadMemory());
+        var memory = ReadMemory();
+        return new GpuUsage(percent, memory?.Used, memory?.Shared ?? false);
     }
 
     /// <summary>어댑터별 메모리 사용량 중 최댓값 (원시 값이라 이전 샘플이 필요 없다). 전용·공유를 한 번에 읽는다.</summary>
