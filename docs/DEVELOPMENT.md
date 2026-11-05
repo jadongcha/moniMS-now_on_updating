@@ -26,7 +26,7 @@ dotnet publish src/MoniMS.App -c Release -r win-x64 --self-contained false -o pu
 
 Visual Studio에서는 `MoniMS.sln`을 열고 **MoniMS.App**을 시작 프로젝트로 지정한 뒤 F5를 누르면 됩니다.
 
-리눅스(WSL2 포함)에서는 앱 대신 진단 프로그램으로 읽은 값을 확인합니다. `MoniMS.sln`은 WPF 프로젝트 때문에 리눅스에서 빌드되지 않으니 프로젝트를 직접 지정합니다.
+리눅스(WSL2 포함)에서는 앱 대신 진단 프로그램으로 읽은 값을 확인합니다. `MoniMS.sln`은 Windows 전용 프로젝트 때문에 리눅스에서 빌드되지 않으니 프로젝트를 직접 지정합니다.
 
 ```bash
 dotnet run --project src/MoniMS.Diagnose
