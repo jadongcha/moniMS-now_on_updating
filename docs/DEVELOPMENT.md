@@ -86,9 +86,10 @@ MoniMS.sln
 
 **설계 원칙**
 
-- Core는 WPF도 OS도 모릅니다. UI가 필요한 부분은 인터페이스로 뒤집었습니다. 예를 들어 프리셋은 위젯을 `IWidgetLayoutHost`·`IImageWidgetHost`·`IFileWidgetHost`·`IMediaWidgetHost`로 다루고, App의 위젯 컨트롤러가 이를 구현합니다.
-- OS에 닿는 서비스는 Core의 인터페이스(`IWallpaperService`, `IThemeService`, `ICpuUsageSource`, `IMediaSessionSource` …) 뒤에 있고, 구현은 `MoniMS.Platform.Windows`에 있습니다. App은 `OperatingSystem.IsWindows()`로 확인한 뒤 `AddWindowsPlatform()`으로 등록합니다. 그래서 테스트에서 가짜 구현으로 바꿀 수 있습니다.
-- 오래 걸리는 준비(성능 카운터 등)는 생성자가 아니라 `Initialize()`에 둡니다. DI가 UI 스레드에서 서비스를 만들기 때문에, 생성자에 두면 위젯이 늦게 뜹니다. 파일 위치를 쓰는 클래스(`PresetStore`, `ImageStore` …)는 테스트에서 임시 폴더를 받습니다.
+- Core는 WPF를 모르고 OS API도 직접 부르지 않습니다. 다만 Windows 파일 규칙(`FolderReader.ValidateName`, `\\` 경로, 대소문자 무시 경로 비교)은 아직 남아 있고, 리눅스 파일 위젯 단계에서 다룹니다. UI가 필요한 부분은 인터페이스로 뒤집었습니다. 예를 들어 프리셋은 위젯을 `IWidgetLayoutHost`·`IImageWidgetHost`·`IFileWidgetHost`·`IMediaWidgetHost`로 다루고, App의 위젯 컨트롤러가 이를 구현합니다.
+- OS에 닿는 서비스는 Core의 인터페이스(`IWallpaperService`, `IThemeService`, `ICpuUsageSource`, `IMediaSessionSource` …) 뒤에 있고, 구현은 `MoniMS.Platform.Windows`에 있습니다. App은 `OperatingSystem.IsWindows()`로 확인한 뒤 `AddWindowsPlatform()`으로 등록합니다.
+- 서비스는 인터페이스와 DI로 연결되어 있어서 테스트에서 가짜 구현으로 바꿀 수 있습니다. 파일 위치를 쓰는 클래스(`PresetStore`, `ImageStore` …)는 테스트에서 임시 폴더를 받습니다.
+- 오래 걸리는 준비(성능 카운터 등)는 생성자가 아니라 `Initialize()`에 둡니다. DI가 UI 스레드에서 서비스를 만들기 때문에, 생성자에 두면 위젯이 늦게 뜹니다.
 - 프리셋을 적용할 때 한 항목이 실패해도 나머지는 계속 적용되고, 실패한 항목은 경고로 알려 줍니다.
 - 위젯 4종과 설정 창은 같은 UI 스레드를 씁니다. 오래 걸리거나 멈출 수 있는 일(프리셋의 바탕화면 적용, 폴더 읽기, 셸 아이콘, 파일 복사·삭제)은 백그라운드나 별도 STA 스레드에서 합니다.
 

@@ -1,6 +1,6 @@
 namespace MoniMS.Core.SystemInfo;
 
-/// <summary>GPU 사용률과 메모리. 모르는 값은 null이고, 그러면 위젯이 그 항목을 숨긴다.</summary>
+/// <summary>GPU 사용률과 메모리. 모르는 값은 null이고, 사용률이 null이면 위젯에 "--"와 "unavailable"이 보인다.</summary>
 /// <param name="MemoryShared">내장 GPU처럼 공유 메모리 사용량을 보여 주는지.</param>
 public readonly record struct GpuUsage(double? Percent, ulong? MemoryUsedBytes, bool MemoryShared);
 

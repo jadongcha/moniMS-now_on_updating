@@ -78,7 +78,7 @@ MoniMS를 Windows와 리눅스에서 같이 돌아가게 만드는 작업 계획
 위 목록 말고 Phase 1에서 함께 고친 Windows 의존:
 - 파일 이름 정렬: `StrCmpLogicalW` 호출을 `IFileNameComparer`로 분리. Windows는 `ShellNameComparer`(같은 함수), 다른 OS용 `NaturalNameComparer`는 Core에 있음
 - `PresetService`: `SetApartmentState`를 Windows에서만 호출 (리눅스에서는 예외가 남)
-- `SystemMonitor.ReadDisks`: `UnauthorizedAccessException`도 건너뜀 (리눅스의 권한 없는 마운트 때문에 측정이 멈추지 않도록)
+- `SystemMonitor.ReadDisks`: `UnauthorizedAccessException`이 나는 드라이브도 건너뜀 (리눅스의 권한 없는 마운트 때문에 측정이 멈추지 않도록). Windows에도 적용되는, 이 단계의 유일한 동작 변경이다. 전에는 그런 드라이브가 있으면 디스크를 읽는 틱의 정보가 통째로 빠졌다
 
 뒤 단계로 넘긴 것:
 - Phase 2: `SystemMonitor`에 `ISensorSource` 연결. 지금은 등록만 되어 있고 쓰지 않음
