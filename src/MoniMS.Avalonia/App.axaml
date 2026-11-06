@@ -12,5 +12,7 @@
     </Application.Resources>
     <Application.Styles>
         <FluentTheme />
+        <!-- 공통 스타일 (FluentTheme 뒤에 와야 덮어쓴다) -->
+        <StyleInclude Source="/Themes/Styles.axaml" />
     </Application.Styles>
 </Application>
