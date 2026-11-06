@@ -42,6 +42,7 @@ public class WindowsPlatformServicesTests
     [InlineData(typeof(IStartupRegistration))]
     [InlineData(typeof(IFileNameComparer))]
     [InlineData(typeof(IWidgetWindowPlatform))]
+    [InlineData(typeof(IFallbackImageDecoder))]
     public void Every_platform_service_is_registered(Type service)
     {
         using var provider = Build();

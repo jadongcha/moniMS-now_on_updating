@@ -37,7 +37,7 @@ public sealed class WidgetControllerTests : IDisposable
     }
 
     private InfoWidgetController Info() => new(_settings, NullLogger<InfoWidgetController>.Instance);
-    private ImageWidgetController Image() => new(_settings, _images, NullLogger<ImageWidgetController>.Instance);
+    private ImageWidgetController Image() => new(_settings, _images, TestLoaders.Create(), NullLogger<ImageWidgetController>.Instance);
     private FileWidgetController Files() => new(_settings, NullLogger<FileWidgetController>.Instance);
     private MediaWidgetController Media() => new(_settings, NullLogger<MediaWidgetController>.Instance);
 

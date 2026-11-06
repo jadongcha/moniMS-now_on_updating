@@ -22,6 +22,7 @@ public class NullServicesTests
     [InlineData(typeof(IStartupRegistration))]
     [InlineData(typeof(IWidgetWindowPlatform))]
     [InlineData(typeof(IFileNameComparer))]
+    [InlineData(typeof(IFallbackImageDecoder))]
     public void Every_placeholder_service_is_registered(Type service)
     {
         using var root = new FakeRoot();
@@ -98,5 +99,7 @@ public class NullServicesTests
         EventHandler<bool> onLock = (_, _) => { };
         window.SessionLockChanged += onLock;
         window.SessionLockChanged -= onLock;
+
+        Assert.Null(s.GetRequiredService<IFallbackImageDecoder>().Decode([1, 2, 3], 100));
     }
 }

@@ -63,14 +63,15 @@ public sealed class ManagerWindowTests : IDisposable
 
     private ManagerViewModel CreateViewModel()
     {
-        var image = new ImageWidgetController(_settings, new ImageStore(Path.Combine(_dir, "images")), NullLogger<ImageWidgetController>.Instance);
+        var image = new ImageWidgetController(_settings, new ImageStore(Path.Combine(_dir, "images")), TestLoaders.Create(),
+            NullLogger<ImageWidgetController>.Instance);
         var files = new FileWidgetController(_settings, NullLogger<FileWidgetController>.Instance);
         var service = new PresetService(_store, new FakeWallpaper(), _theme, new FakeIcons(), _widget, NullLogger<PresetService>.Instance,
             image, files, _mediaWidget);
         return new ManagerViewModel(
             service, _widget, new PresetApplier(service, _settings, NullLogger<PresetApplier>.Instance), _settings,
             new UpdateService(NullLogger<UpdateService>.Instance),
-            new ImageWidgetViewModel(image, _dialogs, 1920),
+            new ImageWidgetViewModel(image, _dialogs, TestLoaders.Create(), 1920),
             _theme,
             new FileWidgetSettingsViewModel(files, _dialogs),
             new MediaWidgetSettingsViewModel(_mediaWidget, _media, _theme),

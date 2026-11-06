@@ -1,5 +1,5 @@
-using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;
+using MoniMS.Avalonia.Imaging;
 using MoniMS.Core.Localization;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
@@ -11,7 +11,8 @@ namespace MoniMS.Avalonia.Services;
 /// 이미지 파일은 ImageStore(앱 데이터 폴더의 images)에 복사해 둔 것을 쓴다.
 /// 이번 세션에는 창이 없어서 저장과 알림만 한다 (창은 세션 2에서 생긴다).
 /// </summary>
-public sealed class ImageWidgetController(ISettingsStore settings, ImageStore store, ILogger<ImageWidgetController> logger) : IImageWidgetHost
+public sealed class ImageWidgetController(ISettingsStore settings, ImageStore store, ImageLoader loader,
+    ILogger<ImageWidgetController> logger) : IImageWidgetHost
 {
     /// <summary>레이아웃이나 상태가 바뀔 때마다 (트레이 메뉴/설정 창 갱신용).</summary>
     public event EventHandler? LayoutChanged;
@@ -50,7 +51,8 @@ public sealed class ImageWidgetController(ISettingsStore settings, ImageStore st
     /// <summary>새 이미지를 고른다: 보관함으로 복사하고 창을 이미지 비율에 맞춘다. 열 수 없는 파일이면 false.</summary>
     public bool SetImage(string file)
     {
-        if (ReadSize(file) is not { } size || size.Width <= 0 || size.Height <= 0)
+        // 크기는 회전(EXIF)을 반영한 화면 방향 기준
+        if (loader.ReadSize(file) is not { } size || size.Width <= 0 || size.Height <= 0)
         {
             Error = Localizer.Instance.Format("Image.Error.Unreadable", Path.GetFileName(file));
             LayoutChanged?.Invoke(this, EventArgs.Empty);
@@ -87,21 +89,6 @@ public sealed class ImageWidgetController(ISettingsStore settings, ImageStore st
         IsEditMode = enabled;
         ApplyToWindow();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>이미지를 한 번 해석해서 크기를 얻는다 (회전 정보는 반영하지 않음). 이미지가 아니면 null.</summary>
-    private static (int Width, int Height)? ReadSize(string path)
-    {
-        try
-        {
-            using var stream = File.OpenRead(path);
-            using var bitmap = new Bitmap(stream);
-            return (bitmap.PixelSize.Width, bitmap.PixelSize.Height);
-        }
-        catch (Exception)
-        {
-            return null; // 손상됐거나 지원하지 않는 형식
-        }
     }
 
     /// <summary>

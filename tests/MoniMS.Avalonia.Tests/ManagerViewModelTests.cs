@@ -53,7 +53,8 @@ public sealed class ManagerViewModelTests : IDisposable
 
     private ManagerViewModel Create()
     {
-        var image = new ImageWidgetController(_settings, new ImageStore(Path.Combine(_dir, "images")), NullLogger<ImageWidgetController>.Instance);
+        var image = new ImageWidgetController(_settings, new ImageStore(Path.Combine(_dir, "images")), TestLoaders.Create(),
+            NullLogger<ImageWidgetController>.Instance);
         var files = new FileWidgetController(_settings, NullLogger<FileWidgetController>.Instance);
         var media = new MediaWidgetController(_settings, NullLogger<MediaWidgetController>.Instance);
         var service = new PresetService(_store, _wallpaper, _theme, _icons, _widget, NullLogger<PresetService>.Instance,
@@ -61,7 +62,7 @@ public sealed class ManagerViewModelTests : IDisposable
         var vm = new ManagerViewModel(
             service, _widget, new PresetApplier(service, _settings, NullLogger<PresetApplier>.Instance), _settings,
             new UpdateService(NullLogger<UpdateService>.Instance),
-            new ImageWidgetViewModel(image, _dialogs, 1920),
+            new ImageWidgetViewModel(image, _dialogs, TestLoaders.Create(), 1920),
             _theme,
             new FileWidgetSettingsViewModel(files, _dialogs),
             new MediaWidgetSettingsViewModel(media, _media, _theme),

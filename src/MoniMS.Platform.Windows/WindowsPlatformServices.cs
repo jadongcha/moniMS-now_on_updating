@@ -7,6 +7,7 @@ using MoniMS.Core.Settings;
 using MoniMS.Core.SystemInfo;
 using MoniMS.Platform.Windows.Desktop;
 using MoniMS.Platform.Windows.Files;
+using MoniMS.Platform.Windows.Imaging;
 using MoniMS.Platform.Windows.Media;
 using MoniMS.Platform.Windows.Settings;
 using MoniMS.Platform.Windows.SystemInfo;
@@ -40,6 +41,9 @@ public static class WindowsPlatformServices
         services.AddSingleton<IStartupRegistration, StartupRegistration>();
         services.AddSingleton<IFileNameComparer, ShellNameComparer>();
         services.AddSingleton<IWidgetWindowPlatform, WindowsWidgetWindowPlatform>();
+
+        // SkiaSharp가 못 읽는 형식(TIFF 등)은 WIC로
+        services.AddSingleton<IFallbackImageDecoder, WicImageDecoder>();
         return services;
     }
 }

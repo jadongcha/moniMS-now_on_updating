@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using MoniMS.Avalonia.Imaging;
 using MoniMS.Avalonia.Logging;
 using MoniMS.Avalonia.Services;
 using MoniMS.Avalonia.Views;
@@ -45,6 +46,7 @@ public static class AppServices
         services.AddSingleton<InfoWidgetController>();
         services.AddSingleton<IWidgetLayoutHost>(sp => sp.GetRequiredService<InfoWidgetController>());
         services.AddSingleton<ImageStore>(_ => new ImageStore());
+        services.AddSingleton<ImageLoader>(); // 대체 디코더(IFallbackImageDecoder)는 OS별 등록
         services.AddSingleton<ImageWidgetController>();
         services.AddSingleton<IImageWidgetHost>(sp => sp.GetRequiredService<ImageWidgetController>());
         services.AddSingleton<FileWidgetController>();

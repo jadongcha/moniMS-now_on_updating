@@ -138,3 +138,9 @@ internal sealed class NullWidgetWindowPlatform : IWidgetWindowPlatform
     {
     }
 }
+
+/// <summary>리눅스에는 SkiaSharp 밖의 대체 디코더가 없다 (TIFF는 Windows에서만, WIC로 읽는다).</summary>
+internal sealed class NullImageDecoder : IFallbackImageDecoder
+{
+    public DecodedPixels? Decode(byte[] data, int maxSide) => null;
+}

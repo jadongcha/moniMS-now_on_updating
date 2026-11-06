@@ -126,9 +126,9 @@ public sealed class SettingsTabViewModelTests : IDisposable
     {
         var bad = Path.Combine(_dir, "bad.png");
         File.WriteAllText(bad, "not an image");
-        var controller = new ImageWidgetController(_settings, new ImageStore(Path.Combine(_dir, "images")),
+        var controller = new ImageWidgetController(_settings, new ImageStore(Path.Combine(_dir, "images")), TestLoaders.Create(),
             NullLogger<ImageWidgetController>.Instance);
-        var vm = new ImageWidgetViewModel(controller, _dialogs, maxWidth: 1920);
+        var vm = new ImageWidgetViewModel(controller, _dialogs, TestLoaders.Create(), maxWidth: 1920);
         _dialogs.Image = bad;
 
         await vm.ChooseImageCommand.ExecuteAsync(null);

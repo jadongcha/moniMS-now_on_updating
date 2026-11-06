@@ -1,3 +1,6 @@
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using MoniMS.Avalonia.Imaging;
 using MoniMS.Avalonia.Services;
 using MoniMS.Core;
 using MoniMS.Core.Desktop;
@@ -163,4 +166,41 @@ internal sealed class FakeMedia : IMediaSessionSource
     public void Dispose()
     {
     }
+}
+
+/// <summary>대체 디코더 가짜. Result를 돌려주고(Throw면 예외), 받은 maxSide를 기록한다.</summary>
+internal sealed class FakeFallbackDecoder(DecodedPixels? result = null) : IFallbackImageDecoder
+{
+    public DecodedPixels? Result { get; set; } = result;
+    public bool Throw { get; set; }
+    public List<int> Calls { get; } = [];
+
+    public DecodedPixels? Decode(byte[] data, int maxSide)
+    {
+        Calls.Add(maxSide);
+        if (Throw)
+            throw new InvalidOperationException("fake decoder failure");
+        return Result;
+    }
+}
+
+/// <summary>로그를 목록에 모은다.</summary>
+internal sealed class ListLogger<T> : ILogger<T>
+{
+    public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+    public int Warnings => Entries.Count(e => e.Level == LogLevel.Warning);
+
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+    public bool IsEnabled(LogLevel logLevel) => true;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+        Entries.Add((logLevel, formatter(state, exception)));
+}
+
+internal static class TestLoaders
+{
+    /// <summary>대체 디코더가 없는(항상 null) 불러오기.</summary>
+    public static ImageLoader Create() => new(new FakeFallbackDecoder(), NullLogger<ImageLoader>.Instance);
 }

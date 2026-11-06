@@ -25,6 +25,8 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.12" />
+    <!-- 이미지 디코딩. Avalonia 12.1.5가 쓰는 버전과 같게 고정한다 -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <ItemGroup>

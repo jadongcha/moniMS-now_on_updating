@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
+using MoniMS.Avalonia.Imaging;
 using MoniMS.Avalonia.ViewModels;
 using MoniMS.Avalonia.Views;
 using MoniMS.Core;
@@ -46,7 +47,8 @@ public sealed class WindowService(IServiceProvider services)
             services.GetRequiredService<PresetApplier>(),
             services.GetRequiredService<ISettingsStore>(),
             services.GetRequiredService<UpdateService>(),
-            new ImageWidgetViewModel(services.GetRequiredService<ImageWidgetController>(), dialogs, screenWidth),
+            new ImageWidgetViewModel(services.GetRequiredService<ImageWidgetController>(), dialogs,
+                services.GetRequiredService<ImageLoader>(), screenWidth),
             theme,
             new FileWidgetSettingsViewModel(services.GetRequiredService<FileWidgetController>(), dialogs),
             new MediaWidgetSettingsViewModel(services.GetRequiredService<MediaWidgetController>(),
