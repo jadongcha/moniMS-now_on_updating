@@ -47,10 +47,161 @@ public sealed partial class WidgetWindowPlatformTests : IDisposable
     [LibraryImport("user32.dll", EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial uint RegisterWindowMessage(string name);
 
+    private const uint WM_MOVING = 0x0216;
+    private const int SW_SHOWNOACTIVATE = 4;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool ShowWindow(nint hwnd, int cmd);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(nint hwnd, out RECT rect);
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForWindow(nint hwnd);
+
     private readonly nint _hwnd = CreateWindowEx(0, "STATIC", "test", 0, 0, 0, 10, 10, 0, 0, 0, 0);
     private readonly WindowsWidgetWindowPlatform _platform = new();
+    private readonly List<nint> _extra = [];
 
-    public void Dispose() => DestroyWindow(_hwnd);
+    public void Dispose()
+    {
+        foreach (var h in _extra)
+            DestroyWindow(h);
+        DestroyWindow(_hwnd);
+        _platform.Dispose();
+    }
+
+    /// <summary>자석 시험용 위젯 창을 만든다 (화면 가운데쯤, 숨김 상태).</summary>
+    private nint MakeWidget(int x, int y, int w, int h, bool show, double inset = 0)
+    {
+        var hwnd = CreateWindowEx(0, "STATIC", "other", 0, x, y, w, h, 0, 0, 0, 0);
+        _extra.Add(hwnd);
+        _platform.Apply(hwnd, new WidgetWindowOptions(false, inset));
+        if (show)
+            ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        return hwnd;
+    }
+
+    private static int Px(nint hwnd, double dip)
+    {
+        var dpi = GetDpiForWindow(hwnd);
+        return (int)Math.Round(dip * (dpi > 0 ? dpi / 96.0 : 1));
+    }
+
+    /// <summary>WM_MOVING을 보내고 (결과, 고쳐진 사각형)을 돌려준다.</summary>
+    private (nint? Result, RECT Rect) Move(nint hwnd, RECT proposed)
+    {
+        var p = Marshal.AllocHGlobal(Marshal.SizeOf<RECT>());
+        try
+        {
+            Marshal.StructureToPtr(proposed, p, false);
+            var result = _platform.ProcessMessage(hwnd, WM_MOVING, 0, p);
+            return (result, Marshal.PtrToStructure<RECT>(p));
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(p);
+        }
+    }
+
+    private static RECT Box(int left, int top, int size = 100) => new() { Left = left, Top = top, Right = left + size, Bottom = top + size };
+
+    [Fact]
+    public void Moving_near_another_widget_snaps_beside_it()
+    {
+        var other = MakeWidget(600, 400, 200, 200, show: true);
+        _platform.Apply(_hwnd, Plain);
+        GetWindowRect(other, out var o);
+        var gap = Px(_hwnd, 6);
+
+        var (result, rect) = Move(_hwnd, Box(o.Right + gap + 3, o.Top));
+
+        Assert.Equal((nint)1, result);
+        Assert.Equal(o.Right + gap, rect.Left);
+        Assert.Equal(o.Right + gap + 100, rect.Right);
+        Assert.Equal(o.Top, rect.Top);
+    }
+
+    [Fact]
+    public void Moving_far_from_everything_is_left_alone()
+    {
+        MakeWidget(600, 400, 200, 200, show: true);
+        _platform.Apply(_hwnd, Plain);
+        // 화면 가장자리와도 멀어야 시험이 모니터 크기에 흔들리지 않는다
+        var (result, rect) = Move(_hwnd, Box(660, 700));
+
+        Assert.Null(result);
+        Assert.Equal(Box(660, 700).Left, rect.Left);
+        Assert.Equal(Box(660, 700).Top, rect.Top);
+    }
+
+    [Fact]
+    public void Snap_measures_from_the_card_inset()
+    {
+        var other = MakeWidget(600, 400, 200, 200, show: true, inset: 8);
+        _platform.Apply(_hwnd, Plain);
+        GetWindowRect(other, out var o);
+        var cardRight = o.Right - Px(other, 8);
+        var gap = Px(_hwnd, 6);
+
+        var (result, rect) = Move(_hwnd, Box(cardRight + gap + 3, o.Top + Px(other, 8)));
+
+        Assert.Equal((nint)1, result);
+        Assert.Equal(cardRight + gap, rect.Left);
+    }
+
+    [Fact]
+    public void Hidden_widgets_are_ignored_by_the_magnet()
+    {
+        var other = MakeWidget(600, 400, 200, 200, show: false);
+        _platform.Apply(_hwnd, Plain);
+        GetWindowRect(other, out var o);
+        var gap = Px(_hwnd, 6);
+
+        var (result, _) = Move(_hwnd, Box(o.Right + gap + 3, o.Top));
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void Forgotten_windows_are_ignored_by_the_magnet()
+    {
+        var other = MakeWidget(600, 400, 200, 200, show: true);
+        _platform.Apply(_hwnd, Plain);
+        GetWindowRect(other, out var o);
+        var gap = Px(_hwnd, 6);
+        _platform.Forget(other);
+
+        var (result, _) = Move(_hwnd, Box(o.Right + gap + 3, o.Top));
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void Repeated_TaskbarCreated_raises_once()
+    {
+        long now = 1000;
+        using var platform = new WindowsWidgetWindowPlatform(() => now);
+        var raised = 0;
+        platform.DesktopRestarted += (_, _) => raised++;
+        var message = RegisterWindowMessage("TaskbarCreated");
+
+        platform.ProcessMessage(_hwnd, message, 0, 0);
+        platform.ProcessMessage(_hwnd, message, 0, 0);
+        Assert.Equal(1, raised);
+
+        now += 2001;
+        platform.ProcessMessage(_hwnd, message, 0, 0);
+        Assert.Equal(2, raised);
+    }
 
     private long Ex() => GetWindowLongPtr(_hwnd, GWL_EXSTYLE);
 

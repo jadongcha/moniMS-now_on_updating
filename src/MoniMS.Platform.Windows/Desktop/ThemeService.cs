@@ -9,12 +9,25 @@ namespace MoniMS.Platform.Windows.Desktop;
 /// 다크/라이트 모드, 투명 효과, 강조색. 설정 앱이 쓰는 것과 같은 HKCU 레지스트리 값을 쓰고
 /// WM_SETTINGCHANGE("ImmersiveColorSet")를 브로드캐스트해 즉시 반영한다. 관리자 권한 불필요.
 /// </summary>
-public sealed class ThemeService : IThemeService
+public sealed class ThemeService : IThemeService, IDisposable
 {
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
     private const string DwmKey = @"Software\Microsoft\Windows\DWM";
     private const string AccentKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent";
     private const string DesktopKey = @"Control Panel\Desktop";
+
+    public ThemeService() => SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+
+    public event EventHandler? AccentColorChanged;
+
+    public void Dispose() => SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+
+    /// <summary>강조색이 바뀌었을 수 있는 종류의 변경만 알린다 (WPF WidgetController와 같은 규칙).</summary>
+    private void OnUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle)
+            AccentColorChanged?.Invoke(this, EventArgs.Empty);
+    }
 
     public ThemeSettings Capture()
     {

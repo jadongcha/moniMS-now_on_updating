@@ -88,6 +88,8 @@ public sealed class PresetApplierTests : IDisposable
         }
 
         public Rgb GetAccentColor() => default;
+
+        public event EventHandler? AccentColorChanged { add { } remove { } }
     }
 
     private sealed class FakeWallpaper : IWallpaperService

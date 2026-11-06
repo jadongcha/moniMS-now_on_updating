@@ -27,6 +27,7 @@ public sealed class PresetServiceTests : IDisposable
         public ThemeSettings Capture() => new() { AccentColor = "#123456" };
         public void Apply(ThemeSettings s) => calls.Add("theme");
         public Rgb GetAccentColor() => Rgb.Parse("#123456");
+        public event EventHandler? AccentColorChanged { add { } remove { } }
     }
 
     private sealed class FakeIcons(List<string> calls, bool fail) : IDesktopIconService
@@ -135,6 +136,7 @@ public sealed class PresetServiceTests : IDisposable
         public ThemeSettings Capture() => new() { AccentColor = "#123456" };
         public void Apply(ThemeSettings s) => calls.Add($"theme:{Thread.CurrentThread.GetApartmentState()}:{Environment.CurrentManagedThreadId}");
         public Rgb GetAccentColor() => Rgb.Parse("#123456");
+        public event EventHandler? AccentColorChanged { add { } remove { } }
     }
 
     [Fact]

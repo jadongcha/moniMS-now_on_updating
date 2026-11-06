@@ -53,6 +53,9 @@ public class NullServicesTests
         Assert.Equal(new Rgb(0x60, 0xA5, 0xFA), theme.GetAccentColor());
         Assert.NotNull(theme.Capture());
         theme.Apply(new());
+        EventHandler onAccent = (_, _) => { };
+        theme.AccentColorChanged += onAccent;
+        theme.AccentColorChanged -= onAccent;
 
         var wallpaper = s.GetRequiredService<IWallpaperService>();
         Assert.Empty(wallpaper.Capture("x").Monitors);
@@ -92,5 +95,8 @@ public class NullServicesTests
         Assert.Null(window.ProcessMessage(1, 0, 0, 0));
         Assert.False(window.IsOccluded(1));
         window.Forget(1);
+        EventHandler<bool> onLock = (_, _) => { };
+        window.SessionLockChanged += onLock;
+        window.SessionLockChanged -= onLock;
     }
 }

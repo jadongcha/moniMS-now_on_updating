@@ -29,6 +29,12 @@ internal sealed class NullThemeService : IThemeService
     }
 
     public Rgb GetAccentColor() => DefaultAccent;
+
+    public event EventHandler? AccentColorChanged
+    {
+        add { }
+        remove { }
+    }
 }
 
 internal sealed class NullDesktopIconService : IDesktopIconService
@@ -105,6 +111,12 @@ internal sealed class NullStartupRegistration : IStartupRegistration
 internal sealed class NullWidgetWindowPlatform : IWidgetWindowPlatform
 {
     public event EventHandler? DesktopRestarted
+    {
+        add { }
+        remove { }
+    }
+
+    public event EventHandler<bool>? SessionLockChanged
     {
         add { }
         remove { }

@@ -55,6 +55,10 @@ internal sealed class FakeTheme : IThemeService
     }
 
     public Rgb GetAccentColor() => Accent;
+
+    public event EventHandler? AccentColorChanged;
+
+    public void RaiseAccentChanged() => AccentColorChanged?.Invoke(this, EventArgs.Empty);
 }
 
 internal sealed class FakeWallpaper : IWallpaperService

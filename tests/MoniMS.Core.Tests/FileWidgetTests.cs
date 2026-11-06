@@ -275,6 +275,7 @@ public sealed class FileWidgetTests : IDisposable
         public ThemeSettings Capture() => new();
         public void Apply(ThemeSettings s) { }
         public Rgb GetAccentColor() => Rgb.Parse("#123456");
+        public event EventHandler? AccentColorChanged { add { } remove { } }
     }
 
     private sealed class NoIcons : IDesktopIconService

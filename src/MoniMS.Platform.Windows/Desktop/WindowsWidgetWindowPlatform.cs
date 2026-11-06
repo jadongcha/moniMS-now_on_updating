@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Presets;
 
 namespace MoniMS.Platform.Windows.Desktop;
 
@@ -10,7 +12,7 @@ namespace MoniMS.Platform.Windows.Desktop;
 /// - 항상 Z순서 맨 아래(HWND_BOTTOM) 유지 → 다른 창을 가리지 않음
 /// - 작업표시줄/Alt+Tab에 표시 안 함, 포커스를 빼앗지 않음 (키보드가 필요한 창은 Activatable)
 /// </summary>
-public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform
+public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform, IDisposable
 {
     private const int GWL_EXSTYLE = -20;
     private const int GWLP_HWNDPARENT = -8;
@@ -19,6 +21,8 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform
     private const long WS_EX_APPWINDOW = 0x00040000;
     private const long WS_EX_LAYERED = 0x00080000;
     private const long WS_EX_NOACTIVATE = 0x08000000;
+    private const uint WM_MOVING = 0x0216;
+    private const uint MONITOR_DEFAULTTONEAREST = 2;
     private const uint WM_WINDOWPOSCHANGING = 0x0046;
     private const uint WM_STYLECHANGING = 0x007C;
     private const uint SWP_NOSIZE = 0x0001;
@@ -51,11 +55,50 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform
     }
 
     /// <summary>창별로 원하는 상태. 숨겼다 보이거나 프레임워크가 스타일을 다시 써도 이 값으로 강제한다.</summary>
-    private sealed record WindowState(bool Activatable, bool ClickThrough);
+    private sealed record WindowState(bool Activatable, bool ClickThrough, double SnapInset = 0);
+
+    /// <summary>위젯 사이 간격 (DIP).</summary>
+    private const double SnapGap = 6;
+
+    /// <summary>화면 가장자리와의 간격 (DIP).</summary>
+    private const double SnapEdgeMargin = 24;
+
+    /// <summary>이만큼 가까워지면 붙는다 (DIP).</summary>
+    private const double SnapThreshold = 8;
+
+    /// <summary>explorer 재시작 알림 사이의 최소 간격 (ms). 브로드캐스트가 위젯 창마다 오기 때문에 한 번만 낸다.</summary>
+    private const long RestartDedupeMs = 2000;
+
+    private readonly Func<long> _tickCount;
+    private readonly object _restartLock = new();
+    private long? _lastRestartTick;
+
+    public WindowsWidgetWindowPlatform() : this(() => Environment.TickCount64)
+    {
+    }
+
+    /// <summary>시계를 바꿔 끼울 수 있는 시험용 생성자.</summary>
+    internal WindowsWidgetWindowPlatform(Func<long> tickCount)
+    {
+        _tickCount = tickCount;
+        SystemEvents.SessionSwitch += OnSessionSwitch;
+    }
+
+    public void Dispose() => SystemEvents.SessionSwitch -= OnSessionSwitch;
+
+    private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason == SessionSwitchReason.SessionLock)
+            SessionLockChanged?.Invoke(this, true);
+        else if (e.Reason == SessionSwitchReason.SessionUnlock)
+            SessionLockChanged?.Invoke(this, false);
+    }
 
     private readonly ConcurrentDictionary<nint, WindowState> _states = new();
 
     public event EventHandler? DesktopRestarted;
+
+    public event EventHandler<bool>? SessionLockChanged;
 
     public void Apply(nint handle, WidgetWindowOptions options)
     {
@@ -63,8 +106,8 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform
             return;
         // 클릭 통과 상태는 Show 사이에도 기억해 둔 값을 그대로 쓴다
         _states.AddOrUpdate(handle,
-            _ => new WindowState(options.Activatable, false),
-            (_, old) => old with { Activatable = options.Activatable });
+            _ => new WindowState(options.Activatable, false, options.SnapInset),
+            (_, old) => old with { Activatable = options.Activatable, SnapInset = options.SnapInset });
 
         var ex = (long)GetWindowLongPtr(handle, GWL_EXSTYLE);
         SetWindowLongPtr(handle, GWL_EXSTYLE, (nint)EnforceExStyle(handle, (uint)ex));
@@ -116,12 +159,68 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform
                 Marshal.StructureToPtr(ss, lParam, false);
             }
         }
+        else if (message == WM_MOVING && lParam != 0)
+        {
+            return SnapMovingRect(handle, lParam);
+        }
         else if (message == TaskbarCreatedMessage)
         {
+            // 브로드캐스트는 위젯 창마다 오므로 직전에 낸 뒤 2초 안에 온 것은 무시한다
+            lock (_restartLock)
+            {
+                var now = _tickCount();
+                if (_lastRestartTick is { } last && now - last <= RestartDedupeMs)
+                    return null;
+                _lastRestartTick = now;
+            }
             DesktopRestarted?.Invoke(this, EventArgs.Empty);
         }
         return null;
     }
+
+    /// <summary>
+    /// 위젯 자석 (<see cref="WidgetSnap"/>): 끌기 중 WM_MOVING에서 갈 자리를 다른 위젯·화면 가장자리에 가지런히 고친다.
+    /// 보이는 카드(창에서 SnapInset만큼 안쪽)끼리 맞춘다.
+    /// </summary>
+    /// <returns>사각형을 고쳤으면 1 (WM_MOVING의 "처리함"), 아니면 null.</returns>
+    private nint? SnapMovingRect(nint handle, nint lParam)
+    {
+        if (!_states.TryGetValue(handle, out var state))
+            return null;
+        var proposed = Marshal.PtrToStructure<RECT>(lParam);
+        var scale = Scale(handle);
+        var moving = ToSnap(proposed).Deflate(Px(state.SnapInset, scale));
+
+        var others = new List<SnapRect>();
+        foreach (var (other, otherState) in _states)
+        {
+            if (other != handle && IsWindowVisible(other) && GetWindowRect(other, out var r))
+                others.Add(ToSnap(r).Deflate(Px(otherState.SnapInset, Scale(other))));
+        }
+
+        var monitor = MonitorFromRect(ref proposed, MONITOR_DEFAULTTONEAREST);
+        var info = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
+        if (monitor == 0 || !GetMonitorInfo(monitor, ref info))
+            return null;
+
+        var (dx, dy) = WidgetSnap.Offset(moving, others, ToSnap(info.rcWork),
+            Px(SnapGap, scale), Px(SnapEdgeMargin, scale), Px(SnapThreshold, scale));
+        if (dx == 0 && dy == 0)
+            return null;
+        var snapped = new RECT { Left = proposed.Left + dx, Top = proposed.Top + dy, Right = proposed.Right + dx, Bottom = proposed.Bottom + dy };
+        Marshal.StructureToPtr(snapped, lParam, false);
+        return 1;
+    }
+
+    private static double Scale(nint hwnd)
+    {
+        var dpi = GetDpiForWindow(hwnd);
+        return dpi > 0 ? dpi / 96.0 : 1;
+    }
+
+    private static int Px(double dip, double scale) => (int)Math.Round(dip * scale);
+
+    private static SnapRect ToSnap(RECT r) => new(r.Left, r.Top, r.Right, r.Bottom);
 
     /// <summary>
     /// 바탕화면 위젯이 다른 창에 완전히 가려졌는지 (예: 최대화된 창, 전체 화면 게임).
@@ -186,6 +285,15 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform
     }
 
     // 콜백(delegate)은 소스 생성 P/Invoke가 지원하지 않아서 DllImport
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MONITORINFO
+    {
+        public int cbSize;
+        public RECT rcMonitor;
+        public RECT rcWork;
+        public uint dwFlags;
+    }
+
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool EnumWindows(EnumWindowsProc callback, nint lParam);
@@ -214,6 +322,16 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool IsIconic(nint hWnd);
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetDpiForWindow(nint hWnd);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint MonitorFromRect(ref RECT rect, uint flags);
+
+    [LibraryImport("user32.dll", EntryPoint = "GetMonitorInfoW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetMonitorInfo(nint monitor, ref MONITORINFO info);
 
     [LibraryImport("user32.dll")]
     private static partial uint GetWindowThreadProcessId(nint hWnd, out uint processId);

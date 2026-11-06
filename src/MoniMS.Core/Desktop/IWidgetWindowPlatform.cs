@@ -1,7 +1,8 @@
 namespace MoniMS.Core.Desktop;
 
 /// <param name="Activatable">클릭하면 활성화되어 키보드 입력을 받는 창 (파일 위젯 등).</param>
-public sealed record WidgetWindowOptions(bool Activatable);
+/// <param name="SnapInset">창 가장자리에서 보이는 카드까지의 투명한 여백 (DIP). 자석은 카드끼리 맞춘다.</param>
+public sealed record WidgetWindowOptions(bool Activatable, double SnapInset = 0);
 
 /// <summary>
 /// 위젯 창을 바탕화면에 붙이는 OS별 기능. 창은 네이티브 핸들로만 다루므로 UI 프레임워크에 묶이지 않는다.
@@ -26,4 +27,7 @@ public interface IWidgetWindowPlatform
 
     /// <summary>바탕화면 셸이 다시 시작되었을 때 (Windows의 explorer.exe 재시작).</summary>
     event EventHandler? DesktopRestarted;
+
+    /// <summary>화면이 잠기거나(true) 풀릴 때(false). 아무 스레드에서나 온다.</summary>
+    event EventHandler<bool>? SessionLockChanged;
 }
