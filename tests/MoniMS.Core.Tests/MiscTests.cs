@@ -36,6 +36,33 @@ public class MiscTests
         Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MoniMS"), AppPaths.DataDirectory);
 
     [Fact]
+    public void Data_folder_is_absolute_and_named_MoniMS()
+    {
+        Assert.True(Path.IsPathRooted(AppPaths.DataDirectory));
+        Assert.Equal("MoniMS", Path.GetFileName(AppPaths.DataDirectory));
+    }
+
+    [Fact]
+    public void Data_folder_falls_back_to_dot_config_under_home_when_app_data_is_empty()
+    {
+        var home = Path.Combine(Path.GetTempPath(), "fake-home");
+        var result = AppPaths.ComputeDataDirectory("", home);
+        Assert.Equal(Path.Combine(home, ".config", "MoniMS"), result);
+        Assert.True(Path.IsPathRooted(result));
+    }
+
+    [Fact]
+    public void Data_folder_uses_app_data_when_present()
+    {
+        var appData = Path.Combine(Path.GetTempPath(), "fake-appdata");
+        Assert.Equal(Path.Combine(appData, "MoniMS"), AppPaths.ComputeDataDirectory(appData, Path.GetTempPath()));
+    }
+
+    [Fact]
+    public void Data_folder_stays_absolute_even_without_app_data_and_home() =>
+        Assert.True(Path.IsPathRooted(AppPaths.ComputeDataDirectory("", "")));
+
+    [Fact]
     public void WidgetLayout_clone_is_deep_for_sections()
     {
         var a = new WidgetLayout();
