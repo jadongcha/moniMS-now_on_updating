@@ -39,6 +39,7 @@ public static class WindowsPlatformServices
 
         services.AddSingleton<IStartupRegistration, StartupRegistration>();
         services.AddSingleton<IFileNameComparer, ShellNameComparer>();
+        services.AddSingleton<IWidgetWindowPlatform, WindowsWidgetWindowPlatform>();
         return services;
     }
 }

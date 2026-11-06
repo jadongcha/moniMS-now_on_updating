@@ -19,6 +19,10 @@ public class WindowsPlatformServicesTests
         var c = Build().GetRequiredService<IPlatformCapabilities>();
         Assert.True(c.SupportsDesktopIcons);
         Assert.True(c.SupportsPerAppVolume);
+        Assert.True(c.SupportsWallpaper);
+        Assert.True(c.SupportsThemeColors);
+        Assert.True(c.SupportsMediaSessions);
+        Assert.True(c.SupportsStartupRegistration);
     }
 
     /// <summary>등록이 빠지면 앱 시작 때에야 터지므로 여기서 미리 잡는다.</summary>
@@ -37,6 +41,7 @@ public class WindowsPlatformServicesTests
     [InlineData(typeof(IAudioVolumeControl))]
     [InlineData(typeof(IStartupRegistration))]
     [InlineData(typeof(IFileNameComparer))]
+    [InlineData(typeof(IWidgetWindowPlatform))]
     public void Every_platform_service_is_registered(Type service)
     {
         using var provider = Build();

@@ -8,4 +8,12 @@ public sealed class WindowsPlatformCapabilities : IPlatformCapabilities
     public bool SupportsDesktopIcons => true;
 
     public bool SupportsPerAppVolume => true;
+
+    public bool SupportsWallpaper => true;
+
+    public bool SupportsThemeColors => true;
+
+    public bool SupportsMediaSessions => true;
+
+    public bool SupportsStartupRegistration => true;
 }
