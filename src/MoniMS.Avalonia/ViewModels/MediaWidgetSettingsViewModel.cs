@@ -38,6 +38,9 @@ public sealed partial class MediaWidgetSettingsViewModel : ObservableObject
         _media.Release();
     }
 
+    /// <summary>이 OS에서 음악 위젯을 쓸 수 있는지. 아니면 켜기·이동 체크박스를 비활성화한다 (설정 창 view model이 정해 준다).</summary>
+    public bool IsSupported { get; set; } = true;
+
     [ObservableProperty] private bool _isShown;
     [ObservableProperty] private bool _editMode;
     [ObservableProperty] private WidgetStyle _style;

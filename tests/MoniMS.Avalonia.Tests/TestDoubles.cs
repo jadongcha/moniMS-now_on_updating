@@ -102,13 +102,21 @@ internal sealed class MemoryPresetStore(string root) : IPresetStore
 {
     public Dictionary<string, Preset> Items { get; } = [];
 
+    /// <summary>값이 있으면 Save가 이 오류를 던진다 (저장 실패 시험용).</summary>
+    public Exception? SaveError { get; set; }
+
     public string RootDirectory => root;
 
     public IReadOnlyList<Preset> GetAll() => Items.Values.ToList();
 
     public Preset? Get(string id) => Items.GetValueOrDefault(id);
 
-    public void Save(Preset preset) => Items[preset.Id] = preset;
+    public void Save(Preset preset)
+    {
+        if (SaveError is not null)
+            throw SaveError;
+        Items[preset.Id] = preset;
+    }
 
     public void Delete(string id) => Items.Remove(id);
 

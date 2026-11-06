@@ -105,14 +105,22 @@ public sealed partial class ManagerViewModel : ObservableObject
 
     /// <param name="applyTheme">밝게/어둡게를 앱에 적용하는 동작 (앱에서는 <see cref="AppTheme.Apply"/>).</param>
     /// <param name="systemFonts">글꼴 목록. 없으면 화면 시스템에서 읽는다 (테스트에서는 직접 넘긴다).</param>
+    /// <param name="startupRegistrationAllowed">
+    /// 자동 실행 등록을 바꿔도 되는지. 없으면 설치 프로그램으로 설치됐는지(<see cref="UpdateService.IsSupported"/>)를 따른다.
+    /// 공존 기간에는 개발용 새 앱이 설치된 앱의 등록(같은 Run 값)을 빼앗지 않게 설치된 경우에만 허용한다.
+    /// 교체(세션 4) 뒤에는 이 제한을 다시 볼 수 있다.
+    /// </param>
     public ManagerViewModel(PresetService presets, InfoWidgetController widget, PresetApplier applier, ISettingsStore settings,
         UpdateService updates, ImageWidgetViewModel image, IThemeService theme, FileWidgetSettingsViewModel files,
         MediaWidgetSettingsViewModel media, IStartupRegistration startup, IDialogService dialogs,
-        IPlatformCapabilities capabilities, Action<UiTheme> applyTheme, IEnumerable<string>? systemFonts = null)
+        IPlatformCapabilities capabilities, Action<UiTheme> applyTheme, IEnumerable<string>? systemFonts = null,
+        bool? startupRegistrationAllowed = null)
     {
         Image = image;
         Files = files;
         Media = media;
+        StartupOptionEnabled = startupRegistrationAllowed ?? updates.IsSupported;
+        Media.IsSupported = capabilities.SupportsMediaSessions;
         _updates = updates;
         _updateStatus = IdleUpdateStatus();
         _presets = presets;
@@ -253,7 +261,7 @@ public sealed partial class ManagerViewModel : ObservableObject
     private PresetParts SupportedParts =>
         (ShowWallpaperOption ? PresetParts.Wallpaper : 0) | (ShowThemeOption ? PresetParts.Theme : 0)
         | (ShowIconsOption ? PresetParts.Icons : 0) | PresetParts.Widget | PresetParts.ImageWidget
-        | PresetParts.FileWidget | PresetParts.MediaWidget;
+        | PresetParts.FileWidget | (ShowMediaOption ? PresetParts.MediaWidget : 0);
 
     /// <summary>체크된 항목 중 이 OS에서 되는 것만. 안 되는 항목은 체크가 켜져 있어도 저장하지 않는다.</summary>
     private PresetParts SelectedParts =>
@@ -327,9 +335,11 @@ public sealed partial class ManagerViewModel : ObservableObject
             return;
         // 프리셋에 원래 들어 있던 항목만 덮어쓴다 (예전 프리셋은 그 뒤에 생긴 위젯도 더해서)
         // 이 OS에서 안 되는 항목은 빼서, 다른 OS에서 만든 프리셋의 그 항목이 빈 값으로 바뀌지 않게 한다
-        Run(() => _presets.Overwrite(preset, preset.OverwriteParts & SupportedParts));
+        var saved = Run(() => _presets.Overwrite(preset, preset.OverwriteParts & SupportedParts));
         ReloadPresets();
-        Status = Localizer.Instance.Format("Preset.Status.Overwrote", preset.Name);
+        // 저장이 실패했으면 Run이 남긴 오류 문구를 성공 문구로 덮지 않는다
+        if (saved is not null)
+            Status = Localizer.Instance.Format("Preset.Status.Overwrote", preset.Name);
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
@@ -593,9 +603,15 @@ public sealed partial class ManagerViewModel : ObservableObject
         }
     }
 
+    /// <summary>자동 실행 체크박스를 쓸 수 있는지. 설치되지 않은 개발 실행에서는 설치된 앱의 등록을 건드리지 않게 막는다.</summary>
+    public bool StartupOptionEnabled { get; }
+
+    /// <summary>체크박스가 막힌 이유를 아래에 안내할지.</summary>
+    public bool ShowStartupUnavailableHint => ShowStartupOption && !StartupOptionEnabled;
+
     partial void OnStartWithWindowsChanged(bool value)
     {
-        if (ShowStartupOption)
+        if (ShowStartupOption && StartupOptionEnabled)
             Run(() => _startup.Set(value, Environment.ProcessPath!));
     }
 

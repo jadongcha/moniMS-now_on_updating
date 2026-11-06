@@ -129,7 +129,8 @@
                                 <CheckBox Name="IncludeWidgetBox" Content="{l:T Presets.Include.Widget}" IsChecked="{Binding IncludeWidget}" />
                                 <CheckBox Content="{l:T Presets.Include.ImageWidget}" IsChecked="{Binding IncludeImageWidget}" />
                                 <CheckBox Content="{l:T Presets.Include.FileWidget}" IsChecked="{Binding IncludeFileWidget}" />
-                                <CheckBox Content="{l:T Presets.Include.MediaWidget}" IsChecked="{Binding IncludeMediaWidget}" />
+                                <CheckBox Name="IncludeMediaBox" Content="{l:T Presets.Include.MediaWidget}"
+                                          IsChecked="{Binding IncludeMediaWidget}" IsVisible="{Binding ShowMediaOption}" />
                                 <Button Content="{l:T Presets.SaveNew}" Classes="primary"
                                         Command="{Binding SaveNewCommand}" Margin="0,12,0,0" HorizontalAlignment="Stretch" />
                                 <TextBlock Text="{l:T Presets.Save.Hint}" Classes="hint" Margin="0,10,0,0" />
@@ -347,8 +348,8 @@
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="0,0,10,0">
                                 <TextBlock Text="{l:T Common.Display}" Classes="section-title" />
-                                <CheckBox Content="{l:T Media.Show}" IsChecked="{Binding IsShown}" />
-                                <CheckBox Content="{l:T Common.MoveResize}" IsChecked="{Binding EditMode}" />
+                                <CheckBox Name="MediaShowBox" Content="{l:T Media.Show}" IsChecked="{Binding IsShown}" IsEnabled="{Binding IsSupported}" />
+                                <CheckBox Name="MediaMoveBox" Content="{l:T Common.MoveResize}" IsChecked="{Binding EditMode}" IsEnabled="{Binding IsSupported}" />
                                 <TextBlock Text="{l:T Media.Hint}" Classes="hint" Margin="0,4,0,0" />
 
                                 <TextBlock Text="{l:T Media.Volume.Title}" Classes="section-title" Margin="0,16,0,6" />
@@ -403,7 +404,10 @@
                                 </ComboBox.ItemTemplate>
                             </ComboBox>
                             <CheckBox Name="StartupBox" Content="{l:T General.StartWithWindows}" IsChecked="{Binding StartWithWindows}"
-                                      IsVisible="{Binding ShowStartupOption}" />
+                                      IsVisible="{Binding ShowStartupOption}" IsEnabled="{Binding StartupOptionEnabled}" />
+                            <!-- 설치되지 않은 개발 실행: 체크박스가 막힌 이유 -->
+                            <TextBlock Name="StartupHint" Text="{l:T General.StartupUnavailable}" Classes="hint" Margin="0,2,0,0"
+                                       IsVisible="{Binding ShowStartupUnavailableHint}" />
                             <TextBlock Text="{l:T General.DataFolder}" Classes="hint" Margin="0,16,0,4" />
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="{l:T General.OpenFolder}" Command="{Binding OpenDataFolderCommand}"

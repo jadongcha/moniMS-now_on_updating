@@ -36,6 +36,7 @@ public sealed class ManagerWindowTests : IDisposable
     private readonly MediaWidgetController _mediaWidget;
     private readonly List<ManagerWindow> _windows = [];
     private FakeCapabilities _caps = new();
+    private bool _installed = true;
 
     public ManagerWindowTests()
     {
@@ -73,7 +74,8 @@ public sealed class ManagerWindowTests : IDisposable
             _theme,
             new FileWidgetSettingsViewModel(files, _dialogs),
             new MediaWidgetSettingsViewModel(_mediaWidget, _media, _theme),
-            new FakeStartup(), _dialogs, _caps, _ => { }, systemFonts: ["Alpha", "Beta"]);
+            new FakeStartup(), _dialogs, _caps, _ => { }, systemFonts: ["Alpha", "Beta"],
+            startupRegistrationAllowed: _installed);
     }
 
     private ManagerWindow Open(ManagerViewModel vm)
@@ -202,6 +204,87 @@ public sealed class ManagerWindowTests : IDisposable
         Assert.True(Shown(Named<Border>(window, "IconWarning")));
         SelectTab(window, GeneralTab);
         Assert.True(Shown(Named<CheckBox>(window, "StartupBox")));
+    }
+
+    [AvaloniaFact]
+    public void Startup_checkbox_is_disabled_with_a_hint_when_not_installed()
+    {
+        _installed = false;
+        var window = Open(CreateViewModel());
+        SelectTab(window, GeneralTab);
+
+        Assert.True(Shown(Named<CheckBox>(window, "StartupBox")));
+        Assert.False(Named<CheckBox>(window, "StartupBox").IsEnabled);
+        Assert.True(Shown(Named<TextBlock>(window, "StartupHint")));
+    }
+
+    [AvaloniaFact]
+    public void Startup_checkbox_is_enabled_without_hint_when_installed()
+    {
+        var window = Open(CreateViewModel());
+        SelectTab(window, GeneralTab);
+
+        Assert.True(Named<CheckBox>(window, "StartupBox").IsEnabled);
+        Assert.False(Shown(Named<TextBlock>(window, "StartupHint")));
+    }
+
+    [AvaloniaFact]
+    public void Media_options_are_hidden_or_disabled_when_unsupported()
+    {
+        _caps = new FakeCapabilities(all: true) { SupportsMediaSessions = false };
+        var window = Open(CreateViewModel());
+
+        Assert.False(Shown(Named<CheckBox>(window, "IncludeMediaBox")));
+        SelectTab(window, MediaTab);
+        Assert.False(Named<CheckBox>(window, "MediaShowBox").IsEnabled);
+        Assert.False(Named<CheckBox>(window, "MediaMoveBox").IsEnabled);
+    }
+
+    [AvaloniaFact]
+    public void Media_options_are_available_when_supported()
+    {
+        var window = Open(CreateViewModel());
+
+        Assert.True(Shown(Named<CheckBox>(window, "IncludeMediaBox")));
+        SelectTab(window, MediaTab);
+        Assert.True(Named<CheckBox>(window, "MediaShowBox").IsEnabled);
+        Assert.True(Named<CheckBox>(window, "MediaMoveBox").IsEnabled);
+    }
+
+    [AvaloniaFact]
+    public void Dialogs_open_without_binding_errors_in_both_languages()
+    {
+        var sink = new BindingErrorSink();
+        var previous = Logger.Sink;
+        Logger.Sink = sink;
+        try
+        {
+            foreach (var language in new[] { AppLanguage.English, AppLanguage.Korean })
+            {
+                Localizer.Instance.Apply(language);
+                var confirm = new ConfirmDialog("Delete 'Mine'?", warning: true);
+                var input = new InputDialog("Rename", "New name:", "Mine");
+                foreach (var dialog in new Window[] { confirm, input })
+                {
+                    dialog.Show();
+                    Settle(dialog);
+                    var texts = dialog.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "")
+                        .Append(dialog.Title ?? "");
+                    Assert.DoesNotContain(texts, t => System.Text.RegularExpressions.Regex.IsMatch(t, @"^[A-Z][A-Za-z]+(\.[A-Z][A-Za-z]+)+$"));
+                    var buttons = dialog.GetVisualDescendants().OfType<Button>().Select(b => b.Content as string).ToList();
+                    Assert.All(buttons, c => Assert.False(string.IsNullOrEmpty(c)));
+                    dialog.Close();
+                }
+                Assert.Equal(language == AppLanguage.Korean ? "예" : "Yes",
+                    new ConfirmDialog("x", false).FindControl<Button>("YesButton")!.Content);
+            }
+            Assert.True(sink.Errors.Count == 0, string.Join("\n", sink.Errors));
+        }
+        finally
+        {
+            Logger.Sink = previous;
+            Localizer.Instance.Apply(AppLanguage.English);
+        }
     }
 
     [AvaloniaFact]

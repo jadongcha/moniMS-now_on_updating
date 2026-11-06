@@ -27,7 +27,7 @@ dotnet publish src/MoniMS.App -c Release -r win-x64 --self-contained false -o pu
 
 Visual Studio에서는 `MoniMS.sln`을 열고 **MoniMS.App**을 시작 프로젝트로 지정한 뒤 F5를 누르면 됩니다.
 
-**두 앱의 공존 (Phase 3 동안):** WPF 앱과 새 Avalonia 앱은 같은 데이터 폴더와 단일 실행 잠금을 씁니다. 나중에 빌드된 쪽이 먼저 실행 중인 쪽을 넘겨받으므로, 새 앱을 실행하면 설치된 MoniMS가 꺼집니다.
+**두 앱의 공존 (Phase 3 동안):** WPF 앱과 새 Avalonia 앱은 같은 데이터 폴더와 단일 실행 잠금을 씁니다. 나중에 빌드된 쪽이 먼저 실행 중인 쪽을 넘겨받으므로, 새 앱을 실행하면 설치된 MoniMS가 꺼집니다. 또 새 앱의 "Start with Windows"는 설치된 앱과 같은 등록 값을 쓰므로, 설치 프로그램으로 설치되지 않은 개발 실행에서는 체크박스가 비활성화됩니다 (개발용 실행 파일이 설치된 앱의 자동 실행 등록을 빼앗지 않게. 교체 뒤에는 다시 검토).
 
 새 앱을 리눅스(WSL)에서 한국어로 보려면 `LANG=ko_KR.UTF-8`로 실행하거나 설정 → 일반에서 고릅니다. `LANGUAGE` 환경 변수는 아직 읽지 않습니다.
 
@@ -35,8 +35,10 @@ Visual Studio에서는 `MoniMS.sln`을 열고 **MoniMS.App**을 시작 프로젝
 
 ```bash
 dotnet run --project src/MoniMS.Diagnose
+dotnet run --project src/MoniMS.Avalonia
 dotnet test tests/MoniMS.Core.Tests
 dotnet test tests/MoniMS.Platform.Linux.Tests
+dotnet test tests/MoniMS.Avalonia.Tests
 ```
 
 실행하면 알림 영역(트레이)에 아이콘이 생깁니다. 아이콘을 더블클릭하면 설정 창이 열리고, 우클릭 메뉴에서 할 수 있는 일:
@@ -107,7 +109,7 @@ MoniMS.sln
 **설계 원칙**
 
 - Core는 WPF를 모르고 OS API도 직접 부르지 않습니다. 다만 Windows 파일 규칙(`FolderReader.ValidateName`, `\\` 경로, 대소문자 무시 경로 비교)은 아직 남아 있고, 리눅스 파일 위젯 단계에서 다룹니다. UI가 필요한 부분은 인터페이스로 뒤집었습니다. 예를 들어 프리셋은 위젯을 `IWidgetLayoutHost`·`IImageWidgetHost`·`IFileWidgetHost`·`IMediaWidgetHost`로 다루고, App의 위젯 컨트롤러가 이를 구현합니다.
-- OS에 닿는 서비스는 Core의 인터페이스(`IWallpaperService`, `IThemeService`, `ICpuUsageSource`, `IMediaSessionSource` …) 뒤에 있고, 구현은 `MoniMS.Platform.Windows`에 있습니다. App은 `OperatingSystem.IsWindows()`로 확인한 뒤 `AddWindowsPlatform()`으로 등록합니다.
+- OS에 닿는 서비스는 Core의 인터페이스(`IWallpaperService`, `IThemeService`, `ICpuUsageSource`, `IMediaSessionSource` …) 뒤에 있고, 구현은 `MoniMS.Platform.Windows`에 있습니다. WPF 앱은 `OperatingSystem.IsWindows()`로 확인한 뒤, 새 Avalonia 앱은 `#if WINDOWS`(Windows용으로 빌드할 때)로 `AddWindowsPlatform()`을 불러 등록합니다.
 - 서비스는 인터페이스와 DI로 연결되어 있어서 테스트에서 가짜 구현으로 바꿀 수 있습니다. 파일 위치를 쓰는 클래스(`PresetStore`, `ImageStore` …)는 테스트에서 임시 폴더를 받습니다.
 - 오래 걸리는 준비(성능 카운터 등)는 생성자가 아니라 `Initialize()`에 둡니다. DI가 UI 스레드에서 서비스를 만들기 때문에, 생성자에 두면 위젯이 늦게 뜹니다.
 - 프리셋을 적용할 때 한 항목이 실패해도 나머지는 계속 적용되고, 실패한 항목은 경고로 알려 줍니다.

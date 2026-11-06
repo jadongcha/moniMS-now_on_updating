@@ -167,6 +167,7 @@ Add the folders you want to see on your desktop.</value></data>
   <data name="Media.ButtonColor" xml:space="preserve"><value>Button &amp; bar color (play button, time bar, volume)</value></data>
   <data name="Media.PresetHint" xml:space="preserve"><value>Presets save the media widget too (shown or hidden, position, size, style, color).</value></data>
   <data name="General.Language" xml:space="preserve"><value>Language</value></data>
+  <data name="General.StartupUnavailable" xml:space="preserve"><value>Available when MoniMS is installed with the setup program.</value></data>
   <data name="General.StartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
   <data name="General.DataFolder" xml:space="preserve"><value>Data folder (presets · settings · logs)</value></data>
   <data name="General.OpenFolder" xml:space="preserve"><value>Open folder</value></data>

@@ -25,6 +25,7 @@ public sealed class ManagerViewModelTests : IDisposable
     private readonly List<ManagerViewModel> _created = [];
     private FakeCapabilities _caps = new();
     private UiTheme? _appliedTheme;
+    private bool _installed = true;
 
     public ManagerViewModelTests()
     {
@@ -64,7 +65,8 @@ public sealed class ManagerViewModelTests : IDisposable
             _theme,
             new FileWidgetSettingsViewModel(files, _dialogs),
             new MediaWidgetSettingsViewModel(media, _media, _theme),
-            _startup, _dialogs, _caps, t => _appliedTheme = t, systemFonts: ["Alpha", "Beta"]);
+            _startup, _dialogs, _caps, t => _appliedTheme = t, systemFonts: ["Alpha", "Beta"],
+            startupRegistrationAllowed: _installed);
         _created.Add(vm);
         return vm;
     }
@@ -570,4 +572,72 @@ public sealed class ManagerViewModelTests : IDisposable
         Assert.Equal(1, _icons.Captures);
         Assert.NotNull(_store.Items[seeded.Id].Wallpaper);
     }
+
+    // ---- 최종 검토 수정 ----
+
+    [Fact]
+    public void Startup_registration_is_not_touched_when_not_installed()
+    {
+        _installed = false;
+        var vm = Create();
+
+        vm.StartWithWindows = !vm.StartWithWindows;
+
+        Assert.Equal(0, _startup.Calls);
+        Assert.False(vm.StartupOptionEnabled);
+        Assert.True(vm.ShowStartupUnavailableHint);
+    }
+
+    [Fact]
+    public void Startup_registration_is_set_when_installed()
+    {
+        _installed = true;
+        var vm = Create();
+
+        vm.StartWithWindows = true;
+
+        Assert.Equal(1, _startup.Calls);
+        Assert.True(_startup.IsEnabled);
+        Assert.True(vm.StartupOptionEnabled);
+        Assert.False(vm.ShowStartupUnavailableHint);
+    }
+
+    [Fact]
+    public void Media_widget_is_left_out_when_the_platform_has_no_media_sessions()
+    {
+        _caps = new FakeCapabilities(all: true) { SupportsMediaSessions = false };
+        var vm = Create();
+        vm.NewPresetName = "Mine";
+
+        vm.SaveNewCommand.Execute(null);
+
+        Assert.False(vm.ShowMediaOption);
+        Assert.False(vm.Media.IsSupported);
+        Assert.Null(_store.Items.Values.Single().MediaWidget);
+        Assert.NotNull(_store.Items.Values.Single().Widget);
+    }
+
+    [Fact]
+    public void Media_widget_is_saved_when_supported()
+    {
+        var vm = Create();
+
+        vm.SaveNewCommand.Execute(null);
+
+        Assert.True(vm.Media.IsSupported);
+        Assert.NotNull(_store.Items.Values.Single().MediaWidget);
+    }
+
+    [Fact]
+    public async Task Overwrite_keeps_the_error_when_capture_fails()
+    {
+        var vm = CreateWithPreset("Mine");
+        _store.SaveError = new InvalidOperationException("boom");
+        vm.SelectedPreset = vm.Presets.Single();
+
+        await vm.OverwriteCommand.ExecuteAsync(null);
+
+        Assert.Equal("Error: boom", vm.Status);
+    }
 }
+
