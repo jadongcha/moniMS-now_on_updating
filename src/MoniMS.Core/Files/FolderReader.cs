@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.IO.Enumeration;
+using MoniMS.Core.Localization;
 
 namespace MoniMS.Core.Files;
 
@@ -160,14 +161,14 @@ public static class FolderReader
     {
         name = input.Trim().TrimEnd('.', ' ');
         if (name.Length == 0)
-            return "You must type a file name.";
+            return Localizer.Instance["File.Error.Empty"];
         if (name.AsSpan().ContainsAny(InvalidNameChars) || name.Any(char.IsControl))
-            return "A file name can't contain any of the following characters: \\ / : * ? \" < > |";
+            return Localizer.Instance["File.Error.InvalidChars"];
         var stem = name.Split('.')[0].TrimEnd();
         if (ReservedNames.Contains(stem))
-            return $"'{name}' is a name reserved by Windows.";
+            return Localizer.Instance.Format("File.Error.Reserved", name);
         if (name.Length > 255)
-            return "The file name is too long.";
+            return Localizer.Instance["File.Error.TooLong"];
         return null;
     }
 }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Common.Yes" xml:space="preserve"><value>예</value></data>
+  <data name="Common.No" xml:space="preserve"><value>아니요</value></data>
+  <data name="Uptime.Day.One" xml:space="preserve"><value>{0}일</value></data>
+  <data name="Uptime.Day.Other" xml:space="preserve"><value>{0}일</value></data>
+  <data name="Uptime.Hour.One" xml:space="preserve"><value>{0}시간</value></data>
+  <data name="Uptime.Hour.Other" xml:space="preserve"><value>{0}시간</value></data>
+  <data name="Uptime.Minute.One" xml:space="preserve"><value>{0}분</value></data>
+  <data name="Uptime.Minute.Other" xml:space="preserve"><value>{0}분</value></data>
+  <data name="Widget.TemperatureLine" xml:space="preserve"><value>온도 {0}</value></data>
+  <data name="Preset.Part.Theme" xml:space="preserve"><value>테마</value></data>
+  <data name="Preset.Part.Wallpaper" xml:space="preserve"><value>배경화면</value></data>
+  <data name="Preset.Part.IconLayout" xml:space="preserve"><value>아이콘 배치</value></data>
+  <data name="Preset.Part.Widget" xml:space="preserve"><value>위젯</value></data>
+  <data name="Preset.Part.ImageWidget" xml:space="preserve"><value>사진 위젯</value></data>
+  <data name="Preset.Part.FileWidget" xml:space="preserve"><value>파일 위젯</value></data>
+  <data name="Preset.Part.MediaWidget" xml:space="preserve"><value>음악 위젯</value></data>
+  <data name="Preset.Failed" xml:space="preserve"><value>{0} 적용에 실패했습니다: {1}</value></data>
+  <data name="Preset.AutoArrange" xml:space="preserve"><value>'아이콘 자동 정렬'이 켜져 있어서 아이콘 위치가 유지되지 않을 수 있습니다.</value></data>
+  <data name="Preset.MissingIcons" xml:space="preserve"><value>프리셋에 있던 아이콘 {0}개가 바탕화면에 더 이상 없습니다(삭제되었거나 이름이 바뀜). 프리셋은 위치만 복원하므로 삭제된 파일은 다시 만들어지지 않습니다.</value></data>
+  <data name="Preset.MissingFolders" xml:space="preserve"><value>파일 위젯: 프리셋에 있던 폴더 {0}개를 찾을 수 없습니다. 다시 연결될 수 있으므로(예: USB 드라이브) 목록에는 그대로 둡니다.</value></data>
+  <data name="Preset.ImageMissing" xml:space="preserve"><value>사진 위젯: 프리셋에 저장된 이미지가 없어서 사진 위젯을 숨겼습니다.</value></data>
+  <data name="File.NewFolder" xml:space="preserve"><value>새 폴더</value></data>
+  <data name="File.Error.Empty" xml:space="preserve"><value>파일 이름을 입력해야 합니다.</value></data>
+  <data name="File.Error.InvalidChars" xml:space="preserve"><value>파일 이름에는 다음 문자를 쓸 수 없습니다: \ / : * ? " &lt; &gt; |</value></data>
+  <data name="File.Error.Reserved" xml:space="preserve"><value>'{0}'은(는) Windows에서 예약된 이름입니다.</value></data>
+  <data name="File.Error.TooLong" xml:space="preserve"><value>파일 이름이 너무 깁니다.</value></data>
+</root>

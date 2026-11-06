@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Common.Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Common.No" xml:space="preserve"><value>No</value></data>
+  <data name="Uptime.Day.One" xml:space="preserve"><value>{0} day</value></data>
+  <data name="Uptime.Day.Other" xml:space="preserve"><value>{0} days</value></data>
+  <data name="Uptime.Hour.One" xml:space="preserve"><value>{0} hour</value></data>
+  <data name="Uptime.Hour.Other" xml:space="preserve"><value>{0} hours</value></data>
+  <data name="Uptime.Minute.One" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Uptime.Minute.Other" xml:space="preserve"><value>{0} mins</value></data>
+  <data name="Widget.TemperatureLine" xml:space="preserve"><value>Temp {0}</value></data>
+  <data name="Preset.Part.Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Preset.Part.Wallpaper" xml:space="preserve"><value>Wallpaper</value></data>
+  <data name="Preset.Part.IconLayout" xml:space="preserve"><value>Icon layout</value></data>
+  <data name="Preset.Part.Widget" xml:space="preserve"><value>Widget</value></data>
+  <data name="Preset.Part.ImageWidget" xml:space="preserve"><value>Image widget</value></data>
+  <data name="Preset.Part.FileWidget" xml:space="preserve"><value>File widget</value></data>
+  <data name="Preset.Part.MediaWidget" xml:space="preserve"><value>Media widget</value></data>
+  <data name="Preset.Failed" xml:space="preserve"><value>{0} failed: {1}</value></data>
+  <data name="Preset.AutoArrange" xml:space="preserve"><value>'Auto arrange icons' is on, so icon positions may not stick.</value></data>
+  <data name="Preset.MissingIcons" xml:space="preserve"><value>{0} icon(s) from the preset are no longer on the desktop (deleted or renamed). Presets restore positions only, so deleted files are not recreated.</value></data>
+  <data name="Preset.MissingFolders" xml:space="preserve"><value>File widget: {0} folder(s) from the preset can't be found. They stay in the list in case they come back (for example a USB drive).</value></data>
+  <data name="Preset.ImageMissing" xml:space="preserve"><value>Image widget: the saved image is missing from the preset, so the image widget was hidden.</value></data>
+  <data name="File.NewFolder" xml:space="preserve"><value>New folder</value></data>
+  <data name="File.Error.Empty" xml:space="preserve"><value>You must type a file name.</value></data>
+  <data name="File.Error.InvalidChars" xml:space="preserve"><value>A file name can't contain any of the following characters: \ / : * ? " &lt; &gt; |</value></data>
+  <data name="File.Error.Reserved" xml:space="preserve"><value>'{0}' is a name reserved by Windows.</value></data>
+  <data name="File.Error.TooLong" xml:space="preserve"><value>The file name is too long.</value></data>
+</root>

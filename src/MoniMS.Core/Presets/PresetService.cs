@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using MoniMS.Core.Desktop;
 using MoniMS.Core.Files;
+using MoniMS.Core.Localization;
 
 namespace MoniMS.Core.Presets;
 
@@ -192,9 +193,9 @@ public sealed class PresetService
             {
                 var r = _icons.Apply(preset.Icons!);
                 if (r.AutoArrangeEnabled)
-                    warnings.Add("'Auto arrange icons' is on, so icon positions may not stick.");
+                    warnings.Add(Localizer.Instance["Preset.AutoArrange"]);
                 if (r.Missing > 0)
-                    warnings.Add($"{r.Missing} icon(s) from the preset are no longer on the desktop (deleted or renamed). Presets restore positions only, so deleted files are not recreated.");
+                    warnings.Add(Localizer.Instance.Format("Preset.MissingIcons", r.Missing));
             }, "Icon layout", warnings);
             if (ok)
                 applied |= PresetParts.Icons;
@@ -226,7 +227,7 @@ public sealed class PresetService
         var layout = preset.FileWidget!.Clone();
         var missing = layout.Folders.Count(f => !FolderReader.ProbablyExists(f)); // 위젯 적용은 UI 스레드에서 하므로 네트워크 폴더는 묻지 않는다
         if (missing > 0)
-            warnings.Add($"File widget: {missing} folder(s) from the preset can't be found. They stay in the list in case they come back (for example a USB drive).");
+            warnings.Add(Localizer.Instance.Format("Preset.MissingFolders", missing));
         return layout;
     }
 
@@ -244,7 +245,7 @@ public sealed class PresetService
             else
             {
                 layout.ImagePath = null;
-                warnings.Add("Image widget: the saved image is missing from the preset, so the image widget was hidden.");
+                warnings.Add(Localizer.Instance["Preset.ImageMissing"]);
             }
         }
         return layout;
@@ -281,7 +282,8 @@ public sealed class PresetService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "{What} apply failed", what);
-            warnings.Add($"{what} failed: {ex.Message}");
+            // what은 영어 이름(로그용). 경고에는 번역한 이름을 쓴다: "Icon layout" -> Preset.Part.IconLayout
+            warnings.Add(Localizer.Instance.Format("Preset.Failed", Localizer.Instance["Preset.Part." + what.Replace(" ", "")], ex.Message));
             return false;
         }
     }

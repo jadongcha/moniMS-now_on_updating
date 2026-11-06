@@ -7,7 +7,7 @@ MoniMS를 Windows와 리눅스에서 같이 돌아가게 만드는 작업 계획
 ## 목표와 원칙
 
 - **목표:** 리눅스(X11 + KDE Plasma 우선)에서 정보·사진·파일·음악 위젯, 프리셋, 트레이, 자동 업데이트가 동작한다. Windows 기능은 하나도 잃지 않는다.
-- **UI는 하나로:** WPF를 **Avalonia**로 옮기고 Windows도 Avalonia로 통일한다. WPF와 Avalonia를 동시에 유지하지 않는다.
+- **UI는 하나로:** WPF를 **Avalonia**로 옮기고 Windows도 Avalonia로 통일한다. WPF와 Avalonia를 동시에 유지하지 않는다. 단, Phase 3 동안만은 옮기는 중에도 Windows 앱이 계속 돌아가야 하므로 둘이 공존하고, 교체 때 WPF를 지운다.
 - **OS별 코드는 인터페이스 뒤로:** 공통 로직은 `MoniMS.Core`(`net10.0`), Windows 전용은 `MoniMS.Platform.Windows`(`net10.0-windows`), 리눅스 전용은 `MoniMS.Platform.Linux`(`net10.0`)에 둔다. 앱은 실행 중인 OS에 맞는 구현을 DI로 등록한다.
 - **단계마다 Windows가 그대로 동작해야 한다.** 각 단계 끝에 Windows에서 빌드·테스트·실행 확인.
 - **리눅스에서 안 되는 기능은 숨긴다.** 오류를 내거나 빈 화면을 보여 주지 않고, 설정 창에서 "Not available on Linux" 같은 안내와 함께 비활성화한다.
@@ -111,13 +111,22 @@ WSL2에서 확인한 것: OS, 커널, CPU 이름, CPU 사용률(`/proc/stat` 직
 - Phase 5·6: `IPlatformCapabilities`의 리눅스 구현
 
 ### Phase 3. UI를 Avalonia로 이전 + 언어 변경
-- [ ] Avalonia 11 프로젝트로 새 앱(`MoniMS.App`을 교체), MVVM·DI·CommunityToolkit 유지
+- [ ] Avalonia 12.1.5 프로젝트로 새 앱(`MoniMS.App`을 교체), MVVM·DI·CommunityToolkit 유지
 - [ ] 순서: 설정 창 → 정보 위젯 → 사진 위젯(GIF 포함) → 음악 위젯 → 파일 위젯 → 트레이 → 미리보기
 - [ ] 문구를 `.resx`(영어 기본, 한국어)로 옮기면서 화면을 이전. 설정 → General에 Language(System / English / 한국어), 바꾸면 바로 적용
 - [ ] JetBrains Mono 내장, 라이트/다크, 위젯 스타일(Dark/Light/Glass), 화면 비율 크기(`WidgetSizing`) 유지
-- [ ] Windows 전용 창 기능(바탕화면 고정, 클릭 통과, 가려짐 감지, Shell 메뉴)은 Platform.Windows의 Avalonia용 구현으로 (창 핸들은 `TryGetPlatformHandle()`)
+- [ ] Windows 전용 창 기능(바탕화면 고정, 클릭 통과, 가려짐 감지, Shell 메뉴)은 Platform.Windows에서 창 핸들을 받는 인터페이스로 (Platform.Windows는 Avalonia를 모르고, 앱이 `TryGetPlatformHandle()`로 얻은 핸들을 넘긴다)
 - [ ] WPF·WinForms 참조 제거
 - [ ] 완료 조건: Windows에서 0.5.3의 모든 기능이 같은 모양·동작으로 됨 (DEVELOPMENT.md의 기능 목록으로 확인)
+
+설계: [Phase 3 설계](superpowers/specs/2026-11-05-phase3-avalonia-design.md). 세션 4개로 나눠 진행한다 (추정이며, 끝나지 않으면 다음 세션으로 넘긴다).
+
+| 세션 | 내용 |
+|---|---|
+| 1 | 앱 뼈대, DI, 창 인터페이스, 언어, 테마, 설정 창 |
+| 2 | 정보 위젯, 사진 위젯, GIF |
+| 3 | 음악 위젯, 파일 위젯 |
+| 4 | 트레이, 프리셋 미리보기, 업데이트, 교체, WPF 삭제, 문서, CI, `release.yml` |
 
 ### Phase 4. 리눅스 위젯 창 (바탕화면 고정·클릭 통과)
 - [ ] X11: 창 타입 DESKTOP 또는 BELOW + sticky + skip taskbar/pager, XShape로 입력 영역 비우기(편집 모드에서는 되돌림)

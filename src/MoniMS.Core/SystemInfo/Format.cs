@@ -1,4 +1,5 @@
 using System.Globalization;
+using MoniMS.Core.Localization;
 
 namespace MoniMS.Core.SystemInfo;
 
@@ -24,14 +25,15 @@ public static class Format
     public static string Temperature(double celsius) => celsius.ToString("0", CultureInfo.InvariantCulture) + "°C";
 
     /// <summary>위젯의 온도 줄. 온도를 모르면 null이고 위젯은 줄을 숨긴다.</summary>
-    public static string? TemperatureLine(double? celsius) => celsius is { } c ? $"Temp {Temperature(c)}" : null;
+    public static string? TemperatureLine(double? celsius) => celsius is { } c ? Localizer.Instance.Format("Widget.TemperatureLine", Temperature(c)) : null;
 
     /// <summary>"1 day, 2 hours, 38 mins" (1이면 단수).</summary>
     public static string Uptime(TimeSpan t)
     {
-        var time = $"{Count(t.Hours, "hour")}, {Count(t.Minutes, "min")}";
-        return t.TotalDays >= 1 ? $"{Count((int)t.TotalDays, "day")}, {time}" : time;
+        var time = $"{Count(t.Hours, "Hour")}, {Count(t.Minutes, "Minute")}";
+        return t.TotalDays >= 1 ? $"{Count((int)t.TotalDays, "Day")}, {time}" : time;
     }
 
-    private static string Count(int n, string unit) => n == 1 ? $"1 {unit}" : $"{n} {unit}s";
+    private static string Count(int n, string unit) =>
+        Localizer.Instance.Format($"Uptime.{unit}.{(n == 1 ? "One" : "Other")}", n);
 }
