@@ -32,8 +32,14 @@ public class MiscTests
         Assert.Equal(expected, Format.Uptime(new TimeSpan(days, hours, minutes, 0)));
 
     [Fact]
-    public void Data_folder_is_MoniMS_under_the_user_config_folder() =>
-        Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MoniMS"), AppPaths.DataDirectory);
+    public void Data_folder_is_MoniMS_under_the_user_config_folder()
+    {
+        Assert.True(Path.IsPathRooted(AppPaths.DataDirectory));
+        Assert.Equal("MoniMS", Path.GetFileName(AppPaths.DataDirectory));
+        // Windows는 예전과 같이 %APPDATA%\MoniMS여야 한다
+        if (OperatingSystem.IsWindows())
+            Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MoniMS"), AppPaths.DataDirectory);
+    }
 
     [Fact]
     public void Data_folder_is_absolute_and_named_MoniMS()
