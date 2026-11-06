@@ -1,6 +1,12 @@
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
+using MoniMS.Avalonia.ViewModels;
 using MoniMS.Avalonia.Views;
+using MoniMS.Core;
+using MoniMS.Core.Desktop;
+using MoniMS.Core.Media;
+using MoniMS.Core.Presets;
+using MoniMS.Core.Settings;
 
 namespace MoniMS.Avalonia.Services;
 
@@ -14,6 +20,9 @@ public sealed class WindowService(IServiceProvider services)
         if (_manager is null)
         {
             var manager = services.GetRequiredService<ManagerWindow>();
+            // 사진 크기 슬라이더 최댓값에 화면 너비가 필요해서 창을 먼저 만들고 view model을 붙인다.
+            // 창이 닫히면 창이 view model의 구독을 푼다 (ManagerWindow.OnClosed).
+            manager.DataContext = CreateManagerViewModel(services, ManagerWindow.VirtualScreenWidth(manager.Screens));
             manager.Closed += (_, _) => _manager = null;
             _manager = manager;
             manager.Show();
@@ -21,5 +30,30 @@ public sealed class WindowService(IServiceProvider services)
         if (_manager.WindowState == WindowState.Minimized)
             _manager.WindowState = WindowState.Normal;
         _manager.Activate();
+    }
+
+    /// <summary>
+    /// 설정 창 view model. 탭 view model은 창마다 새로 만든다 (닫힐 때 구독을 풀기 때문).
+    /// 테마 적용 동작과 화면 너비가 필요해서 DI에 등록하지 않고 여기서 만든다.
+    /// </summary>
+    public static ManagerViewModel CreateManagerViewModel(IServiceProvider services, double screenWidth)
+    {
+        var dialogs = services.GetRequiredService<IDialogService>();
+        var theme = services.GetRequiredService<IThemeService>();
+        return new ManagerViewModel(
+            services.GetRequiredService<PresetService>(),
+            services.GetRequiredService<InfoWidgetController>(),
+            services.GetRequiredService<PresetApplier>(),
+            services.GetRequiredService<ISettingsStore>(),
+            services.GetRequiredService<UpdateService>(),
+            new ImageWidgetViewModel(services.GetRequiredService<ImageWidgetController>(), dialogs, screenWidth),
+            theme,
+            new FileWidgetSettingsViewModel(services.GetRequiredService<FileWidgetController>(), dialogs),
+            new MediaWidgetSettingsViewModel(services.GetRequiredService<MediaWidgetController>(),
+                services.GetRequiredService<IMediaSessionSource>(), theme),
+            services.GetRequiredService<IStartupRegistration>(),
+            dialogs,
+            services.GetRequiredService<IPlatformCapabilities>(),
+            AppTheme.Apply);
     }
 }

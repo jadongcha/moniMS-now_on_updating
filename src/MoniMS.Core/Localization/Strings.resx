@@ -86,4 +86,92 @@ Its saved wallpaper copies will be deleted too.</value></data>
   <data name="Media.Players.Line" xml:space="preserve"><value>• {0}: {1}</value></data>
   <data name="Media.Players.LineSong" xml:space="preserve"><value>• {0}: {1} · {2}</value></data>
   <data name="Folder.NotAvailable" xml:space="preserve"><value>(not available)</value></data>
+  <data name="Font.BuiltIn" xml:space="preserve"><value>JetBrains Mono (built-in)</value></data>
+  <data name="Manager.Theme.Tip" xml:space="preserve"><value>Light / Dark mode</value></data>
+  <data name="Manager.Theme.Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Manager.Theme.Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Tab.Presets" xml:space="preserve"><value>Presets</value></data>
+  <data name="Tab.InfoWidget" xml:space="preserve"><value>Info widget</value></data>
+  <data name="Tab.ImageWidget" xml:space="preserve"><value>Image widget</value></data>
+  <data name="Tab.FileWidget" xml:space="preserve"><value>File widget</value></data>
+  <data name="Tab.MediaWidget" xml:space="preserve"><value>Media widget</value></data>
+  <data name="Tab.General" xml:space="preserve"><value>General</value></data>
+  <data name="Presets.SaveCurrent" xml:space="preserve"><value>＋ Save current desktop</value></data>
+  <data name="Presets.Active" xml:space="preserve"><value>ACTIVE</value></data>
+  <data name="Presets.Empty" xml:space="preserve"><value>No presets yet.
+Save your current desktop on the right.</value></data>
+  <data name="Presets.Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Presets.Overwrite" xml:space="preserve"><value>Overwrite</value></data>
+  <data name="Presets.Overwrite.Tip" xml:space="preserve"><value>Overwrite the selected preset with the current desktop</value></data>
+  <data name="Presets.Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Presets.Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Presets.Summary.Hint" xml:space="preserve"><value>Double-click or press Apply to load. Icons show saved positions only; deleted files are not recreated.</value></data>
+  <data name="Presets.Save.Title" xml:space="preserve"><value>Save current desktop</value></data>
+  <data name="Presets.Name.Tip" xml:space="preserve"><value>Leave empty to name it by date</value></data>
+  <data name="Presets.Include" xml:space="preserve"><value>Include</value></data>
+  <data name="Presets.Include.Wallpaper" xml:space="preserve"><value>Wallpaper (per monitor)</value></data>
+  <data name="Presets.Include.Theme" xml:space="preserve"><value>Theme (dark/light · accent color)</value></data>
+  <data name="Presets.Include.Icons" xml:space="preserve"><value>Desktop icon layout</value></data>
+  <data name="Presets.Include.Widget" xml:space="preserve"><value>Info widget layout</value></data>
+  <data name="Presets.Include.ImageWidget" xml:space="preserve"><value>Image widget (picture · position · size)</value></data>
+  <data name="Presets.Include.FileWidget" xml:space="preserve"><value>File widget (folders · position · size)</value></data>
+  <data name="Presets.Include.MediaWidget" xml:space="preserve"><value>Media widget (position · size · style)</value></data>
+  <data name="Presets.SaveNew" xml:space="preserve"><value>Save as new preset</value></data>
+  <data name="Presets.Save.Hint" xml:space="preserve"><value>Overwrite keeps the items a preset already has (older presets get the newer widgets added). For icon layouts, turn off desktop right-click → View → 'Auto arrange icons'.</value></data>
+  <data name="Presets.IconWarning.Title" xml:space="preserve"><value>⚠ Icon layout saves positions only</value></data>
+  <data name="Presets.IconWarning.Text" xml:space="preserve"><value>Files, apps or shortcuts you delete from the desktop are NOT recreated when you load a preset. Their spot just stays empty.</value></data>
+  <data name="Common.Display" xml:space="preserve"><value>Display</value></data>
+  <data name="Common.Style" xml:space="preserve"><value>Style</value></data>
+  <data name="Common.BackgroundOpacity" xml:space="preserve"><value>Background opacity</value></data>
+  <data name="Common.MoveResize" xml:space="preserve"><value>Move &amp; resize</value></data>
+  <data name="Common.Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Common.MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="Common.MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="Widget.Show" xml:space="preserve"><value>Show widget</value></data>
+  <data name="Widget.EditPosition" xml:space="preserve"><value>Edit position (drag to move)</value></data>
+  <data name="Widget.Hint" xml:space="preserve"><value>The widget is always click-through, so icons behind it stay clickable. Turn on Edit position to drag it.</value></data>
+  <data name="Widget.Font" xml:space="preserve"><value>Font</value></data>
+  <data name="Widget.GraphColor" xml:space="preserve"><value>Graph color</value></data>
+  <data name="Widget.Sections" xml:space="preserve"><value>Sections and order</value></data>
+  <data name="Widget.Sections.Up" xml:space="preserve"><value>▲ Up</value></data>
+  <data name="Widget.Sections.Down" xml:space="preserve"><value>▼ Down</value></data>
+  <data name="Image.Picture" xml:space="preserve"><value>Picture</value></data>
+  <data name="Image.Choose" xml:space="preserve"><value>Choose image…</value></data>
+  <data name="Image.Formats" xml:space="preserve"><value>PNG, JPG, GIF (animated), BMP, WebP. MoniMS keeps its own copy, so you can move or delete the original.</value></data>
+  <data name="Image.Empty" xml:space="preserve"><value>No picture yet.
+Choose a picture or GIF to show it on your desktop.</value></data>
+  <data name="Image.Show" xml:space="preserve"><value>Show image widget</value></data>
+  <data name="Image.Hint" xml:space="preserve"><value>Like the info widget, it is click-through. Turn on Move &amp; resize to drag it around or drag an edge to resize. The picture keeps its shape.</value></data>
+  <data name="Image.Size" xml:space="preserve"><value>Size</value></data>
+  <data name="Image.Opacity" xml:space="preserve"><value>Opacity</value></data>
+  <data name="Image.CornerRadius" xml:space="preserve"><value>Rounded corners</value></data>
+  <data name="Image.PresetHint" xml:space="preserve"><value>Presets save the image widget too (picture, position, size). Animated GIFs pause while a window covers them or the PC is locked, so they use no CPU then.</value></data>
+  <data name="Files.Folders" xml:space="preserve"><value>Folders</value></data>
+  <data name="Files.FoldersHint" xml:space="preserve"><value>These folders are listed on the left of the file widget. Click one there to see what's inside.</value></data>
+  <data name="Files.AddFolder" xml:space="preserve"><value>Add folder…</value></data>
+  <data name="Files.List.Name" xml:space="preserve"><value>File widget folders</value></data>
+  <data name="Files.Empty" xml:space="preserve"><value>No folders yet.
+Add the folders you want to see on your desktop.</value></data>
+  <data name="Files.Show" xml:space="preserve"><value>Show file widget</value></data>
+  <data name="Files.Hint" xml:space="preserve"><value>Unlike the other widgets, you can use the file widget with your mouse and keyboard: double-click to open, drag files in and out, right-click for more. Turn on Move &amp; resize to drag it around or drag an edge to resize it.</value></data>
+  <data name="Files.PresetHint" xml:space="preserve"><value>Presets save the file widget too (folders, position, size). Hidden files show only when File Explorer is set to show hidden items.</value></data>
+  <data name="Media.Show" xml:space="preserve"><value>Show media widget</value></data>
+  <data name="Media.Hint" xml:space="preserve"><value>Shows what's playing and lets you play or pause, skip and change the volume. Scroll over the widget to change the volume. Turn on Move &amp; resize to drag it around or drag an edge to resize it.</value></data>
+  <data name="Media.Volume.Title" xml:space="preserve"><value>Volume slider changes</value></data>
+  <data name="Media.Volume.Hint" xml:space="preserve"><value>App volume is the app's own level in the Windows volume mixer, so other sounds stay as they are. For YouTube in a browser, it changes the whole browser.</value></data>
+  <data name="Media.Players.Title" xml:space="preserve"><value>Players found</value></data>
+  <data name="Media.Players.Hint" xml:space="preserve"><value>Works with Spotify, YouTube and YouTube Music in your browser, the YouTube Music app and other players that show up in the Windows volume flyout. If more than one is open, click the app name on the widget to switch.</value></data>
+  <data name="Media.ButtonColor" xml:space="preserve"><value>Button &amp; bar color (play button, time bar, volume)</value></data>
+  <data name="Media.PresetHint" xml:space="preserve"><value>Presets save the media widget too (shown or hidden, position, size, style, color).</value></data>
+  <data name="General.Language" xml:space="preserve"><value>Language</value></data>
+  <data name="General.StartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="General.DataFolder" xml:space="preserve"><value>Data folder (presets · settings · logs)</value></data>
+  <data name="General.OpenFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="General.Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="General.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="General.CheckUpdates" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="General.UpdateRestart" xml:space="preserve"><value>Update &amp; restart</value></data>
+  <data name="Color.Choose.Tip" xml:space="preserve"><value>Choose a color</value></data>
+  <data name="Color.UseAccent" xml:space="preserve"><value>Use Windows accent color</value></data>
+  <data name="Color.UseAccent.Tip" xml:space="preserve"><value>Follow the Windows accent color (Settings → Personalization → Colors)</value></data>
 </root>

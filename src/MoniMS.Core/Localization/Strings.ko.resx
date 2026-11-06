@@ -86,4 +86,92 @@
   <data name="Media.Players.Line" xml:space="preserve"><value>• {0}: {1}</value></data>
   <data name="Media.Players.LineSong" xml:space="preserve"><value>• {0}: {1} · {2}</value></data>
   <data name="Folder.NotAvailable" xml:space="preserve"><value>(사용할 수 없음)</value></data>
+  <data name="Font.BuiltIn" xml:space="preserve"><value>JetBrains Mono (기본 제공)</value></data>
+  <data name="Manager.Theme.Tip" xml:space="preserve"><value>라이트 / 다크 모드</value></data>
+  <data name="Manager.Theme.Light" xml:space="preserve"><value>라이트</value></data>
+  <data name="Manager.Theme.Dark" xml:space="preserve"><value>다크</value></data>
+  <data name="Tab.Presets" xml:space="preserve"><value>프리셋</value></data>
+  <data name="Tab.InfoWidget" xml:space="preserve"><value>정보 위젯</value></data>
+  <data name="Tab.ImageWidget" xml:space="preserve"><value>사진 위젯</value></data>
+  <data name="Tab.FileWidget" xml:space="preserve"><value>파일 위젯</value></data>
+  <data name="Tab.MediaWidget" xml:space="preserve"><value>음악 위젯</value></data>
+  <data name="Tab.General" xml:space="preserve"><value>일반</value></data>
+  <data name="Presets.SaveCurrent" xml:space="preserve"><value>＋ 현재 바탕화면 저장</value></data>
+  <data name="Presets.Active" xml:space="preserve"><value>사용 중</value></data>
+  <data name="Presets.Empty" xml:space="preserve"><value>아직 프리셋이 없습니다.
+오른쪽에서 현재 바탕화면을 저장하세요.</value></data>
+  <data name="Presets.Apply" xml:space="preserve"><value>적용</value></data>
+  <data name="Presets.Overwrite" xml:space="preserve"><value>덮어쓰기</value></data>
+  <data name="Presets.Overwrite.Tip" xml:space="preserve"><value>선택한 프리셋을 현재 바탕화면으로 덮어씁니다</value></data>
+  <data name="Presets.Rename" xml:space="preserve"><value>이름 바꾸기</value></data>
+  <data name="Presets.Delete" xml:space="preserve"><value>삭제</value></data>
+  <data name="Presets.Summary.Hint" xml:space="preserve"><value>두 번 클릭하거나 적용을 누르면 불러옵니다. 아이콘은 저장된 위치만 되돌리며, 지운 파일은 다시 만들어지지 않습니다.</value></data>
+  <data name="Presets.Save.Title" xml:space="preserve"><value>현재 바탕화면 저장</value></data>
+  <data name="Presets.Name.Tip" xml:space="preserve"><value>비워 두면 날짜로 이름을 붙입니다</value></data>
+  <data name="Presets.Include" xml:space="preserve"><value>포함할 항목</value></data>
+  <data name="Presets.Include.Wallpaper" xml:space="preserve"><value>배경화면 (모니터별)</value></data>
+  <data name="Presets.Include.Theme" xml:space="preserve"><value>테마 (다크/라이트 · 강조색)</value></data>
+  <data name="Presets.Include.Icons" xml:space="preserve"><value>바탕화면 아이콘 배치</value></data>
+  <data name="Presets.Include.Widget" xml:space="preserve"><value>정보 위젯 배치</value></data>
+  <data name="Presets.Include.ImageWidget" xml:space="preserve"><value>사진 위젯 (사진 · 위치 · 크기)</value></data>
+  <data name="Presets.Include.FileWidget" xml:space="preserve"><value>파일 위젯 (폴더 · 위치 · 크기)</value></data>
+  <data name="Presets.Include.MediaWidget" xml:space="preserve"><value>음악 위젯 (위치 · 크기 · 스타일)</value></data>
+  <data name="Presets.SaveNew" xml:space="preserve"><value>새 프리셋으로 저장</value></data>
+  <data name="Presets.Save.Hint" xml:space="preserve"><value>덮어쓰기는 프리셋에 이미 있는 항목만 바꿉니다(예전 프리셋에는 그 뒤에 생긴 위젯이 더해집니다). 아이콘 배치를 쓰려면 바탕화면 오른쪽 클릭 → 보기 → '아이콘 자동 정렬'을 꺼 주세요.</value></data>
+  <data name="Presets.IconWarning.Title" xml:space="preserve"><value>⚠ 아이콘 배치는 위치만 저장합니다</value></data>
+  <data name="Presets.IconWarning.Text" xml:space="preserve"><value>바탕화면에서 지운 파일, 앱, 바로 가기는 프리셋을 불러와도 다시 만들어지지 않습니다. 그 자리는 빈 채로 남습니다.</value></data>
+  <data name="Common.Display" xml:space="preserve"><value>표시</value></data>
+  <data name="Common.Style" xml:space="preserve"><value>스타일</value></data>
+  <data name="Common.BackgroundOpacity" xml:space="preserve"><value>배경 불투명도</value></data>
+  <data name="Common.MoveResize" xml:space="preserve"><value>이동 및 크기 조절</value></data>
+  <data name="Common.Remove" xml:space="preserve"><value>제거</value></data>
+  <data name="Common.MoveUp" xml:space="preserve"><value>위로 이동</value></data>
+  <data name="Common.MoveDown" xml:space="preserve"><value>아래로 이동</value></data>
+  <data name="Widget.Show" xml:space="preserve"><value>위젯 표시</value></data>
+  <data name="Widget.EditPosition" xml:space="preserve"><value>위치 편집 (끌어서 옮기기)</value></data>
+  <data name="Widget.Hint" xml:space="preserve"><value>위젯은 항상 클릭이 뒤로 통과하므로 뒤에 있는 아이콘을 그대로 누를 수 있습니다. 옮기려면 위치 편집을 켜 주세요.</value></data>
+  <data name="Widget.Font" xml:space="preserve"><value>글꼴</value></data>
+  <data name="Widget.GraphColor" xml:space="preserve"><value>그래프 색</value></data>
+  <data name="Widget.Sections" xml:space="preserve"><value>항목과 순서</value></data>
+  <data name="Widget.Sections.Up" xml:space="preserve"><value>▲ 위로</value></data>
+  <data name="Widget.Sections.Down" xml:space="preserve"><value>▼ 아래로</value></data>
+  <data name="Image.Picture" xml:space="preserve"><value>사진</value></data>
+  <data name="Image.Choose" xml:space="preserve"><value>사진 고르기…</value></data>
+  <data name="Image.Formats" xml:space="preserve"><value>PNG, JPG, GIF(움직이는 그림), BMP, WebP. MoniMS가 사본을 따로 보관하므로 원본을 옮기거나 지워도 됩니다.</value></data>
+  <data name="Image.Empty" xml:space="preserve"><value>아직 사진이 없습니다.
+바탕화면에 띄울 사진이나 GIF를 골라 주세요.</value></data>
+  <data name="Image.Show" xml:space="preserve"><value>사진 위젯 표시</value></data>
+  <data name="Image.Hint" xml:space="preserve"><value>정보 위젯처럼 클릭이 뒤로 통과합니다. 이동 및 크기 조절을 켜면 끌어서 옮기거나 가장자리를 끌어 크기를 바꿀 수 있습니다. 사진 비율은 그대로 유지됩니다.</value></data>
+  <data name="Image.Size" xml:space="preserve"><value>크기</value></data>
+  <data name="Image.Opacity" xml:space="preserve"><value>불투명도</value></data>
+  <data name="Image.CornerRadius" xml:space="preserve"><value>둥근 모서리</value></data>
+  <data name="Image.PresetHint" xml:space="preserve"><value>프리셋에는 사진 위젯도 저장됩니다(사진, 위치, 크기). 움직이는 GIF는 창에 가려지거나 PC가 잠겨 있는 동안 멈추므로 그때는 CPU를 쓰지 않습니다.</value></data>
+  <data name="Files.Folders" xml:space="preserve"><value>폴더</value></data>
+  <data name="Files.FoldersHint" xml:space="preserve"><value>이 폴더들이 파일 위젯 왼쪽에 나옵니다. 거기서 폴더를 누르면 안에 있는 항목을 볼 수 있습니다.</value></data>
+  <data name="Files.AddFolder" xml:space="preserve"><value>폴더 추가…</value></data>
+  <data name="Files.List.Name" xml:space="preserve"><value>파일 위젯 폴더</value></data>
+  <data name="Files.Empty" xml:space="preserve"><value>아직 폴더가 없습니다.
+바탕화면에서 볼 폴더를 추가해 주세요.</value></data>
+  <data name="Files.Show" xml:space="preserve"><value>파일 위젯 표시</value></data>
+  <data name="Files.Hint" xml:space="preserve"><value>다른 위젯과 달리 파일 위젯은 마우스와 키보드로 쓸 수 있습니다. 두 번 클릭해 열고, 파일을 끌어서 넣거나 빼고, 오른쪽 클릭으로 더 많은 기능을 쓸 수 있습니다. 이동 및 크기 조절을 켜면 끌어서 옮기거나 가장자리를 끌어 크기를 바꿀 수 있습니다.</value></data>
+  <data name="Files.PresetHint" xml:space="preserve"><value>프리셋에는 파일 위젯도 저장됩니다(폴더, 위치, 크기). 숨김 파일은 파일 탐색기에서 숨긴 항목을 표시하도록 설정했을 때만 보입니다.</value></data>
+  <data name="Media.Show" xml:space="preserve"><value>음악 위젯 표시</value></data>
+  <data name="Media.Hint" xml:space="preserve"><value>지금 재생 중인 곡을 보여 주고, 재생·일시 정지, 건너뛰기, 음량 조절을 할 수 있습니다. 위젯 위에서 스크롤하면 음량이 바뀝니다. 이동 및 크기 조절을 켜면 끌어서 옮기거나 가장자리를 끌어 크기를 바꿀 수 있습니다.</value></data>
+  <data name="Media.Volume.Title" xml:space="preserve"><value>음량 막대로 조절할 대상</value></data>
+  <data name="Media.Volume.Hint" xml:space="preserve"><value>앱 음량은 Windows 볼륨 믹서에 있는 그 앱만의 음량이라 다른 소리는 그대로입니다. 브라우저의 YouTube라면 브라우저 전체 음량이 바뀝니다.</value></data>
+  <data name="Media.Players.Title" xml:space="preserve"><value>찾은 플레이어</value></data>
+  <data name="Media.Players.Hint" xml:space="preserve"><value>Spotify, 브라우저의 YouTube와 YouTube Music, YouTube Music 앱, 그리고 Windows 음량 창에 나오는 다른 플레이어에서 작동합니다. 여러 개가 열려 있으면 위젯의 앱 이름을 눌러 바꿀 수 있습니다.</value></data>
+  <data name="Media.ButtonColor" xml:space="preserve"><value>버튼 및 막대 색 (재생 버튼, 재생 막대, 음량)</value></data>
+  <data name="Media.PresetHint" xml:space="preserve"><value>프리셋에는 음악 위젯도 저장됩니다(표시 여부, 위치, 크기, 스타일, 색).</value></data>
+  <data name="General.Language" xml:space="preserve"><value>언어</value></data>
+  <data name="General.StartWithWindows" xml:space="preserve"><value>Windows를 시작할 때 실행</value></data>
+  <data name="General.DataFolder" xml:space="preserve"><value>데이터 폴더 (프리셋 · 설정 · 로그)</value></data>
+  <data name="General.OpenFolder" xml:space="preserve"><value>폴더 열기</value></data>
+  <data name="General.Updates" xml:space="preserve"><value>업데이트</value></data>
+  <data name="General.Version" xml:space="preserve"><value>버전</value></data>
+  <data name="General.CheckUpdates" xml:space="preserve"><value>업데이트 확인</value></data>
+  <data name="General.UpdateRestart" xml:space="preserve"><value>업데이트 후 다시 시작</value></data>
+  <data name="Color.Choose.Tip" xml:space="preserve"><value>색 고르기</value></data>
+  <data name="Color.UseAccent" xml:space="preserve"><value>Windows 강조색 사용</value></data>
+  <data name="Color.UseAccent.Tip" xml:space="preserve"><value>Windows 강조색을 따릅니다 (설정 → 개인 설정 → 색)</value></data>
 </root>

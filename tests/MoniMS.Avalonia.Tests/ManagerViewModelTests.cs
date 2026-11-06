@@ -425,7 +425,83 @@ public sealed class ManagerViewModelTests : IDisposable
     {
         var vm = Create();
 
-        Assert.Equal([ManagerViewModel.BuiltInFont, "Alpha", "Beta"], vm.FontChoices);
+        Assert.Equal([null, "Alpha", "Beta"], vm.FontChoices.Select(f => f.Family));
+        Assert.Equal(["JetBrains Mono (built-in)", "Alpha", "Beta"], vm.FontChoices.Select(f => f.DisplayName));
+        Assert.Null(vm.Font!.Family); // 저장된 글꼴이 없으면 내장 글꼴
+    }
+
+    [AvaloniaFact]
+    public void Built_in_font_label_is_translated_and_never_saved()
+    {
+        try
+        {
+            var vm = Create();
+            vm.Font = vm.FontChoices[1];
+            Assert.Equal("Alpha", Reload().Widget.FontFamily);
+
+            vm.Font = vm.FontChoices[0];
+            Assert.Null(Reload().Widget.FontFamily);
+
+            vm.SelectedLanguage = vm.Languages.Single(l => l.Value == AppLanguage.Korean);
+
+            Assert.Equal("JetBrains Mono (기본 제공)", vm.FontChoices[0].DisplayName);
+            Assert.Same(vm.FontChoices[0], vm.Font);
+            vm.WidgetVisible = false; // 다른 값을 바꿔 다시 저장해도 글꼴은 비어 있다
+            Assert.Null(Reload().Widget.FontFamily);
+        }
+        finally
+        {
+            Localizer.Instance.Apply(AppLanguage.English);
+        }
+    }
+
+    [Fact]
+    public void Saved_font_missing_from_the_system_is_kept()
+    {
+        _widget.Update(l => l.FontFamily = "Gone Font");
+
+        var vm = Create();
+
+        Assert.Equal("Gone Font", vm.Font!.Family);
+        Assert.Contains(vm.Font, vm.FontChoices);
+        vm.WidgetVisible = false;
+        Assert.Equal("Gone Font", Reload().Widget.FontFamily);
+    }
+
+    [Fact]
+    public void Cleared_font_selection_keeps_the_saved_font()
+    {
+        // 콤보 상자는 목록이 바뀌는 동안 잠깐 null을 넣을 수 있다
+        var vm = Create();
+        vm.Font = vm.FontChoices[1];
+
+        vm.Font = null;
+        vm.WidgetVisible = false;
+
+        Assert.Equal("Alpha", Reload().Widget.FontFamily);
+    }
+
+    [AvaloniaFact]
+    public void Null_language_from_the_view_is_ignored()
+    {
+        try
+        {
+            var vm = Create();
+            vm.SelectedLanguage = vm.Languages.Single(l => l.Value == AppLanguage.Korean);
+
+            vm.SelectedLanguage = null!; // 콤보 상자가 목록을 바꾸는 동안 넣을 수 있는 값
+
+            Assert.Equal(AppLanguage.Korean, Localizer.Instance.Language);
+            Assert.Equal("Korean", Reload().Language);
+
+            // 다음 언어 변경 때 선택이 다시 채워진다
+            Localizer.Instance.Apply(AppLanguage.English);
+            Assert.Equal(AppLanguage.English, vm.SelectedLanguage.Value);
+        }
+        finally
+        {
+            Localizer.Instance.Apply(AppLanguage.English);
+        }
     }
 
     [Fact]

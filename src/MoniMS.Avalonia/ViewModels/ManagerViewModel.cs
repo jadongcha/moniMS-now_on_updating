@@ -65,6 +65,24 @@ public sealed partial class SectionToggleViewModel(WidgetSection kind, bool isEn
     public void RefreshLanguage() => OnPropertyChanged(nameof(DisplayName));
 }
 
+/// <summary>
+/// 글꼴 목록의 한 칸. 내장 글꼴은 <see cref="Family"/>가 null이고 이름은 리소스(Font.BuiltIn)에서 읽어 번역된다.
+/// 그래서 언어를 바꿔도 표시 이름이 글꼴 이름으로 저장되지 않는다.
+/// </summary>
+public sealed partial class FontChoice(string? family) : ObservableObject
+{
+    /// <summary>저장할 글꼴 이름. null = 내장 글꼴 (JetBrains Mono).</summary>
+    public string? Family { get; } = family;
+
+    public string DisplayName => Family ?? Localizer.Instance["Font.BuiltIn"];
+
+    /// <summary>콤보 상자의 글자 검색이 표시 이름으로 찾게 한다.</summary>
+    public override string ToString() => DisplayName;
+
+    /// <summary>언어가 바뀌었을 때 문구를 다시 읽게 한다.</summary>
+    public void RefreshLanguage() => OnPropertyChanged(nameof(DisplayName));
+}
+
 /// <summary>언어 선택 목록의 한 칸. 표시 이름은 항상 그 언어로 쓴다 (System만 지금 언어의 "시스템/System").</summary>
 public sealed record LanguageOption(AppLanguage Value, string DisplayName);
 
@@ -107,7 +125,7 @@ public sealed partial class ManagerViewModel : ObservableObject
         _applyTheme = applyTheme;
         _startWithWindows = startup.IsEnabled;
         _isDarkMode = settings.Current.UiTheme == UiTheme.Dark;
-        FontChoices = [BuiltInFont, .. (systemFonts ?? ReadSystemFonts()).Distinct().Order()];
+        FontChoices = [BuiltInFont, .. (systemFonts ?? ReadSystemFonts()).Distinct().Order().Select(f => new FontChoice(f))];
         _languages = BuildLanguages();
         var saved = Localizer.Parse(settings.Current.Language);
         _selectedLanguage = _languages.First(l => l.Value == saved);
@@ -168,7 +186,8 @@ public sealed partial class ManagerViewModel : ObservableObject
 
     partial void OnSelectedLanguageChanged(LanguageOption value)
     {
-        if (_syncingLanguage)
+        // 콤보 상자는 목록(ItemsSource)이 바뀌는 동안 null을 넣을 수 있다. 다음 언어 변경 때 다시 채워진다.
+        if (_syncingLanguage || value is null)
             return;
         Localizer.Instance.Apply(value.Value);
         _settings.Current.Language = value.Value.ToString();
@@ -181,8 +200,9 @@ public sealed partial class ManagerViewModel : ObservableObject
     /// </summary>
     private void OnLanguageChanged(object? sender, EventArgs e)
     {
+        // 지금 적용된 언어로 선택을 다시 맞춘다 (선택이 잠깐 null이었어도 된다)
         _syncingLanguage = true;
-        var current = SelectedLanguage.Value;
+        var current = Localizer.Instance.Language;
         Languages = BuildLanguages();
         SelectedLanguage = Languages.First(l => l.Value == current);
         _syncingLanguage = false;
@@ -191,6 +211,7 @@ public sealed partial class ManagerViewModel : ObservableObject
             item.RefreshLanguage();
         foreach (var section in Sections)
             section.RefreshLanguage();
+        BuiltInFont.RefreshLanguage();
         GraphColor.RefreshLanguage();
         if (_updateStatusIdle)
             UpdateStatus = IdleUpdateStatus();
@@ -346,10 +367,11 @@ public sealed partial class ManagerViewModel : ObservableObject
     // ================= 위젯 =================
     public IReadOnlyList<WidgetStyle> Styles { get; } = Enum.GetValues<WidgetStyle>();
 
-    public const string BuiltInFont = "JetBrains Mono (built-in)";
+    /// <summary>내장 글꼴 칸 (목록 맨 앞, 저장 값 null).</summary>
+    private FontChoice BuiltInFont { get; } = new(null);
 
-    /// <summary>내장 글꼴 + 설치된 시스템 글꼴.</summary>
-    public IReadOnlyList<string> FontChoices { get; }
+    /// <summary>내장 글꼴 + 설치된 시스템 글꼴. 저장된 글꼴이 시스템에 없으면 뒤에 더한다 (선택이 사라지지 않게).</summary>
+    public ObservableCollection<FontChoice> FontChoices { get; }
 
     private static List<string> ReadSystemFonts()
     {
@@ -363,7 +385,8 @@ public sealed partial class ManagerViewModel : ObservableObject
         }
     }
 
-    [ObservableProperty] private string _font = BuiltInFont;
+    /// <summary>고른 글꼴. 콤보 상자가 잠깐 null을 넣으면 저장된 글꼴을 그대로 둔다.</summary>
+    [ObservableProperty] private FontChoice? _font;
 
     public ObservableCollection<SectionToggleViewModel> Sections { get; } = [];
 
@@ -391,7 +414,7 @@ public sealed partial class ManagerViewModel : ObservableObject
         WidgetHeight = l.Height;
         WidgetScale = l.Scale;
         GraphColor.Load(l.AccentColor);
-        Font = string.IsNullOrWhiteSpace(l.FontFamily) ? BuiltInFont : l.FontFamily;
+        Font = FindFont(l.FontFamily);
 
         Sections.Clear();
         foreach (var kind in l.Sections)
@@ -399,6 +422,20 @@ public sealed partial class ManagerViewModel : ObservableObject
         foreach (var kind in Enum.GetValues<WidgetSection>().Except(l.Sections))
             Sections.Add(CreateToggle(kind, false));
         _loadingWidget = false;
+    }
+
+    private FontChoice FindFont(string? family)
+    {
+        if (string.IsNullOrWhiteSpace(family))
+            return BuiltInFont;
+        family = family.Trim();
+        var found = FontChoices.FirstOrDefault(f => string.Equals(f.Family, family, StringComparison.OrdinalIgnoreCase));
+        if (found is null)
+        {
+            found = new FontChoice(family);
+            FontChoices.Add(found);
+        }
+        return found;
     }
 
     private SectionToggleViewModel CreateToggle(WidgetSection kind, bool enabled)
@@ -419,7 +456,11 @@ public sealed partial class ManagerViewModel : ObservableObject
     partial void OnWidgetWidthChanged(double value) => PushWidget();
     partial void OnWidgetHeightChanged(double value) => PushWidget();
     partial void OnWidgetScaleChanged(double value) => PushWidget();
-    partial void OnFontChanged(string value) => PushWidget();
+    partial void OnFontChanged(FontChoice? value)
+    {
+        if (value is not null)
+            PushWidget();
+    }
 
     partial void OnEditModeChanged(bool value)
     {
@@ -459,7 +500,8 @@ public sealed partial class ManagerViewModel : ObservableObject
             l.Height = WidgetHeight;
             l.Scale = WidgetScale;
             l.AccentColor = GraphColor.Color;
-            l.FontFamily = string.IsNullOrWhiteSpace(Font) || Font == BuiltInFont ? null : Font.Trim();
+            if (Font is not null)
+                l.FontFamily = Font.Family;
             l.Sections = Sections.Where(s => s.IsEnabled).Select(s => s.Kind).ToList();
         });
     }
