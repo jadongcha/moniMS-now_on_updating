@@ -19,12 +19,17 @@ Windows SDK는 빌드할 때만 씁니다. 음악 위젯이 쓰는 WinRT API(`Wi
 
 ```powershell
 cd moniMS
-dotnet run --project src/MoniMS.App      # 실행
+dotnet run --project src/MoniMS.App      # 실행 (WPF 앱)
+dotnet run --project src/MoniMS.Avalonia # 실행 (새 Avalonia 앱, 개발 중)
 dotnet test                              # 단위 테스트
 dotnet publish src/MoniMS.App -c Release -r win-x64 --self-contained false -o publish   # 배포용 빌드 (릴리스는 아래 "릴리스 방법" 참고)
 ```
 
 Visual Studio에서는 `MoniMS.sln`을 열고 **MoniMS.App**을 시작 프로젝트로 지정한 뒤 F5를 누르면 됩니다.
+
+**두 앱의 공존 (Phase 3 동안):** WPF 앱과 새 Avalonia 앱은 같은 데이터 폴더와 단일 실행 잠금을 씁니다. 나중에 빌드된 쪽이 먼저 실행 중인 쪽을 넘겨받으므로, 새 앱을 실행하면 설치된 MoniMS가 꺼집니다.
+
+새 앱을 리눅스(WSL)에서 한국어로 보려면 `LANG=ko_KR.UTF-8`로 실행하거나 설정 → 일반에서 고릅니다. `LANGUAGE` 환경 변수는 아직 읽지 않습니다.
 
 리눅스(WSL2 포함)에서는 앱 대신 진단 프로그램으로 읽은 값을 확인합니다. `MoniMS.sln`은 Windows 전용 프로젝트 때문에 리눅스에서 빌드되지 않으니 프로젝트를 직접 지정합니다.
 
@@ -91,9 +96,11 @@ MoniMS.sln
 │  ├─ Controls/OutlinedText   외곽선 글자
 │  ├─ Logging/FileLogger      파일 로그
 │  └─ Themes/                 공통 스타일(Styles.xaml), 설정 창 색상(Light.xaml, Dark.xaml)
+├─ src/MoniMS.Avalonia        새 Avalonia 앱 (공존 중 실행 파일은 MoniMS.Avalonia.exe). 지금은 앱 뼈대와 설정 창까지
 ├─ tests/MoniMS.Core.Tests    xUnit 단위 테스트 (OS 무관, net10.0)
 ├─ tests/MoniMS.Platform.Windows.Tests  Windows 전용 테스트 (드라이브 문자·숨김 속성·파일 탐색기 순서, DI 등록 확인)
 ├─ tests/MoniMS.Platform.Linux.Tests  리눅스 구현 테스트 (임시 폴더의 가짜 /proc, /sys를 읽어서 Windows에서도 돌아감)
+├─ tests/MoniMS.Avalonia.Tests  새 앱 테스트 (xUnit v3, Avalonia.Headless, 병렬 실행 끔)
 └─ .github/workflows          CI(빌드·테스트), Release(태그 → 설치 파일 → GitHub Release)
 ```
 
