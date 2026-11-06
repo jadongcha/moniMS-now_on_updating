@@ -11,3 +11,9 @@ MoniMS includes or depends on the following third-party components.
 | [System.Diagnostics.PerformanceCounter](https://github.com/dotnet/runtime) | MIT | Performance information. |
 | [C#/WinRT](https://github.com/microsoft/CsWinRT) (Microsoft.Windows.CsWinRT, WinRT.Runtime) | MIT | Calls the Windows media controls for the media widget. |
 | [.NET](https://github.com/dotnet/runtime) / [WPF](https://github.com/dotnet/wpf) | MIT | Runtime and UI framework (installed separately). |
+| [Avalonia](https://github.com/AvaloniaUI/Avalonia) (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent and their platform packages) | MIT | Cross-platform UI framework for the new app (`MoniMS.Avalonia`). |
+| [SkiaSharp](https://github.com/mono/SkiaSharp) | MIT | Drawing for Avalonia. Its native library includes [Skia](https://github.com/google/skia) (BSD-3-Clause) and other components listed in the package's `THIRD-PARTY-NOTICES.txt`. |
+| [HarfBuzzSharp](https://github.com/mono/SkiaSharp) | MIT | Text shaping for Avalonia. Its native library is [HarfBuzz](https://github.com/harfbuzz/harfbuzz) ("Old MIT" license). |
+| [ANGLE](https://github.com/AvaloniaUI/angle) (Avalonia.Angle.Windows.Natives) | BSD-3-Clause | OpenGL ES on Direct3D for Avalonia on Windows. |
+| [MicroCom.Runtime](https://github.com/kekekeks/MicroCom) | MIT | COM interop used by Avalonia. |
+| [Tmds.DBus.Protocol](https://github.com/tmds/Tmds.DBus) | MIT | D-Bus access used by Avalonia on Linux. |

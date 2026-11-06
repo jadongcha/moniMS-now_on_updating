@@ -1,0 +1,12 @@
+<!-- 설정 창. 이번에는 제목과 빈 내용만 있고, 탭은 다음 작업에서 WPF ManagerWindow.xaml을 옮겨 채운다. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:MoniMS.Avalonia.Localization"
+        x:Class="MoniMS.Avalonia.Views.ManagerWindow"
+        Title="{l:T Manager.Title}"
+        Width="820" Height="600" CanResize="False" CanMaximize="False"
+        WindowStartupLocation="CenterScreen"
+        Icon="/Assets/moniMS.ico"
+        Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}"
+        FontSize="13">
+</Window>

@@ -6,6 +6,7 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Common.Yes" xml:space="preserve"><value>Yes</value></data>
   <data name="Common.No" xml:space="preserve"><value>No</value></data>
+  <data name="Manager.Title" xml:space="preserve"><value>MoniMS Settings</value></data>
   <data name="Uptime.Day.One" xml:space="preserve"><value>{0} day</value></data>
   <data name="Uptime.Day.Other" xml:space="preserve"><value>{0} days</value></data>
   <data name="Uptime.Hour.One" xml:space="preserve"><value>{0} hour</value></data>
