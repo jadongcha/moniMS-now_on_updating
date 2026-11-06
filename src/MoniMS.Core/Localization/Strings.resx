@@ -122,6 +122,9 @@ Save your current desktop on the right.</value></data>
   <data name="Presets.IconWarning.Text" xml:space="preserve"><value>Files, apps or shortcuts you delete from the desktop are NOT recreated when you load a preset. Their spot just stays empty.</value></data>
   <data name="Common.Display" xml:space="preserve"><value>Display</value></data>
   <data name="Common.Style" xml:space="preserve"><value>Style</value></data>
+  <data name="WidgetStyle.Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="WidgetStyle.Light" xml:space="preserve"><value>Light</value></data>
+  <data name="WidgetStyle.Glass" xml:space="preserve"><value>Glass</value></data>
   <data name="Common.BackgroundOpacity" xml:space="preserve"><value>Background opacity</value></data>
   <data name="Common.MoveResize" xml:space="preserve"><value>Move &amp; resize</value></data>
   <data name="Common.Remove" xml:space="preserve"><value>Remove</value></data>

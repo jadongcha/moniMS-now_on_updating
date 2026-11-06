@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Automation;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Logging;
@@ -394,6 +397,142 @@ public sealed class ManagerWindowTests : IDisposable
         Settle(window);
 
         Assert.False(Shown(hint));
+    }
+
+    // ---- WPF 설정 창과 모양 맞추기 (Task 8a) ----
+
+    private const int InfoTab = 1;
+    private const int ImageTab = 2;
+    private const int FileTab = 3;
+
+    private static IBrush? Resource(Window window, string key) =>
+        Application.Current!.TryGetResource(key, window.ActualThemeVariant, out var value) ? value as IBrush : null;
+
+    private static Color ColorOf(IBrush? brush) => Assert.IsAssignableFrom<ISolidColorBrush>(brush).Color;
+
+    [AvaloniaTheory]
+    [InlineData(InfoTab)]
+    [InlineData(MediaTab)]
+    public void Color_picker_button_uses_our_template_at_240_by_32(int tab)
+    {
+        var window = Open(CreateViewModel());
+        SelectTab(window, tab);
+        var picker = window.GetVisualDescendants().OfType<ColorPickerView>().Single(Shown);
+        var button = picker.FindControl<ToggleButton>("ColorButton")!;
+
+        var border = button.GetVisualDescendants().OfType<Border>().SingleOrDefault(b => b.Name == "Bd");
+
+        Assert.NotNull(border);
+        Assert.Equal(240, button.Bounds.Width);
+        Assert.Equal(32, button.Bounds.Height);
+        Assert.Equal(new CornerRadius(6), border!.CornerRadius);
+        Assert.Equal(ColorOf(Resource(window, "StrokeBrush")), ColorOf(border.BorderBrush));
+        Assert.Equal(ColorOf(Resource(window, "InputBrush")), ColorOf(border.Background));
+    }
+
+    [AvaloniaFact]
+    public void Card_headings_are_accent_but_check_boxes_stay_text_colored()
+    {
+        var window = Open(CreateViewModel());
+        SelectTab(window, InfoTab);
+        var accent = ColorOf(Resource(window, "AccentBrush"));
+        var text = ColorOf(Resource(window, "TextBrush"));
+
+        var heading = window.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Display" && Shown(t));
+        var checkBox = window.GetVisualDescendants().OfType<CheckBox>().First(c => c.Content as string == "Show widget" && Shown(c));
+
+        Assert.Equal(accent, ColorOf(heading.Foreground));
+        // 체크박스 글자는 탭의 강조색을 물려받지 않고 TextBrush다 (Fluent의 상태별 글자색에도 밀리지 않는다)
+        var checkText = checkBox.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "Show widget");
+        Assert.Equal(text, ColorOf(checkText.Foreground));
+        // 탭 밖의 머리글은 그대로다
+        var title = window.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "MoniMS");
+        Assert.Equal(text, ColorOf(title.Foreground));
+    }
+
+    [AvaloniaFact]
+    public void Sliders_are_thin_wpf_style_and_image_settings_card_has_no_scroll_bar()
+    {
+        var window = Open(CreateViewModel());
+        SelectTab(window, ImageTab);
+
+        var sliders = window.GetVisualDescendants().OfType<Slider>().Where(Shown).ToList();
+        Assert.NotEmpty(sliders);
+        Assert.All(sliders, s => Assert.True(s.Bounds.Height <= 24, $"slider height {s.Bounds.Height}"));
+        // 오른쪽 카드(표시 / 크기 / 모양)의 세로 스크롤바는 필요 없다
+        var cards = window.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("card") && Shown(b)).ToList();
+        var right = cards[1].GetVisualDescendants().OfType<ScrollViewer>().First();
+        Assert.Equal(ScrollBarVisibility.Auto, right.VerticalScrollBarVisibility);
+        Assert.Equal(0, right.Extent.Height - right.Viewport.Height, 0.5);
+    }
+
+    [AvaloniaFact]
+    public void Window_client_size_makes_the_outer_size_820_by_600_on_windows()
+    {
+        var window = Open(CreateViewModel());
+
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Equal(806, window.Width);
+            Assert.Equal(564, window.Height);
+        }
+        else
+        {
+            Assert.Equal(820, window.Width);
+            Assert.Equal(600, window.Height);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(InfoTab, "StyleBox")]
+    [InlineData(FileTab, "FileStyleBox")]
+    [InlineData(MediaTab, "MediaStyleBox")]
+    public void Widget_style_names_are_translated_and_the_choice_survives(int tab, string boxName)
+    {
+        _widget.Update(l => l.Style = WidgetStyle.Light);
+        _settings.Current.FileWidget.Style = WidgetStyle.Light;
+        _settings.Current.MediaWidget.Style = WidgetStyle.Light;
+        var vm = CreateViewModel();
+        var window = Open(vm);
+        try
+        {
+            SelectTab(window, tab);
+            var box = Named<ComboBox>(window, boxName);
+            string Shown() => box.GetVisualDescendants().OfType<ContentPresenter>().Single(p => p.Name == "Selected")
+                .GetVisualDescendants().OfType<TextBlock>().Single().Text!;
+            Assert.Equal("Light", Shown());
+
+            UseLanguage(window, AppLanguage.Korean);
+
+            Assert.Equal("라이트", Shown());
+            Assert.Equal(WidgetStyle.Light, tab == InfoTab ? vm.Style : tab == FileTab ? vm.Files.Style : vm.Media.Style);
+            Assert.Equal(WidgetStyle.Light, _settings.Current.Widget.Style);
+            Assert.Equal(WidgetStyle.Light, _settings.Current.FileWidget.Style);
+            Assert.Equal(WidgetStyle.Light, _settings.Current.MediaWidget.Style);
+        }
+        finally
+        {
+            Localizer.Instance.Apply(AppLanguage.English);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Tab_automation_names_are_the_headers_and_follow_the_language()
+    {
+        var window = Open(CreateViewModel());
+        try
+        {
+            string[] Names() => Tabs(window).Items.OfType<TabItem>().Select(t => AutomationProperties.GetName(t) ?? "").ToArray();
+            Assert.Equal(["Presets", "Info widget", "Image widget", "File widget", "Media widget", "General"], Names());
+
+            UseLanguage(window, AppLanguage.Korean);
+
+            Assert.Equal(["프리셋", "정보 위젯", "사진 위젯", "파일 위젯", "음악 위젯", "일반"], Names());
+        }
+        finally
+        {
+            Localizer.Instance.Apply(AppLanguage.English);
+        }
     }
 
     /// <summary>바인딩 경고·오류를 모은다 (경로 오타, 형 변환 실패 등).</summary>

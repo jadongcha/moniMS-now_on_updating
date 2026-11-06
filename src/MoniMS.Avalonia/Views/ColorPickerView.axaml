@@ -11,6 +11,9 @@
         <Style Selector="ToggleButton.combo-toggle">
             <Setter Property="Focusable" Value="True" />
             <Setter Property="Cursor" Value="Hand" />
+            <!-- 버튼 기본값은 왼쪽 정렬이라 내용 크기로 줄어든다. 240 x 32 칸을 가득 채우게 한다 -->
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
             <Setter Property="Template">
                 <ControlTemplate TargetType="ToggleButton">
                     <Border Name="Bd" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource StrokeBrush}"

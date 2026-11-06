@@ -97,7 +97,7 @@ public sealed partial class FileWidgetSettingsViewModel : ObservableObject
     [ObservableProperty] private WidgetStyle _style;
     [ObservableProperty] private double _widgetOpacity;
 
-    public IReadOnlyList<WidgetStyle> Styles { get; } = Enum.GetValues<WidgetStyle>();
+    public IReadOnlyList<WidgetStyleOption> Styles { get; } = WidgetStyleOption.All;
 
     private void OnLayoutChanged(object? sender, EventArgs e) => Load();
 

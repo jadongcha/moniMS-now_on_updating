@@ -55,7 +55,7 @@ public sealed partial class MediaWidgetSettingsViewModel : ObservableObject
     /// <summary>지금 OS 미디어 제어에 나오는 앱들 (한 줄에 하나).</summary>
     [ObservableProperty] private string _playersText = "";
 
-    public IReadOnlyList<WidgetStyle> Styles { get; } = Enum.GetValues<WidgetStyle>();
+    public IReadOnlyList<WidgetStyleOption> Styles { get; } = WidgetStyleOption.All;
 
     private static IReadOnlyList<string> BuildVolumeTargets() =>
         [Localizer.Instance["Media.Target.App"], Localizer.Instance["Media.Target.System"]];

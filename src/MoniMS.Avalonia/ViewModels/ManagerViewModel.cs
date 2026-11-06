@@ -365,7 +365,7 @@ public sealed partial class ManagerViewModel : ObservableObject
     });
 
     // ================= 위젯 =================
-    public IReadOnlyList<WidgetStyle> Styles { get; } = Enum.GetValues<WidgetStyle>();
+    public IReadOnlyList<WidgetStyleOption> Styles { get; } = WidgetStyleOption.All;
 
     /// <summary>내장 글꼴 칸 (목록 맨 앞, 저장 값 null).</summary>
     private FontChoice BuiltInFont { get; } = new(null);

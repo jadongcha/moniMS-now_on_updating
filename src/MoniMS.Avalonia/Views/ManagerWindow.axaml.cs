@@ -11,6 +11,14 @@ public partial class ManagerWindow : Window
     public ManagerWindow()
     {
         InitializeComponent();
+        // XAML의 806 x 564는 Windows용이다. WPF의 820 x 600은 제목 표시줄과 테두리를 포함한 바깥 크기인데
+        // Avalonia의 Width/Height는 안쪽 영역 크기라서, 175% 배율에서 잰 장식 크기(가로 14, 세로 36)를 뺐다.
+        // 그 밖의 OS는 창 장식 크기를 알 수 없으므로 안쪽 영역을 820 x 600 그대로 둔다.
+        if (!OperatingSystem.IsWindows())
+        {
+            Width = 820;
+            Height = 600;
+        }
     }
 
     /// <summary>창이 닫히면 view model의 전역 구독(언어, 위젯, 미디어)을 푼다.</summary>
