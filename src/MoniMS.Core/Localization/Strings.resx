@@ -39,4 +39,50 @@
   <data name="Image.Pick.Filter" xml:space="preserve"><value>Pictures and GIFs</value></data>
   <data name="Folders.Pick.Title" xml:space="preserve"><value>Choose folders to show in the file widget</value></data>
   <data name="Image.Error.Unreadable" xml:space="preserve"><value>'{0}' is not an image MoniMS can open.</value></data>
+  <data name="Language.System" xml:space="preserve"><value>System</value></data>
+  <data name="Language.English" xml:space="preserve"><value>English</value></data>
+  <data name="Language.Korean" xml:space="preserve"><value>한국어</value></data>
+  <data name="Section.System" xml:space="preserve"><value>System info (OS · CPU · GPU · RAM · board)</value></data>
+  <data name="Section.Cpu" xml:space="preserve"><value>CPU usage</value></data>
+  <data name="Section.Memory" xml:space="preserve"><value>Memory usage</value></data>
+  <data name="Section.Gpu" xml:space="preserve"><value>GPU usage</value></data>
+  <data name="Section.Disk" xml:space="preserve"><value>Drives</value></data>
+  <data name="Section.Network" xml:space="preserve"><value>Network (IP · speed)</value></data>
+  <data name="Section.Uptime" xml:space="preserve"><value>Uptime · clock</value></data>
+  <data name="Preset.Status.SelectAtLeastOne" xml:space="preserve"><value>Select at least one item to save.</value></data>
+  <data name="Preset.Status.Saved" xml:space="preserve"><value>Saved '{0}'</value></data>
+  <data name="Preset.Status.Applying" xml:space="preserve"><value>Applying '{0}'...</value></data>
+  <data name="Preset.Status.Applied" xml:space="preserve"><value>Applied '{0}'</value></data>
+  <data name="Preset.Status.Overwrote" xml:space="preserve"><value>Overwrote '{0}'</value></data>
+  <data name="Preset.Status.Busy" xml:space="preserve"><value>Another preset is still being applied.</value></data>
+  <data name="Preset.Status.Error" xml:space="preserve"><value>Error: {0}</value></data>
+  <data name="Preset.DefaultName" xml:space="preserve"><value>Preset {0}</value></data>
+  <data name="Preset.Overwrite.Confirm" xml:space="preserve"><value>Overwrite '{0}' with the current desktop?</value></data>
+  <data name="Preset.Delete.Confirm" xml:space="preserve"><value>Delete preset '{0}'?
+Its saved wallpaper copies will be deleted too.</value></data>
+  <data name="Preset.Rename.Title" xml:space="preserve"><value>Rename preset</value></data>
+  <data name="Preset.Rename.Label" xml:space="preserve"><value>New name</value></data>
+  <data name="Update.Idle.Supported" xml:space="preserve"><value>Updates are downloaded from GitHub Releases.</value></data>
+  <data name="Update.Idle.Unsupported" xml:space="preserve"><value>Automatic updates work when MoniMS is installed with the setup program.</value></data>
+  <data name="Update.Checking" xml:space="preserve"><value>Checking...</value></data>
+  <data name="Update.Latest" xml:space="preserve"><value>You have the latest version ({0}).</value></data>
+  <data name="Update.Available" xml:space="preserve"><value>Version {0} is available.</value></data>
+  <data name="Update.CheckFailed" xml:space="preserve"><value>Update check failed: {0}</value></data>
+  <data name="Update.Downloading" xml:space="preserve"><value>Downloading... {0}%</value></data>
+  <data name="Update.Restarting" xml:space="preserve"><value>Restarting to finish the update...</value></data>
+  <data name="Update.Failed" xml:space="preserve"><value>Update failed: {0}</value></data>
+  <data name="Color.Choose" xml:space="preserve"><value>Choose {0}</value></data>
+  <data name="Color.Name.Graph" xml:space="preserve"><value>graph color</value></data>
+  <data name="Color.Name.Button" xml:space="preserve"><value>button color</value></data>
+  <data name="Color.WindowsAccent" xml:space="preserve"><value>Windows accent</value></data>
+  <data name="Color.Custom" xml:space="preserve"><value>Custom · {0}</value></data>
+  <data name="Image.Error.CopyFailed" xml:space="preserve"><value>Could not copy the image: {0}</value></data>
+  <data name="Media.Target.App" xml:space="preserve"><value>The app that's playing</value></data>
+  <data name="Media.Target.System" xml:space="preserve"><value>Windows volume</value></data>
+  <data name="Media.Players.Unavailable" xml:space="preserve"><value>Windows media controls aren't available on this PC.</value></data>
+  <data name="Media.Players.None" xml:space="preserve"><value>None right now. Start playing something in Spotify, YouTube or YouTube Music.</value></data>
+  <data name="Media.Players.Playing" xml:space="preserve"><value>playing</value></data>
+  <data name="Media.Players.Paused" xml:space="preserve"><value>paused</value></data>
+  <data name="Media.Players.Line" xml:space="preserve"><value>• {0}: {1}</value></data>
+  <data name="Media.Players.LineSong" xml:space="preserve"><value>• {0}: {1} · {2}</value></data>
 </root>

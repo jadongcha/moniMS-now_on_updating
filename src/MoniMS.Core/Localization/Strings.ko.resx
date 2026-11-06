@@ -39,4 +39,50 @@
   <data name="Image.Pick.Filter" xml:space="preserve"><value>사진과 GIF</value></data>
   <data name="Folders.Pick.Title" xml:space="preserve"><value>파일 위젯에 보여 줄 폴더 고르기</value></data>
   <data name="Image.Error.Unreadable" xml:space="preserve"><value>'{0}'은(는) MoniMS가 열 수 있는 이미지가 아닙니다.</value></data>
+  <data name="Language.System" xml:space="preserve"><value>시스템</value></data>
+  <data name="Language.English" xml:space="preserve"><value>English</value></data>
+  <data name="Language.Korean" xml:space="preserve"><value>한국어</value></data>
+  <data name="Section.System" xml:space="preserve"><value>시스템 정보 (OS · CPU · GPU · RAM · 메인보드)</value></data>
+  <data name="Section.Cpu" xml:space="preserve"><value>CPU 사용량</value></data>
+  <data name="Section.Memory" xml:space="preserve"><value>메모리 사용량</value></data>
+  <data name="Section.Gpu" xml:space="preserve"><value>GPU 사용량</value></data>
+  <data name="Section.Disk" xml:space="preserve"><value>드라이브</value></data>
+  <data name="Section.Network" xml:space="preserve"><value>네트워크 (IP · 속도)</value></data>
+  <data name="Section.Uptime" xml:space="preserve"><value>가동 시간 · 시계</value></data>
+  <data name="Preset.Status.SelectAtLeastOne" xml:space="preserve"><value>저장할 항목을 하나 이상 선택해 주세요.</value></data>
+  <data name="Preset.Status.Saved" xml:space="preserve"><value>'{0}'을(를) 저장했습니다</value></data>
+  <data name="Preset.Status.Applying" xml:space="preserve"><value>'{0}'을(를) 적용하는 중...</value></data>
+  <data name="Preset.Status.Applied" xml:space="preserve"><value>'{0}'을(를) 적용했습니다</value></data>
+  <data name="Preset.Status.Overwrote" xml:space="preserve"><value>'{0}'을(를) 덮어썼습니다</value></data>
+  <data name="Preset.Status.Busy" xml:space="preserve"><value>다른 프리셋을 아직 적용하는 중입니다.</value></data>
+  <data name="Preset.Status.Error" xml:space="preserve"><value>오류: {0}</value></data>
+  <data name="Preset.DefaultName" xml:space="preserve"><value>프리셋 {0}</value></data>
+  <data name="Preset.Overwrite.Confirm" xml:space="preserve"><value>'{0}'을(를) 현재 바탕화면으로 덮어쓸까요?</value></data>
+  <data name="Preset.Delete.Confirm" xml:space="preserve"><value>'{0}' 프리셋을 삭제할까요?
+저장해 둔 배경화면 사본도 함께 삭제됩니다.</value></data>
+  <data name="Preset.Rename.Title" xml:space="preserve"><value>프리셋 이름 바꾸기</value></data>
+  <data name="Preset.Rename.Label" xml:space="preserve"><value>새 이름</value></data>
+  <data name="Update.Idle.Supported" xml:space="preserve"><value>업데이트는 GitHub Releases에서 내려받습니다.</value></data>
+  <data name="Update.Idle.Unsupported" xml:space="preserve"><value>설치 프로그램으로 MoniMS를 설치하면 자동 업데이트를 쓸 수 있습니다.</value></data>
+  <data name="Update.Checking" xml:space="preserve"><value>확인하는 중...</value></data>
+  <data name="Update.Latest" xml:space="preserve"><value>최신 버전({0})을 사용하고 있습니다.</value></data>
+  <data name="Update.Available" xml:space="preserve"><value>{0} 버전을 받을 수 있습니다.</value></data>
+  <data name="Update.CheckFailed" xml:space="preserve"><value>업데이트 확인에 실패했습니다: {0}</value></data>
+  <data name="Update.Downloading" xml:space="preserve"><value>내려받는 중... {0}%</value></data>
+  <data name="Update.Restarting" xml:space="preserve"><value>업데이트를 마치려고 다시 시작합니다...</value></data>
+  <data name="Update.Failed" xml:space="preserve"><value>업데이트에 실패했습니다: {0}</value></data>
+  <data name="Color.Choose" xml:space="preserve"><value>{0} 고르기</value></data>
+  <data name="Color.Name.Graph" xml:space="preserve"><value>그래프 색</value></data>
+  <data name="Color.Name.Button" xml:space="preserve"><value>버튼 색</value></data>
+  <data name="Color.WindowsAccent" xml:space="preserve"><value>Windows 강조색</value></data>
+  <data name="Color.Custom" xml:space="preserve"><value>사용자 지정 · {0}</value></data>
+  <data name="Image.Error.CopyFailed" xml:space="preserve"><value>이미지를 복사하지 못했습니다: {0}</value></data>
+  <data name="Media.Target.App" xml:space="preserve"><value>재생 중인 앱</value></data>
+  <data name="Media.Target.System" xml:space="preserve"><value>Windows 음량</value></data>
+  <data name="Media.Players.Unavailable" xml:space="preserve"><value>이 PC에서는 Windows 미디어 제어를 쓸 수 없습니다.</value></data>
+  <data name="Media.Players.None" xml:space="preserve"><value>지금은 없습니다. Spotify, YouTube, YouTube Music에서 무언가를 재생해 보세요.</value></data>
+  <data name="Media.Players.Playing" xml:space="preserve"><value>재생 중</value></data>
+  <data name="Media.Players.Paused" xml:space="preserve"><value>일시 정지</value></data>
+  <data name="Media.Players.Line" xml:space="preserve"><value>• {0}: {1}</value></data>
+  <data name="Media.Players.LineSong" xml:space="preserve"><value>• {0}: {1} · {2}</value></data>
 </root>

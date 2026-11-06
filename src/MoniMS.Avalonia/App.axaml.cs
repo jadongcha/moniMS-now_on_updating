@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Styling;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -54,7 +53,7 @@ public partial class App : Application
 
         var settings = _services.GetRequiredService<ISettingsStore>().Current;
         Localizer.Instance.Apply(Localizer.Parse(settings.Language));
-        RequestedThemeVariant = settings.UiTheme == UiTheme.Dark ? ThemeVariant.Dark : ThemeVariant.Light;
+        AppTheme.Apply(settings.UiTheme);
 
         var windows = _services.GetRequiredService<WindowService>();
         _instance.ActivateRequested += (_, _) => Dispatcher.UIThread.Post(windows.ShowManager);
