@@ -31,4 +31,12 @@
   <data name="File.Error.InvalidChars" xml:space="preserve"><value>A file name can't contain any of the following characters: \ / : * ? " &lt; &gt; |</value></data>
   <data name="File.Error.Reserved" xml:space="preserve"><value>'{0}' is a name reserved by Windows.</value></data>
   <data name="File.Error.TooLong" xml:space="preserve"><value>The file name is too long.</value></data>
+  <data name="Dialog.Title" xml:space="preserve"><value>MoniMS</value></data>
+  <data name="Dialog.Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Dialog.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Dialog.AllFiles" xml:space="preserve"><value>All files</value></data>
+  <data name="Image.Pick.Title" xml:space="preserve"><value>Choose a picture or GIF</value></data>
+  <data name="Image.Pick.Filter" xml:space="preserve"><value>Pictures and GIFs</value></data>
+  <data name="Folders.Pick.Title" xml:space="preserve"><value>Choose folders to show in the file widget</value></data>
+  <data name="Image.Error.Unreadable" xml:space="preserve"><value>'{0}' is not an image MoniMS can open.</value></data>
 </root>

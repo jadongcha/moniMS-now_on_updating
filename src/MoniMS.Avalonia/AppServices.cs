@@ -39,9 +39,23 @@ public static class AppServices
         services.AddSingleton<ISettingsStore, SettingsStore>();
         services.AddSingleton<IPresetStore>(sp => new PresetStore(logger: sp.GetRequiredService<ILogger<PresetStore>>()));
         services.AddSingleton<ISystemMonitor, SystemMonitor>();
-        // PresetService는 위젯 컨트롤러(IWidgetLayoutHost 등)가 필요해서 컨트롤러와 함께 등록한다
+        services.AddSingleton<PresetService>();
+
+        // 위젯 컨트롤러: 자기 자신과 Core의 호스트 인터페이스로 같은 인스턴스를 낸다 (창은 세션 2·3에서 붙는다)
+        services.AddSingleton<InfoWidgetController>();
+        services.AddSingleton<IWidgetLayoutHost>(sp => sp.GetRequiredService<InfoWidgetController>());
+        services.AddSingleton<ImageStore>(_ => new ImageStore());
+        services.AddSingleton<ImageWidgetController>();
+        services.AddSingleton<IImageWidgetHost>(sp => sp.GetRequiredService<ImageWidgetController>());
+        services.AddSingleton<FileWidgetController>();
+        services.AddSingleton<IFileWidgetHost>(sp => sp.GetRequiredService<FileWidgetController>());
+        services.AddSingleton<MediaWidgetController>();
+        services.AddSingleton<IMediaWidgetHost>(sp => sp.GetRequiredService<MediaWidgetController>());
 
         // App
+        services.AddSingleton<PresetApplier>();
+        services.AddSingleton<UpdateService>();
+        services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<WindowService>();
         services.AddTransient<ManagerWindow>();
         return services;

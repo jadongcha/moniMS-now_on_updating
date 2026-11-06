@@ -1,0 +1,18 @@
+<!-- 예/아니요 확인 창. 문구는 코드에서 넣는다. warning이면 예 버튼을 위험(danger) 색으로 -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:MoniMS.Avalonia.Localization"
+        x:Class="MoniMS.Avalonia.Views.ConfirmDialog"
+        Title="{l:T Dialog.Title}"
+        Width="380" SizeToContent="Height" CanResize="False" CanMaximize="False" CanMinimize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}"
+        FontSize="13">
+    <StackPanel Margin="20">
+        <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
+            <Button x:Name="YesButton" Classes="primary" Content="{l:T Common.Yes}" IsDefault="True" Click="OnYes" />
+            <Button Content="{l:T Common.No}" IsCancel="True" Click="OnNo" />
+        </StackPanel>
+    </StackPanel>
+</Window>

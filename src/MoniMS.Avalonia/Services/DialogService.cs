@@ -1,0 +1,71 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform.Storage;
+using MoniMS.Avalonia.Views;
+using MoniMS.Core.Localization;
+using MoniMS.Core.Presets;
+
+namespace MoniMS.Avalonia.Services;
+
+/// <summary>활성 창 위에 대화상자와 파일/폴더 선택 창을 띄운다.</summary>
+public sealed class DialogService : IDialogService
+{
+    public async Task<bool> ConfirmAsync(string message, bool warning = false)
+    {
+        var dialog = new ConfirmDialog(message, warning);
+        return await ShowAsync<bool>(dialog);
+    }
+
+    public Task<string?> AskTextAsync(string title, string label, string initial) =>
+        ShowAsync<string?>(new InputDialog(title, label, initial));
+
+    public async Task<string?> PickImageAsync()
+    {
+        if (FindOwner()?.StorageProvider is not { } storage)
+            return null;
+        var loc = Localizer.Instance;
+        var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = loc["Image.Pick.Title"],
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType(loc["Image.Pick.Filter"]) { Patterns = ImageStore.SupportedExtensions.Select(e => "*" + e).ToList() },
+                new FilePickerFileType(loc["Dialog.AllFiles"]) { Patterns = ["*"] },
+            ],
+        });
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
+
+    public async Task<IReadOnlyList<string>> PickFoldersAsync()
+    {
+        if (FindOwner()?.StorageProvider is not { } storage)
+            return [];
+        var folders = await storage.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = Localizer.Instance["Folders.Pick.Title"],
+            AllowMultiple = true,
+        });
+        return folders.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+    }
+
+    /// <summary>창을 띄우고 닫힐 때 결과를 돌려준다. 띄울 소유 창이 없으면 따로 띄운다.</summary>
+    private static async Task<T?> ShowAsync<T>(Window dialog)
+    {
+        if (FindOwner() is { } owner)
+            return await dialog.ShowDialog<T?>(owner);
+
+        var tcs = new TaskCompletionSource<T?>();
+        dialog.Closed += (_, _) => tcs.TrySetResult(default);
+        dialog.Show();
+        return await tcs.Task;
+    }
+
+    private static Window? FindOwner()
+    {
+        if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
+            return null;
+        return desktop.Windows.FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow ?? (desktop.Windows.Count > 0 ? desktop.Windows[0] : null);
+    }
+}

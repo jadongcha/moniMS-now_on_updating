@@ -31,4 +31,12 @@
   <data name="File.Error.InvalidChars" xml:space="preserve"><value>파일 이름에는 다음 문자를 쓸 수 없습니다: \ / : * ? " &lt; &gt; |</value></data>
   <data name="File.Error.Reserved" xml:space="preserve"><value>'{0}'은(는) Windows에서 예약된 이름입니다.</value></data>
   <data name="File.Error.TooLong" xml:space="preserve"><value>파일 이름이 너무 깁니다.</value></data>
+  <data name="Dialog.Title" xml:space="preserve"><value>MoniMS</value></data>
+  <data name="Dialog.Ok" xml:space="preserve"><value>확인</value></data>
+  <data name="Dialog.Cancel" xml:space="preserve"><value>취소</value></data>
+  <data name="Dialog.AllFiles" xml:space="preserve"><value>모든 파일</value></data>
+  <data name="Image.Pick.Title" xml:space="preserve"><value>사진이나 GIF 고르기</value></data>
+  <data name="Image.Pick.Filter" xml:space="preserve"><value>사진과 GIF</value></data>
+  <data name="Folders.Pick.Title" xml:space="preserve"><value>파일 위젯에 보여 줄 폴더 고르기</value></data>
+  <data name="Image.Error.Unreadable" xml:space="preserve"><value>'{0}'은(는) MoniMS가 열 수 있는 이미지가 아닙니다.</value></data>
 </root>
