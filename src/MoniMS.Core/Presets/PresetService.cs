@@ -272,6 +272,19 @@ public sealed class PresetService
         }
     }
 
+    /// <summary>로그용 영어 항목 이름 → 번역 키.</summary>
+    private static string PartKey(string what) => what switch
+    {
+        "Theme" => "Preset.Part.Theme",
+        "Wallpaper" => "Preset.Part.Wallpaper",
+        "Icon layout" => "Preset.Part.IconLayout",
+        "Widget" => "Preset.Part.Widget",
+        "Image widget" => "Preset.Part.ImageWidget",
+        "File widget" => "Preset.Part.FileWidget",
+        "Media widget" => "Preset.Part.MediaWidget",
+        _ => what,
+    };
+
     private bool Try(Action action, string what, List<string> warnings)
     {
         try
@@ -282,8 +295,7 @@ public sealed class PresetService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "{What} apply failed", what);
-            // what은 영어 이름(로그용). 경고에는 번역한 이름을 쓴다: "Icon layout" -> Preset.Part.IconLayout
-            warnings.Add(Localizer.Instance.Format("Preset.Failed", Localizer.Instance["Preset.Part." + what.Replace(" ", "")], ex.Message));
+            warnings.Add(Localizer.Instance.Format("Preset.Failed", Localizer.Instance[PartKey(what)], ex.Message));
             return false;
         }
     }

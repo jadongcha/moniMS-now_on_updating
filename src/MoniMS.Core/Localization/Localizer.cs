@@ -38,7 +38,18 @@ public sealed class Localizer : INotifyPropertyChanged
         Resources.GetString(key, Culture) ?? Resources.GetString(key, English) ?? key;
 
     /// <summary>문구의 {0} 자리에 값을 넣는다. 값 안의 중괄호는 해석하지 않는다.</summary>
-    public string Format(string key, params object?[] args) => string.Format(Culture, this[key], args);
+    public string Format(string key, params object?[] args)
+    {
+        var template = this[key];
+        try
+        {
+            return string.Format(Culture, template, args);
+        }
+        catch (FormatException)
+        {
+            return template; // 번역 실수(자리 수 불일치, 깨진 중괄호)로 앱이 죽지 않게 문구 그대로 보여 준다
+        }
+    }
 
     /// <param name="systemCulture">System일 때 따를 시스템 언어. 없으면 CurrentUICulture.</param>
     public void Apply(AppLanguage language, CultureInfo? systemCulture = null)

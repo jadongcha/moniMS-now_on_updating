@@ -1,8 +1,10 @@
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Localization;
 using MoniMS.Core.Presets;
 
 namespace MoniMS.Core.Tests;
 
+[Collection(LocalizerInstanceDefinition.Name)] // 한국어 경고 테스트가 Localizer.Instance를 바꾼다
 public sealed class PresetServiceTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "moniMS-svc-" + Guid.NewGuid().ToString("N"));
@@ -38,6 +40,13 @@ public sealed class PresetServiceTests : IDisposable
         }
     }
 
+    private sealed class ThrowingApplyIcons : IDesktopIconService
+    {
+        public DesktopIconLayout Capture() => new();
+
+        public IconApplyResult Apply(DesktopIconLayout l) => throw new InvalidOperationException("boom");
+    }
+
     private sealed class FakeWidget(List<string> calls) : IWidgetLayoutHost
     {
         public WidgetLayout Current { get; set; } = new() { Width = 400 };
@@ -55,6 +64,35 @@ public sealed class PresetServiceTests : IDisposable
         store = new PresetStore(_root);
         return new PresetService(store, new FakeWallpaper(_calls), new FakeTheme(_calls),
             new FakeIcons(_calls, iconsFail), new FakeWidget(_calls));
+    }
+
+    [Fact]
+    public void Failed_part_warning_uses_the_english_part_name()
+    {
+        var svc = Create(out var store);
+        var preset = svc.Capture("x", PresetParts.Icons);
+        var failing = new PresetService(store, new FakeWallpaper(_calls), new FakeTheme(_calls),
+            new ThrowingApplyIcons(), new FakeWidget(_calls));
+        var result = failing.Apply(preset, PresetParts.Icons);
+        Assert.Equal(["Icon layout failed: boom"], result.Warnings);
+    }
+
+    [Fact]
+    public void Failed_part_warning_is_translated()
+    {
+        var svc = Create(out var store);
+        var preset = svc.Capture("x", PresetParts.Icons);
+        var failing = new PresetService(store, new FakeWallpaper(_calls), new FakeTheme(_calls),
+            new ThrowingApplyIcons(), new FakeWidget(_calls));
+        Localizer.Instance.Apply(AppLanguage.Korean);
+        try
+        {
+            Assert.Equal(["아이콘 배치 적용에 실패했습니다: boom"], failing.Apply(preset, PresetParts.Icons).Warnings);
+        }
+        finally
+        {
+            Localizer.Instance.Apply(AppLanguage.English);
+        }
     }
 
     [Fact]

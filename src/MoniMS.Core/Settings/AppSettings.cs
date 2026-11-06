@@ -34,7 +34,13 @@ public sealed class AppSettings
     /// (해석은 <see cref="Localization.Localizer.Parse"/>).
     /// </summary>
     [JsonConverter(typeof(LenientStringConverter))]
-    public string Language { get; set; } = "System";
+    public string Language
+    {
+        get => _language;
+        set => _language = value ?? "System"; // JSON null은 변환기를 거치지 않고 들어온다
+    }
+
+    private string _language = "System";
 
     /// <summary>측정 주기(ms).</summary>
     public int RefreshIntervalMs { get; set; } = 1000;

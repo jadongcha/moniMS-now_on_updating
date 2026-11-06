@@ -143,6 +143,20 @@ public class LocalizerTests
     }
 
     [Fact]
+    public void Settings_with_a_null_language_keep_other_values()
+    {
+        var path = WriteSettings("""{"language":null,"uiTheme":"Dark"}""");
+        var store = new SettingsStore(path);
+        Assert.Equal(UiTheme.Dark, store.Current.UiTheme);
+        Assert.Equal("System", store.Current.Language);
+        Assert.False(File.Exists(path + ".broken"));
+    }
+
+    [Fact]
+    public void Format_with_missing_arguments_does_not_throw() =>
+        Assert.Equal("{0} failed: {1}", new Localizer().Format("Preset.Failed", "only one"));
+
+    [Fact]
     public void Settings_with_a_non_string_language_keep_other_values()
     {
         var path = WriteSettings("""{"language":5,"uiTheme":"Dark"}""");
