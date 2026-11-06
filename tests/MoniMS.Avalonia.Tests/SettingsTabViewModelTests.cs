@@ -137,4 +137,47 @@ public sealed class SettingsTabViewModelTests : IDisposable
         Assert.False(vm.HasImage);
         vm.Detach();
     }
+
+    [Fact]
+    public async Task Missing_folder_is_marked_not_available()
+    {
+        var folder = new SidebarFolderViewModel(Path.Combine(_dir, "nope"));
+        await folder.Checked;
+
+        Assert.False(folder.Exists);
+        Assert.Equal(folder.Path + "\n(not available)", folder.ToolTip);
+    }
+
+    [Fact]
+    public async Task Existing_folder_tooltip_is_just_the_path()
+    {
+        var folder = new SidebarFolderViewModel(_dir);
+        await folder.Checked;
+
+        Assert.True(folder.Exists);
+        Assert.Equal(_dir, folder.ToolTip);
+    }
+
+    [AvaloniaFact]
+    public async Task Not_available_tooltip_follows_the_language()
+    {
+        var controller = new FileWidgetController(_settings, NullLogger<FileWidgetController>.Instance);
+        var missing = Path.Combine(_dir, "nope");
+        controller.AddFolders([missing]);
+        var vm = new FileWidgetSettingsViewModel(controller, _dialogs);
+        try
+        {
+            var folder = vm.Folders.Single();
+            await folder.Checked;
+
+            Localizer.Instance.Apply(AppLanguage.Korean);
+
+            Assert.Equal(missing + "\n(사용할 수 없음)", folder.ToolTip);
+        }
+        finally
+        {
+            Localizer.Instance.Apply(AppLanguage.English);
+            vm.Detach();
+        }
+    }
 }

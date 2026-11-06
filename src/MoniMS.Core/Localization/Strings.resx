@@ -85,4 +85,5 @@ Its saved wallpaper copies will be deleted too.</value></data>
   <data name="Media.Players.Paused" xml:space="preserve"><value>paused</value></data>
   <data name="Media.Players.Line" xml:space="preserve"><value>• {0}: {1}</value></data>
   <data name="Media.Players.LineSong" xml:space="preserve"><value>• {0}: {1} · {2}</value></data>
+  <data name="Folder.NotAvailable" xml:space="preserve"><value>(not available)</value></data>
 </root>

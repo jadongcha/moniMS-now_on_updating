@@ -228,12 +228,18 @@ public sealed partial class ManagerViewModel : ObservableObject
     [ObservableProperty] private bool _includeMediaWidget = true;
     [ObservableProperty] private string _status = "";
 
+    /// <summary>이 OS에서 되는 항목 (안 되는 항목은 저장하지도, 덮어쓰지도 않는다).</summary>
+    private PresetParts SupportedParts =>
+        (ShowWallpaperOption ? PresetParts.Wallpaper : 0) | (ShowThemeOption ? PresetParts.Theme : 0)
+        | (ShowIconsOption ? PresetParts.Icons : 0) | PresetParts.Widget | PresetParts.ImageWidget
+        | PresetParts.FileWidget | PresetParts.MediaWidget;
+
     /// <summary>체크된 항목 중 이 OS에서 되는 것만. 안 되는 항목은 체크가 켜져 있어도 저장하지 않는다.</summary>
     private PresetParts SelectedParts =>
-        (IncludeWallpaper && ShowWallpaperOption ? PresetParts.Wallpaper : 0) | (IncludeTheme && ShowThemeOption ? PresetParts.Theme : 0)
-        | (IncludeIcons && ShowIconsOption ? PresetParts.Icons : 0) | (IncludeWidget ? PresetParts.Widget : 0)
+        ((IncludeWallpaper ? PresetParts.Wallpaper : 0) | (IncludeTheme ? PresetParts.Theme : 0)
+        | (IncludeIcons ? PresetParts.Icons : 0) | (IncludeWidget ? PresetParts.Widget : 0)
         | (IncludeImageWidget ? PresetParts.ImageWidget : 0) | (IncludeFileWidget ? PresetParts.FileWidget : 0)
-        | (IncludeMediaWidget ? PresetParts.MediaWidget : 0);
+        | (IncludeMediaWidget ? PresetParts.MediaWidget : 0)) & SupportedParts;
 
     private void ReloadPresets(string? selectId = null)
     {
@@ -299,7 +305,8 @@ public sealed partial class ManagerViewModel : ObservableObject
         if (!await _dialogs.ConfirmAsync(Localizer.Instance.Format("Preset.Overwrite.Confirm", preset.Name)))
             return;
         // 프리셋에 원래 들어 있던 항목만 덮어쓴다 (예전 프리셋은 그 뒤에 생긴 위젯도 더해서)
-        Run(() => _presets.Overwrite(preset));
+        // 이 OS에서 안 되는 항목은 빼서, 다른 OS에서 만든 프리셋의 그 항목이 빈 값으로 바뀌지 않게 한다
+        Run(() => _presets.Overwrite(preset, preset.OverwriteParts & SupportedParts));
         ReloadPresets();
         Status = Localizer.Instance.Format("Preset.Status.Overwrote", preset.Name);
     }

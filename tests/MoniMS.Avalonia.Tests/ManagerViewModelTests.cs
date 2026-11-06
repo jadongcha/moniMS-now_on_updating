@@ -438,4 +438,60 @@ public sealed class ManagerViewModelTests : IDisposable
 
         Assert.False(vm.HasPreview);
     }
+
+    /// <summary>모든 항목이 들어 있는 프리셋 하나를 저장소에 직접 넣는다 (다른 OS에서 만든 프리셋처럼).</summary>
+    private Preset SeedFullPreset()
+    {
+        var preset = new Preset
+        {
+            Name = "Seed",
+            Wallpaper = new WallpaperSettings { BackgroundColor = "#123456" },
+            Theme = new ThemeSettings { AppsUseLightTheme = false },
+            Icons = new DesktopIconLayout { ScreenWidth = 77 },
+            Widget = new WidgetLayout(),
+            ImageWidget = new ImageWidgetLayout(),
+            FileWidget = new FileWidgetLayout(),
+            MediaWidget = new MediaWidgetLayout(),
+        };
+        _store.Save(preset);
+        return preset;
+    }
+
+    [Fact]
+    public async Task Overwrite_keeps_parts_the_platform_does_not_support()
+    {
+        _caps = new FakeCapabilities(all: false);
+        var seeded = SeedFullPreset();
+        var wallpaper = seeded.Wallpaper;
+        var theme = seeded.Theme;
+        var icons = seeded.Icons;
+        var vm = Create();
+        vm.SelectedPreset = vm.Presets.Single();
+
+        await vm.OverwriteCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, _wallpaper.Captures);
+        Assert.Equal(0, _theme.Captures);
+        Assert.Equal(0, _icons.Captures);
+        var saved = _store.Items[seeded.Id];
+        Assert.Same(wallpaper, saved.Wallpaper);
+        Assert.Same(theme, saved.Theme);
+        Assert.Same(icons, saved.Icons);
+        Assert.Equal("Overwrote 'Seed'", vm.Status);
+    }
+
+    [Fact]
+    public async Task Overwrite_captures_everything_when_the_platform_supports_it()
+    {
+        var seeded = SeedFullPreset();
+        var vm = Create();
+        vm.SelectedPreset = vm.Presets.Single();
+
+        await vm.OverwriteCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, _wallpaper.Captures);
+        Assert.Equal(1, _theme.Captures);
+        Assert.Equal(1, _icons.Captures);
+        Assert.NotNull(_store.Items[seeded.Id].Wallpaper);
+    }
 }
