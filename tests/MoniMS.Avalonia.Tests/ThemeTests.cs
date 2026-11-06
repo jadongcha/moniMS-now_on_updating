@@ -143,4 +143,30 @@ public class ThemeTests
         Assert.True(thumb.Bounds.Y < 1, $"thumb Y = {thumb.Bounds.Y}");
         Assert.True(thumb.Bounds.Height >= 24, $"bar={bar.Bounds} thumb={thumb.Bounds}");
     }
+
+    [AvaloniaFact]
+    public void Horizontal_scrollbar_uses_our_template_and_is_8px_tall()
+    {
+        var viewer = new ScrollViewer
+        {
+            Height = 100, Width = 100, HorizontalScrollBarVisibility = ScrollBarVisibility.Visible,
+            Content = new Border { Width = 400, Height = 10 },
+        };
+        Show(viewer);
+        viewer.UpdateLayout();
+        var bar = viewer.GetVisualDescendants().OfType<ScrollBar>().First(b => b.Orientation == Orientation.Horizontal);
+
+        Assert.Equal(8, bar.Bounds.Height);
+        Assert.Contains(bar.GetVisualDescendants().OfType<Thumb>().First().GetVisualDescendants().OfType<Border>(), b => b.Name == "Bar");
+    }
+
+    [AvaloniaFact]
+    public void Tab_header_font_size_is_13()
+    {
+        var tabs = new TabControl { ItemsSource = new[] { new TabItem { Header = "t" } } };
+        Show(tabs);
+        tabs.UpdateLayout();
+
+        Assert.Equal(13, tabs.GetVisualDescendants().OfType<TabItem>().First().FontSize);
+    }
 }

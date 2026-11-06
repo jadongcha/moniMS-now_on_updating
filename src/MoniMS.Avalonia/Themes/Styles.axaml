@@ -5,6 +5,38 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <Styles.Resources>
+        <!-- 스크롤바 템플릿: 세로/가로가 같다 (방향은 TemplateBinding) -->
+        <ControlTemplate x:Key="ThinScrollBarTemplate" TargetType="ScrollBar">
+            <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                <Track Name="PART_Track"
+                       Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                       Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}"
+                       Orientation="{TemplateBinding Orientation}">
+                    <Track.DecreaseButton>
+                        <RepeatButton Name="PART_PageUpButton" Focusable="False" IsTabStop="False">
+                            <RepeatButton.Template>
+                                <ControlTemplate><Border Background="Transparent" /></ControlTemplate>
+                            </RepeatButton.Template>
+                        </RepeatButton>
+                    </Track.DecreaseButton>
+                    <Thumb Name="Thumb">
+                        <Thumb.Template>
+                            <ControlTemplate><Border Name="Bar" CornerRadius="4" /></ControlTemplate>
+                        </Thumb.Template>
+                    </Thumb>
+                    <Track.IncreaseButton>
+                        <RepeatButton Name="PART_PageDownButton" Focusable="False" IsTabStop="False">
+                            <RepeatButton.Template>
+                                <ControlTemplate><Border Background="Transparent" /></ControlTemplate>
+                            </RepeatButton.Template>
+                        </RepeatButton>
+                    </Track.IncreaseButton>
+                </Track>
+            </Border>
+        </ControlTemplate>
+    </Styles.Resources>
+
     <!-- 창: WPF의 AppWindow (글꼴은 Program.FontOptions가 정한 기본 글꼴을 쓴다) -->
     <Style Selector="Window">
         <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
@@ -273,6 +305,7 @@
     <!-- 탭 -->
     <Style Selector="TabItem">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="0" />
@@ -339,36 +372,7 @@
     <Style Selector="ScrollBar:vertical">
         <Setter Property="Width" Value="8" />
         <Setter Property="MinWidth" Value="8" />
-        <Setter Property="Template">
-            <ControlTemplate TargetType="ScrollBar">
-                <Border Background="{TemplateBinding Background}" CornerRadius="4">
-                    <Track Name="PART_Track"
-                           Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
-                           Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}"
-                           Orientation="{TemplateBinding Orientation}">
-                        <Track.DecreaseButton>
-                            <RepeatButton Name="PART_PageUpButton" Focusable="False" IsTabStop="False">
-                                <RepeatButton.Template>
-                                    <ControlTemplate><Border Background="Transparent" /></ControlTemplate>
-                                </RepeatButton.Template>
-                            </RepeatButton>
-                        </Track.DecreaseButton>
-                        <Thumb Name="Thumb">
-                            <Thumb.Template>
-                                <ControlTemplate><Border Name="Bar" CornerRadius="4" /></ControlTemplate>
-                            </Thumb.Template>
-                        </Thumb>
-                        <Track.IncreaseButton>
-                            <RepeatButton Name="PART_PageDownButton" Focusable="False" IsTabStop="False">
-                                <RepeatButton.Template>
-                                    <ControlTemplate><Border Background="Transparent" /></ControlTemplate>
-                                </RepeatButton.Template>
-                            </RepeatButton>
-                        </Track.IncreaseButton>
-                    </Track>
-                </Border>
-            </ControlTemplate>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource ThinScrollBarTemplate}" />
     </Style>
     <Style Selector="ScrollBar /template/ Thumb#Thumb">
         <Setter Property="MinWidth" Value="0" />
@@ -383,36 +387,7 @@
     <Style Selector="ScrollBar:horizontal">
         <Setter Property="Height" Value="8" />
         <Setter Property="MinHeight" Value="8" />
-        <Setter Property="Template">
-            <ControlTemplate TargetType="ScrollBar">
-                <Border Background="{TemplateBinding Background}" CornerRadius="4">
-                    <Track Name="PART_Track"
-                           Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
-                           Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}"
-                           Orientation="{TemplateBinding Orientation}">
-                        <Track.DecreaseButton>
-                            <RepeatButton Name="PART_PageUpButton" Focusable="False" IsTabStop="False">
-                                <RepeatButton.Template>
-                                    <ControlTemplate><Border Background="Transparent" /></ControlTemplate>
-                                </RepeatButton.Template>
-                            </RepeatButton>
-                        </Track.DecreaseButton>
-                        <Thumb Name="Thumb">
-                            <Thumb.Template>
-                                <ControlTemplate><Border Name="Bar" CornerRadius="4" /></ControlTemplate>
-                            </Thumb.Template>
-                        </Thumb>
-                        <Track.IncreaseButton>
-                            <RepeatButton Name="PART_PageDownButton" Focusable="False" IsTabStop="False">
-                                <RepeatButton.Template>
-                                    <ControlTemplate><Border Background="Transparent" /></ControlTemplate>
-                                </RepeatButton.Template>
-                            </RepeatButton>
-                        </Track.IncreaseButton>
-                    </Track>
-                </Border>
-            </ControlTemplate>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource ThinScrollBarTemplate}" />
     </Style>
     <Style Selector="ScrollBar:horizontal /template/ Thumb#Thumb">
         <Setter Property="MinWidth" Value="24" />
