@@ -178,4 +178,23 @@ Add the folders you want to see on your desktop.</value></data>
   <data name="Color.Choose.Tip" xml:space="preserve"><value>Choose a color</value></data>
   <data name="Color.UseAccent" xml:space="preserve"><value>Use Windows accent color</value></data>
   <data name="Color.UseAccent.Tip" xml:space="preserve"><value>Follow the Windows accent color (Settings → Personalization → Colors)</value></data>
+  <data name="Widget.Caption.Build" xml:space="preserve"><value>BUILD</value></data>
+  <data name="Widget.Caption.Cpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="Widget.Caption.Gpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="Widget.Caption.Ram" xml:space="preserve"><value>RAM</value></data>
+  <data name="Widget.Caption.Board" xml:space="preserve"><value>BOARD</value></data>
+  <data name="Widget.Caption.Drive" xml:space="preserve"><value>DRIVE</value></data>
+  <data name="Widget.Caption.Network" xml:space="preserve"><value>NETWORK</value></data>
+  <data name="Widget.Uptime" xml:space="preserve"><value>Uptime</value></data>
+  <data name="Widget.Threads" xml:space="preserve"><value>{0} threads</value></data>
+  <data name="Widget.SharedMemory" xml:space="preserve"><value>Shared memory {0} / {1}</value></data>
+  <data name="Widget.Vram" xml:space="preserve"><value>VRAM {0} / {1}</value></data>
+  <data name="Widget.VramUsed" xml:space="preserve"><value>VRAM {0}</value></data>
+  <data name="Widget.Unavailable" xml:space="preserve"><value>unavailable</value></data>
+  <data name="Widget.Offline" xml:space="preserve"><value>offline</value></data>
+  <data name="Widget.NoIpv4" xml:space="preserve"><value>no IPv4</value></data>
+  <data name="Widget.Gateway" xml:space="preserve"><value>{0} · GW {1}</value></data>
+  <data name="Widget.EditHint" xml:space="preserve"><value>Drag to move · finish from the tray menu</value></data>
+  <data name="Image.EditHint" xml:space="preserve"><value>Drag to move · drag edges to resize</value></data>
+  <data name="Image.Error.LoadFailed" xml:space="preserve"><value>Could not open '{0}'. It may be damaged or in an unsupported format.</value></data>
 </root>

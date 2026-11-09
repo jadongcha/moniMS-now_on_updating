@@ -7,6 +7,7 @@ using MoniMS.Core.Desktop;
 using MoniMS.Core.Media;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
+using MoniMS.Core.SystemInfo;
 
 namespace MoniMS.Avalonia.Tests;
 
@@ -203,4 +204,35 @@ internal static class TestLoaders
 {
     /// <summary>대체 디코더가 없는(항상 null) 불러오기.</summary>
     public static ImageLoader Create() => new(new FakeFallbackDecoder(), NullLogger<ImageLoader>.Instance);
+}
+
+/// <summary>측정값을 직접 밀어 넣는 가짜 시스템 모니터. Raise는 호출한 스레드에서 이벤트를 낸다.</summary>
+internal sealed class FakeSystemMonitor(StaticSystemInfo? info = null) : ISystemMonitor
+{
+    public StaticSystemInfo StaticInfo { get; set; } = info ?? new StaticSystemInfo(
+        "PC", "user", "Windows 11", "24H2", "26100", "Test CPU", 8, "Test Board",
+        [new GpuAdapterInfo("Test GPU", 4UL << 30)], 16UL << 30);
+
+    public SystemSnapshot? Latest { get; set; }
+    public TimeSpan Interval { get; set; } = TimeSpan.FromSeconds(1);
+
+    public event EventHandler<SystemSnapshot>? SnapshotUpdated;
+
+    public void Raise(SystemSnapshot snapshot)
+    {
+        Latest = snapshot;
+        SnapshotUpdated?.Invoke(this, snapshot);
+    }
+
+    public void Start()
+    {
+    }
+
+    public void Stop()
+    {
+    }
+
+    public void Dispose()
+    {
+    }
 }
