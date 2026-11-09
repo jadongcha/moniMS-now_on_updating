@@ -33,7 +33,7 @@ public sealed class ManagerViewModelTests : IDisposable
         _settingsPath = Path.Combine(_dir, "settings.json");
         _settings = new SettingsStore(_settingsPath);
         _store = new MemoryPresetStore(Path.Combine(_dir, "presets"));
-        _widget = new InfoWidgetController(_settings, NullLogger<InfoWidgetController>.Instance);
+        _widget = TestControllers.Info(_settings);
     }
 
     public void Dispose()

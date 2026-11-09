@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using MoniMS.Avalonia.Imaging;
 using MoniMS.Avalonia.Logging;
 using MoniMS.Avalonia.Services;
+using MoniMS.Avalonia.ViewModels;
 using MoniMS.Avalonia.Views;
 using MoniMS.Core;
 using MoniMS.Core.Presets;
@@ -43,6 +44,7 @@ public static class AppServices
         services.AddSingleton<PresetService>();
 
         // 위젯 컨트롤러: 자기 자신과 Core의 호스트 인터페이스로 같은 인스턴스를 낸다 (창은 세션 2·3에서 붙는다)
+        services.AddSingleton<InfoWidgetViewModel>();
         services.AddSingleton<InfoWidgetController>();
         services.AddSingleton<IWidgetLayoutHost>(sp => sp.GetRequiredService<InfoWidgetController>());
         services.AddSingleton<ImageStore>(_ => new ImageStore());

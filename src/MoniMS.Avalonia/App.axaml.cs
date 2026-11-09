@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using MoniMS.Avalonia.Services;
 using MoniMS.Core.Localization;
 using MoniMS.Core.Settings;
+using MoniMS.Core.SystemInfo;
 
 namespace MoniMS.Avalonia;
 
@@ -55,13 +56,24 @@ public partial class App : Application
         Localizer.Instance.Apply(Localizer.Parse(settings.Language));
         AppTheme.Apply(settings.UiTheme);
 
+        // 정보 위젯 갱신 주기 (WPF App.OnStartup과 같음)
+        var monitor = _services.GetRequiredService<ISystemMonitor>();
+        monitor.Interval = TimeSpan.FromMilliseconds(Math.Clamp(settings.RefreshIntervalMs, 250, 10000));
+        monitor.Start();
+
+        _services.GetRequiredService<InfoWidgetController>().Initialize();
+        _services.GetRequiredService<ImageWidgetController>().Initialize();
+
         var windows = _services.GetRequiredService<WindowService>();
         _instance.ActivateRequested += (_, _) => Dispatcher.UIThread.Post(windows.ShowManager);
         _instance.ExitRequested += (_, _) => Dispatcher.UIThread.Post(() => desktop.Shutdown());
+        // 트레이가 생기기 전(세션 4)까지는 설정 창을 닫으면 앱이 끝난다
+        windows.ManagerClosed += (_, _) => desktop.Shutdown();
 
         _logger.LogInformation("MoniMS started");
-        // 트레이가 생기기 전(세션 4)까지는 --background여도 설정 창을 띄운다. 이 창을 닫으면 앱이 끝난다.
-        windows.ShowManager();
+        // --background(Windows 시작 시 실행)면 위젯만 띄운다. 다시 실행하면 설정 창이 뜬다.
+        if (desktop.Args?.Contains("--background") != true)
+            windows.ShowManager();
     }
 
     private void Stop()

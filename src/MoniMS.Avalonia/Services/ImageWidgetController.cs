@@ -29,6 +29,9 @@ public sealed class ImageWidgetController(ISettingsStore settings, ImageStore st
     /// </summary>
     public Func<(double Width, double Height)> WorkArea { get; set; } = () => (1920, 1080);
 
+    /// <summary>앱 시작 때 부른다. 창은 세션 2의 다음 작업(Task 6)에서 붙는다.</summary>
+    public void Initialize() => logger.LogDebug("Image widget initialized (no window yet)");
+
     public ImageWidgetLayout GetCurrentLayout() => Layout.Clone();
 
     /// <summary>프리셋 적용: 이미지(프리셋 폴더 안의 파일)는 보관함으로 복사해서 쓴다 (프리셋을 지워도 남도록).</summary>

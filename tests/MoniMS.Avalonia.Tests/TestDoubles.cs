@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using MoniMS.Avalonia.Imaging;
 using MoniMS.Avalonia.Services;
+using MoniMS.Avalonia.ViewModels;
 using MoniMS.Core;
 using MoniMS.Core.Desktop;
 using MoniMS.Core.Media;
@@ -63,6 +64,72 @@ internal sealed class FakeTheme : IThemeService
     public event EventHandler? AccentColorChanged;
 
     public void RaiseAccentChanged() => AccentColorChanged?.Invoke(this, EventArgs.Empty);
+
+    /// <summary>강조색 이벤트 구독자 수 (구독 해제 확인용).</summary>
+    public int AccentSubscribers => AccentColorChanged?.GetInvocationList().Length ?? 0;
+}
+
+/// <summary>위젯 창 OS 기능 가짜. 호출을 순서대로 기록하고, Throw면 모든 메서드가 (기록한 뒤) 예외를 던진다.</summary>
+internal sealed class FakeWidgetPlatform : IWidgetWindowPlatform
+{
+    public bool Throw { get; set; }
+    public bool Occluded { get; set; }
+
+    /// <summary>호출 순서: "Apply", "ClickThrough:True", "Forget", "IsOccluded".</summary>
+    public List<string> Calls { get; } = [];
+    public List<(nint Handle, WidgetWindowOptions Options)> Applied { get; } = [];
+    public List<(nint Handle, bool Enabled)> ClickThrough { get; } = [];
+    public List<nint> Forgotten { get; } = [];
+
+    public event EventHandler? DesktopRestarted;
+    public event EventHandler<bool>? SessionLockChanged;
+
+    public int DesktopRestartedSubscribers => DesktopRestarted?.GetInvocationList().Length ?? 0;
+    public int SessionLockSubscribers => SessionLockChanged?.GetInvocationList().Length ?? 0;
+
+    public void RaiseDesktopRestarted() => DesktopRestarted?.Invoke(this, EventArgs.Empty);
+
+    public void RaiseSessionLock(bool locked) => SessionLockChanged?.Invoke(this, locked);
+
+    public void Apply(nint handle, WidgetWindowOptions options)
+    {
+        Calls.Add("Apply");
+        Applied.Add((handle, options));
+        Fail();
+    }
+
+    public void SetClickThrough(nint handle, bool enabled)
+    {
+        Calls.Add("ClickThrough:" + enabled);
+        ClickThrough.Add((handle, enabled));
+        Fail();
+    }
+
+    public nint? ProcessMessage(nint handle, uint message, nint wParam, nint lParam)
+    {
+        Fail();
+        return null;
+    }
+
+    public bool IsOccluded(nint handle)
+    {
+        Calls.Add("IsOccluded");
+        Fail();
+        return Occluded;
+    }
+
+    public void Forget(nint handle)
+    {
+        Calls.Add("Forget");
+        Forgotten.Add(handle);
+        Fail();
+    }
+
+    private void Fail()
+    {
+        if (Throw)
+            throw new InvalidOperationException("fake platform failure");
+    }
 }
 
 internal sealed class FakeWallpaper : IWallpaperService
@@ -198,6 +265,14 @@ internal sealed class ListLogger<T> : ILogger<T>
 
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
         Entries.Add((logLevel, formatter(state, exception)));
+}
+
+/// <summary>창 기능은 가짜로 채운 정보 위젯 컨트롤러 (창 없이 상태만 쓰는 테스트용).</summary>
+internal static class TestControllers
+{
+    public static InfoWidgetController Info(ISettingsStore settings) =>
+        new(settings, new InfoWidgetViewModel(new FakeSystemMonitor()), new FakeTheme(), new FakeWidgetPlatform(),
+            NullLogger<InfoWidgetController>.Instance);
 }
 
 internal static class TestLoaders

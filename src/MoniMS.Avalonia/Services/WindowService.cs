@@ -16,6 +16,9 @@ public sealed class WindowService(IServiceProvider services)
 {
     private ManagerWindow? _manager;
 
+    /// <summary>설정 창이 닫혔을 때. 트레이가 생기기 전(세션 4)까지 App은 이때 앱을 끝낸다.</summary>
+    public event EventHandler? ManagerClosed;
+
     public void ShowManager()
     {
         if (_manager is null)
@@ -24,7 +27,11 @@ public sealed class WindowService(IServiceProvider services)
             // 사진 크기 슬라이더 최댓값에 화면 너비가 필요해서 창을 먼저 만들고 view model을 붙인다.
             // 창이 닫히면 창이 view model의 구독을 푼다 (ManagerWindow.OnClosed).
             manager.DataContext = CreateManagerViewModel(services, ManagerWindow.VirtualScreenWidth(manager.Screens));
-            manager.Closed += (_, _) => _manager = null;
+            manager.Closed += (_, _) =>
+            {
+                _manager = null;
+                ManagerClosed?.Invoke(this, EventArgs.Empty);
+            };
             _manager = manager;
             manager.Show();
         }

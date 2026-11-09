@@ -26,7 +26,8 @@ public static class Program
         VelopackApp.Build().Run();
 #endif
 
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnLastWindowClose);
+        // 위젯 창이 늘 떠 있으므로 마지막 창이 닫힐 때가 아니라 직접 끝낸다 (설정 창을 닫으면 App이 끝낸다)
+        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
     }
 
     /// <summary>Avalonia 설정. 디자이너도 이 이름의 메서드를 찾는다.</summary>
