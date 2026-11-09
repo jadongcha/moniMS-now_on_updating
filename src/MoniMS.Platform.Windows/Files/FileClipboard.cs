@@ -87,11 +87,11 @@ internal static partial class FileClipboard
 
     /// <summary>복사(탐색기에서 붙여 넣으면 복사) 또는 잘라내기(이동)로 파일을 올린다.</summary>
     /// <exception cref="IOException">다른 프로그램이 클립보드를 잠그고 있다</exception>
-    public static void SetFiles(IReadOnlyList<string> paths, bool cut)
+    public static void SetFiles(nint owner, IReadOnlyList<string> paths, bool cut)
     {
         var drop = EncodeDropFiles(paths);
         var effect = BitConverter.GetBytes(cut ? DropEffectMove : DropEffectCopy | DropEffectLink);
-        Open();
+        Open(owner);
         try
         {
             EmptyClipboard();
@@ -105,11 +105,11 @@ internal static partial class FileClipboard
     }
 
     /// <summary>클립보드의 파일 (없으면 빈 목록) 과 잘라내기였는지.</summary>
-    public static (IReadOnlyList<string> Paths, bool Cut) GetFiles()
+    public static (IReadOnlyList<string> Paths, bool Cut) GetFiles(nint owner)
     {
         if (!HasFiles())
             return ([], false);
-        Open();
+        Open(owner);
         try
         {
             var drop = Read(CF_HDROP);
@@ -129,9 +129,9 @@ internal static partial class FileClipboard
     /// <summary>파일이 있는지만 본다 (클립보드를 열지 않아서 잠겨 있어도 실패하지 않는다).</summary>
     public static bool HasFiles() => IsClipboardFormatAvailable(CF_HDROP);
 
-    public static void Clear()
+    public static void Clear(nint owner)
     {
-        Open();
+        Open(owner);
         try
         {
             EmptyClipboard();
@@ -142,10 +142,10 @@ internal static partial class FileClipboard
         }
     }
 
-    public static void SetText(string text)
+    public static void SetText(nint owner, string text)
     {
         var bytes = Encoding.Unicode.GetBytes(text + "\0");
-        Open();
+        Open(owner);
         try
         {
             EmptyClipboard();
@@ -157,12 +157,13 @@ internal static partial class FileClipboard
         }
     }
 
+    /// <remarks>소유 창이 없으면(NULL) EmptyClipboard 뒤 SetClipboardData가 실패하므로 항상 실제 창을 넘긴다.</remarks>
     /// <summary>다른 프로그램이 클립보드를 잠깐 열고 있으면 실패하므로 30ms 간격으로 5번 시도한다.</summary>
-    private static void Open()
+    private static void Open(nint owner)
     {
         for (var attempt = 0; attempt < OpenAttempts; attempt++)
         {
-            if (OpenClipboard(0))
+            if (OpenClipboard(owner))
                 return;
             if (attempt < OpenAttempts - 1)
                 Thread.Sleep(OpenRetryMs);

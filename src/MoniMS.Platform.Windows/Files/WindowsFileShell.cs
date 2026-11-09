@@ -11,8 +11,22 @@ namespace MoniMS.Platform.Windows.Files;
 /// 복사·이동·삭제는 파일 탐색기와 같은 Windows 대화상자(진행률, 이름 충돌, 휴지통 확인)를 쓴다.
 /// 오래 걸릴 수 있는 것은 별도 STA 스레드에서 실행해서 위젯(과 같은 UI 스레드의 다른 위젯)이 멈추지 않게 한다.
 /// </summary>
-public sealed partial class WindowsFileShell : IFileShell
+public sealed partial class WindowsFileShell : IFileShell, IDisposable
 {
+    /// <summary>클립보드 소유 창. 처음 쓸 때 호출한 스레드(UI)에서 만든다.</summary>
+    private nint _clipboardOwner;
+
+    private nint ClipboardOwner => _clipboardOwner != 0 ? _clipboardOwner
+        : _clipboardOwner = CreateWindowExW(0, "STATIC", null, 0, 0, 0, 0, 0, HWND_MESSAGE, 0, 0, 0);
+
+    public void Dispose()
+    {
+        if (_clipboardOwner == 0)
+            return;
+        DestroyWindow(_clipboardOwner);
+        _clipboardOwner = 0;
+    }
+
     public FileViewSettings GetViewSettings()
     {
         var state = new byte[64]; // SHELLSTATE (첫 DWORD가 비트 필드)
@@ -130,10 +144,10 @@ public sealed partial class WindowsFileShell : IFileShell
     }
 
     /// <summary>복사·잘라내기: 파일 탐색기에 붙여 넣어도 된다.</summary>
-    public void SetClipboard(IReadOnlyList<string> paths, bool cut) => FileClipboard.SetFiles(paths, cut);
+    public void SetClipboard(IReadOnlyList<string> paths, bool cut) => FileClipboard.SetFiles(ClipboardOwner, paths, cut);
 
     /// <summary>클립보드의 파일 (없으면 빈 목록) 과 잘라내기였는지.</summary>
-    public (IReadOnlyList<string> Paths, bool Cut) GetClipboard() => FileClipboard.GetFiles();
+    public (IReadOnlyList<string> Paths, bool Cut) GetClipboard() => FileClipboard.GetFiles(ClipboardOwner);
 
     public bool ClipboardHasFiles() => FileClipboard.HasFiles();
 
@@ -142,9 +156,9 @@ public sealed partial class WindowsFileShell : IFileShell
     {
         try
         {
-            var (current, cut) = FileClipboard.GetFiles();
+            var (current, cut) = FileClipboard.GetFiles(ClipboardOwner);
             if (cut && current.SequenceEqual(paths, StringComparer.OrdinalIgnoreCase))
-                FileClipboard.Clear();
+                FileClipboard.Clear(ClipboardOwner);
         }
         catch (IOException)
         {
@@ -154,7 +168,7 @@ public sealed partial class WindowsFileShell : IFileShell
 
     /// <summary>"경로로 복사": 따옴표로 감싼 전체 경로, 여러 개면 줄마다.</summary>
     public void CopyPaths(IEnumerable<string> paths) =>
-        FileClipboard.SetText(string.Join(Environment.NewLine, paths.Select(p => $"\"{p}\"")));
+        FileClipboard.SetText(ClipboardOwner, string.Join(Environment.NewLine, paths.Select(p => $"\"{p}\"")));
 
     // 메뉴는 창의 메시지 루프를 빌려 쓰므로 UI 스레드에서 동기로 실행한다 (WPF와 같다)
     public void ShowItemsMenu(nint owner, IReadOnlyList<string> paths, int x, int y, bool extended, Func<string, bool>? handleVerb) =>
@@ -229,6 +243,7 @@ public sealed partial class WindowsFileShell : IFileShell
     private const int OAIF_ALLOW_REGISTRATION = 0x1;
     private const int OAIF_REGISTER_EXT = 0x2;
     private const int OAIF_EXEC = 0x4;
+    private const nint HWND_MESSAGE = -3;
     private const int ERROR_CANCELLED = 1223;
     private const int HRESULT_CANCELLED = unchecked((int)0x800704C7);
 
@@ -279,6 +294,14 @@ public sealed partial class WindowsFileShell : IFileShell
 
     [LibraryImport("shell32.dll")]
     private static partial int SHOpenFolderAndSelectItems(nint pidlFolder, uint cidl, nint apidl, uint dwFlags);
+
+    [LibraryImport("user32.dll", EntryPoint = "CreateWindowExW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial nint CreateWindowExW(uint exStyle, string className, string? windowName, uint style, int x, int y, int width, int height,
+        nint parent, nint menu, nint instance, nint param);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DestroyWindow(nint hwnd);
 
     [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

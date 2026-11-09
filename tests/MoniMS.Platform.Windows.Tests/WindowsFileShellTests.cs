@@ -66,6 +66,15 @@ public sealed class WindowsFileShellTests : IDisposable
     public void Only_a_pure_move_effect_is_a_cut(int effect, bool cut) =>
         Assert.Equal(cut, FileClipboard.IsCut(effect));
 
+    [Fact]
+    public void Disposing_without_clipboard_use_or_twice_does_not_throw()
+    {
+        var shell = new WindowsFileShell();
+
+        shell.Dispose();
+        shell.Dispose();
+    }
+
     // ---------- 이름 바꾸기 (임시 폴더) ----------
 
     [Fact]
