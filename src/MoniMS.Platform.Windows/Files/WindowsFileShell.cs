@@ -16,7 +16,10 @@ public sealed partial class WindowsFileShell : IFileShell, IDisposable
     /// <summary>클립보드 소유 창. 처음 쓸 때 호출한 스레드(UI)에서 만든다.</summary>
     private nint _clipboardOwner;
 
-    private nint ClipboardOwner => _clipboardOwner != 0 ? _clipboardOwner
+    private nint ClipboardOwner => EnsureClipboardOwner();
+
+    /// <summary>소유 창을 (없으면) 만들어 핸들을 돌려준다. 클립보드는 열지 않는다.</summary>
+    internal nint EnsureClipboardOwner() => _clipboardOwner != 0 ? _clipboardOwner
         : _clipboardOwner = CreateWindowExW(0, "STATIC", null, 0, 0, 0, 0, 0, HWND_MESSAGE, 0, 0, 0);
 
     public void Dispose()

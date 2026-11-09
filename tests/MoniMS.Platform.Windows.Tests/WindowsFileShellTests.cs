@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Text;
 using MoniMS.Core.Localization;
 using MoniMS.Platform.Windows.Desktop;
@@ -67,13 +68,34 @@ public sealed class WindowsFileShellTests : IDisposable
         Assert.Equal(cut, FileClipboard.IsCut(effect));
 
     [Fact]
-    public void Disposing_without_clipboard_use_or_twice_does_not_throw()
+    public void Clipboard_owner_window_is_created_once_and_destroyed_on_dispose()
+    {
+        var shell = new WindowsFileShell();
+
+        var owner = shell.EnsureClipboardOwner();
+
+        Assert.NotEqual(0, owner);
+        Assert.True(IsWindow(owner));
+        Assert.Equal(owner, shell.EnsureClipboardOwner());
+
+        shell.Dispose();
+
+        Assert.False(IsWindow(owner));
+        shell.Dispose(); // 두 번 불러도 안전하다
+    }
+
+    [Fact]
+    public void Disposing_without_clipboard_use_does_not_throw()
     {
         var shell = new WindowsFileShell();
 
         shell.Dispose();
         shell.Dispose();
     }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindow(nint hwnd);
 
     // ---------- 이름 바꾸기 (임시 폴더) ----------
 
