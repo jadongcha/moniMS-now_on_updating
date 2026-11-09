@@ -14,7 +14,7 @@ namespace MoniMS.Avalonia.Views;
 
 /// <summary>
 /// 파일 위젯 창 (WPF FileWidgetWindow를 옮긴 것): 파일 탐색기의 "자세히" 보기를 줄인 모양. 이 클래스는 보기(모양·목록·편집 모드)까지다.
-/// 마우스·키보드·이름 바꾸기는 FileWidgetWindow.Input.cs, 우클릭 메뉴와 끌어 놓기는 다음 태스크에서 붙는다.
+/// 마우스·키보드·이름 바꾸기는 FileWidgetWindow.Input.cs, 우클릭 메뉴는 FileWidgetWindow.Menu.cs, 끌어 놓기는 다음 태스크에서 붙는다.
 /// 편집 모드에서는 안을 끌면 이동, 가장자리를 끌면 크기 조절 (사진 위젯과 같은 방식, 비율은 자유).
 /// 위치·크기·OS 창 기능은 FileWidgetController가 정한다.
 /// </summary>

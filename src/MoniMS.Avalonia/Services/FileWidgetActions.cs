@@ -219,6 +219,23 @@ public sealed class FileWidgetActions(FileWidgetViewModel vm, IFileShell shell, 
         return GuardAsync(() => shell.TransferAsync(paths, target, action, owner()));
     }
 
+    // ================= OS의 원래 우클릭 메뉴 =================
+
+    /// <summary>OS의 원래 메뉴를 항목 위에 연다. x, y는 화면 픽셀. handleVerb가 true를 돌려주면 OS에 넘기지 않는다.</summary>
+    public void ShowItemsMenu(IReadOnlyList<FileItemViewModel> items, int x, int y, bool extended, Func<string, bool>? handleVerb)
+    {
+        if (!CanAct || items.Count == 0)
+            return;
+        var paths = items.Select(i => i.Path).ToList();
+        Run(() => shell.ShowItemsMenu(owner(), paths, x, y, extended, handleVerb));
+    }
+
+    public void ShowFolderMenu(string folder, int x, int y, bool extended)
+    {
+        if (CanAct)
+            Run(() => shell.ShowFolderMenu(owner(), folder, x, y, extended));
+    }
+
     // ================= 도우미 =================
 
     /// <summary>메뉴·단축키 동작의 예외를 상태 표시줄로 (위젯이 죽지 않게).</summary>

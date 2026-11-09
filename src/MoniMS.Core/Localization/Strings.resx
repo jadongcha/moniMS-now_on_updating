@@ -253,4 +253,27 @@ Add the folders you want to see on your desktop.</value></data>
   <data name="File.Confirm.Extension" xml:space="preserve"><value>If you change a file name extension, the file might become unusable.
 
 Are you sure you want to change it?</value></data>
+  <data name="File.Menu.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="File.Menu.OpenWith" xml:space="preserve"><value>Open with…</value></data>
+  <data name="File.Menu.OpenInExplorer" xml:space="preserve"><value>Open in File Explorer</value></data>
+  <data name="File.Menu.ShowInExplorer" xml:space="preserve"><value>Show in File Explorer</value></data>
+  <data name="File.Menu.Cut" xml:space="preserve"><value>Cut</value></data>
+  <data name="File.Menu.Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="File.Menu.PasteIntoFolder" xml:space="preserve"><value>Paste into folder</value></data>
+  <data name="File.Menu.Paste" xml:space="preserve"><value>Paste</value></data>
+  <data name="File.Menu.CopyAsPath" xml:space="preserve"><value>Copy as path</value></data>
+  <data name="File.Menu.Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="File.Menu.Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="File.Menu.RemoveFromSidebar" xml:space="preserve"><value>Remove from sidebar</value></data>
+  <data name="File.Menu.AddToSidebar" xml:space="preserve"><value>Add to sidebar</value></data>
+  <data name="File.Menu.Properties" xml:space="preserve"><value>Properties</value></data>
+  <data name="File.Menu.ShowMore" xml:space="preserve"><value>Show more options</value></data>
+  <data name="File.Menu.SortBy" xml:space="preserve"><value>Sort by</value></data>
+  <data name="File.Menu.Sort.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="File.Menu.Sort.Extension" xml:space="preserve"><value>Extension</value></data>
+  <data name="File.Menu.Sort.Ascending" xml:space="preserve"><value>Ascending</value></data>
+  <data name="File.Menu.Sort.Descending" xml:space="preserve"><value>Descending</value></data>
+  <data name="File.Menu.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="File.Menu.NewFolder" xml:space="preserve"><value>New folder</value></data>
+  <data name="File.Menu.AddFolder" xml:space="preserve"><value>Add folder…</value></data>
 </root>

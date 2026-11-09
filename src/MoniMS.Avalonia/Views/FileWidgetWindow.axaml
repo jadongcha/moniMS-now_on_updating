@@ -253,6 +253,74 @@
                 </ControlTemplate>
             </Setter>
         </Style>
+
+        <!-- 우클릭 메뉴 (코드에서 만든 ContextMenu에 fw-menu, 항목에 fw-item, 구분선에 fw-sep, 하위 메뉴가 있으면 fw-sub, 체크면 fw-checked).
+             WPF의 FwContextMenu / FwMenuItem / FwMenuSeparator와 같은 모양: 모서리 8, 안쪽 4, 최소 너비 220, 줄 높이 30. -->
+        <Style Selector="ContextMenu.fw-menu">
+            <Setter Property="Foreground" Value="{DynamicResource FwText}" />
+            <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{DynamicResource FwMenuBackground}" BorderBrush="{DynamicResource FwMenuBorder}"
+                            BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="220">
+                        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}"
+                                        KeyboardNavigation.TabNavigation="Continue" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="MenuItem.fw-item">
+            <Setter Property="Foreground" Value="{DynamicResource FwText}" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="MenuItem">
+                    <Border Name="Face" Background="Transparent" CornerRadius="4" Height="30" Padding="8,0">
+                        <Panel>
+                            <Grid ColumnDefinitions="26,*,Auto,14">
+                                <ContentPresenter Name="PART_IconPresenter" Content="{TemplateBinding Icon}"
+                                                  VerticalAlignment="Center" HorizontalAlignment="Left" />
+                                <TextBlock Name="Check" Text="&#xE73E;" FontFamily="{DynamicResource FwIconFont}" FontSize="12"
+                                           VerticalAlignment="Center" IsVisible="False" />
+                                <ContentPresenter Name="PART_HeaderPresenter" Grid.Column="1" Content="{TemplateBinding Header}"
+                                                  ContentTemplate="{TemplateBinding HeaderTemplate}" RecognizesAccessKey="False"
+                                                  VerticalAlignment="Center" />
+                                <TextBlock Name="PART_InputGestureText" Grid.Column="2" Text="{TemplateBinding InputGesture}"
+                                           Foreground="{DynamicResource FwSubtle}" Margin="24,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock Name="Arrow" Grid.Column="3" Text="&#xE76C;" FontFamily="{DynamicResource FwIconFont}" FontSize="9"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center" IsVisible="False" />
+                            </Grid>
+                            <Popup Name="PART_Popup" Placement="RightEdgeAlignedTop" HorizontalOffset="6" VerticalOffset="-5"
+                                   IsLightDismissEnabled="False" IsOpen="{TemplateBinding IsSubMenuOpen, Mode=TwoWay}"
+                                   OverlayInputPassThroughElement="{Binding $parent[ContextMenu]}">
+                                <Border Background="{DynamicResource FwMenuBackground}" BorderBrush="{DynamicResource FwMenuBorder}"
+                                        BorderThickness="1" CornerRadius="8" Padding="4" MinWidth="160">
+                                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                                </Border>
+                            </Popup>
+                        </Panel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="MenuItem.fw-item:selected /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource FwMenuHover}" />
+        </Style>
+        <Style Selector="MenuItem.fw-item:disabled">
+            <Setter Property="Opacity" Value="0.4" />
+        </Style>
+        <Style Selector="MenuItem.fw-checked /template/ TextBlock#Check">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="MenuItem.fw-sub /template/ TextBlock#Arrow">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="Separator.fw-sep">
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Separator">
+                    <Border Height="1" Margin="-4,4" Background="{DynamicResource FwMenuBorder}" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
     </Window.Styles>
 
     <Grid>

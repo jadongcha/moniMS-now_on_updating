@@ -22,14 +22,27 @@ public partial class FileWidgetWindow
     /// <summary>이름 바꾸기를 확정하는 중. 확인을 기다리는 동안(await)에도 유지해서 두 번 확정하지 않는다.</summary>
     private bool _renameBusy;
 
+    /// <summary>마지막으로 본 수정 키 상태. 우클릭 메뉴가 열릴 때 Shift를 눌렀는지 알아야 하는데 ContextRequested에는 수정 키가 없다.</summary>
+    private KeyModifiers _modifiers;
+
     private void InitInput()
     {
+        // 수정 키는 누르는 순간에 기억한다 (터널링: 다른 컨트롤이 이벤트를 처리해도 놓치지 않게)
+        AddHandler(PointerPressedEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerReleasedEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(KeyDownEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(KeyUpEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
+        InitMenu();
         // 여러 개 선택한 줄을 누르면 목록이 선택을 바꾸기 전에 막아야 하므로 터널링으로 듣는다
         FileList.AddHandler(PointerPressedEvent, OnFilePointerPressed, RoutingStrategies.Tunnel);
         FileList.AddHandler(PointerReleasedEvent, OnFilePointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         // 단축키는 목록이 키를 먹기 전에 받는다 (Alt+←/→ 등)
         AddHandler(KeyDownEvent, OnPreviewKeyDown, RoutingStrategies.Tunnel);
-        Deactivated += (_, _) => CommitRenameOnDeactivated();
+        Deactivated += (_, _) =>
+        {
+            _modifiers = KeyModifiers.None;
+            CommitRenameOnDeactivated();
+        };
     }
 
     // ================= 마우스 =================
@@ -96,7 +109,8 @@ public partial class FileWidgetWindow
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Handled || _editMode || _vm is null || _actions is null)
+        // 우클릭 메뉴가 열려 있는 동안은 키를 메뉴가 쓴다 (화살표·Enter·Esc·글자)
+        if (e.Handled || _editMode || _vm is null || _actions is null || MenuIsOpen)
             return;
         if (e.Source is TextBox box)
         {

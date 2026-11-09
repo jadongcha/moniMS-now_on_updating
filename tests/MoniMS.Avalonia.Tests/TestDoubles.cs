@@ -359,6 +359,11 @@ internal sealed class FakeFileShell : IFileShell
     public Exception? Throw { get; set; }
     public bool Result { get; set; } = true;
 
+    /// <summary>설정하면 OS 메뉴가 열릴 때 이 동사를 고른 것처럼 handleVerb를 부른다 (결과는 VerbHandled).</summary>
+    public string? MenuVerb { get; set; }
+
+    public bool? VerbHandled { get; private set; }
+
     private void Record(string call)
     {
         Calls.Add(call);
@@ -430,8 +435,12 @@ internal sealed class FakeFileShell : IFileShell
 
     public void CopyPaths(IEnumerable<string> paths) => Record($"CopyPaths {string.Join('|', paths)}");
 
-    public void ShowItemsMenu(nint owner, IReadOnlyList<string> paths, int x, int y, bool extended, Func<string, bool>? handleVerb) =>
+    public void ShowItemsMenu(nint owner, IReadOnlyList<string> paths, int x, int y, bool extended, Func<string, bool>? handleVerb)
+    {
         Record($"ItemsMenu {string.Join('|', paths)} at {x},{y}{(extended ? " extended" : "")}");
+        if (MenuVerb is { } verb)
+            VerbHandled = handleVerb?.Invoke(verb);
+    }
 
     public void ShowFolderMenu(nint owner, string folder, int x, int y, bool extended) =>
         Record($"FolderMenu {folder} at {x},{y}{(extended ? " extended" : "")}");
