@@ -84,7 +84,8 @@
                 </DockPanel>
                 <Border Grid.Row="1" Margin="0,3" BorderBrush="{DynamicResource WidgetTrack}" BorderThickness="0,0,0,1">
                     <Viewbox Stretch="Fill">
-                        <Canvas Width="59" Height="100" ClipToBounds="True">
+                        <!-- 레이아웃 반올림(올림)을 끈다: 켜면 175%에서 캔버스가 59.43 DIP이 되어 그래프가 오른쪽 끝에 못 닿는다 -->
+                        <Canvas Width="59" Height="100" ClipToBounds="True" UseLayoutRounding="False">
                             <Polygon Points="{Binding AreaPoints}" Fill="{DynamicResource WidgetAccentFill}" />
                             <Polyline Points="{Binding LinePoints}" Stroke="{DynamicResource WidgetAccent}"
                                       StrokeThickness="0.9" StrokeJoin="Round" />

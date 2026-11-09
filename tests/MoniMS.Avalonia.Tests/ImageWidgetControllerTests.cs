@@ -275,6 +275,50 @@ public sealed class ImageWidgetControllerTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Positions_round_trip_at_175_percent()
+    {
+        var path = _store.Import(_images.Png(200, 100, SKColors.Blue));
+        var c = Create(l =>
+        {
+            l.ImagePath = path;
+            l.Visible = true;
+            l.Left = 372.57;
+            l.Top = 12.57;
+            l.Width = 400;
+            l.Height = 200;
+        });
+        // 2880×1800 @175% 주 화면: 배율 1.0 화면에서는 DIP와 픽셀을 섞어 써도 드러나지 않는다
+        IReadOnlyList<ScreenArea> screens =
+            [new ScreenArea(new SnapRect(0, 0, 2880, 1800), new SnapRect(0, 0, 2880, 1760), 1.75, true)];
+        c.ScreensOverride = () => screens;
+
+        c.Initialize();
+        await Loaded(c);
+        var window = c.Window!;
+
+        // 창 위치는 DIP × 1.75 픽셀이어야 한다 (≈ 652, 22)
+        var expected = WidgetPlacement.ToPixels(372.57, 12.57, screens);
+        Assert.Equal(new PixelPoint(expected.X, expected.Y), window.Position);
+        Assert.InRange(window.Position.X, 651, 653);
+        Assert.InRange(window.Position.Y, 21, 23);
+
+        // 움직이지 않고 끌기만 끝낸다: 화면 없는 창은 BeginMoveDrag가 바로 끝나 MovedOrResized가 온다
+        c.SetEditMode(true);
+        window.UpdateLayout();
+        window.MouseDown(new Point(200, 100), MouseButton.Left);
+        window.MouseUp(new Point(200, 100), MouseButton.Left);
+
+        // 위치는 픽셀을 정수로 반올림하므로 DIP로 되돌리면 최대 0.5/1.75 DIP 어긋난다. 허용 오차는 1.0 DIP.
+        // 픽셀을 DIP로 잘못 저장하면 652 / 22처럼 1.75배로 크게 어긋나 잡힌다.
+        var saved = Reload().ImageWidget;
+        Assert.Equal(372.57, saved.Left, 1.0);
+        Assert.Equal(12.57, saved.Top, 1.0);
+        // 창 크기는 DIP 그대로 (화면 없는 창의 배율은 1.0이라 Width/Height 그대로 비교할 수 있다)
+        Assert.Equal(400, saved.Width, 1.0);
+        Assert.Equal(200, saved.Height, 1.0);
+    }
+
+    [AvaloniaFact]
     public async Task First_show_centers_on_the_primary_work_area_and_saves_it()
     {
         var c = Create();
