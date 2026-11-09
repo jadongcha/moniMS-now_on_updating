@@ -371,7 +371,8 @@ public sealed class FileWidgetWindowTests : IDisposable
     [AvaloniaFact]
     public async Task Row_visuals_follow_the_view_model()
     {
-        var hidden = File_("secret.txt");
+        // 리눅스는 이름이 점으로 시작해야 숨김이다. Windows는 아래 속성으로 숨김 표시한다.
+        var hidden = File_(".secret.txt");
         File.SetAttributes(hidden, FileAttributes.Hidden);
         File_("shown.txt");
         Folder("docs");
@@ -382,7 +383,7 @@ public sealed class FileWidgetWindowTests : IDisposable
         var byName = rows.ToDictionary(r => ((FileItemViewModel)r.DataContext!).Name);
 
         // 숨김 항목은 흐리게
-        Assert.Equal(0.6, ((Visual)byName["secret.txt"].GetVisualDescendants().OfType<Panel>().First(p => p.Height == 26)).Opacity, 6);
+        Assert.Equal(0.6, ((Visual)byName[".secret.txt"].GetVisualDescendants().OfType<Panel>().First(p => p.Height == 26)).Opacity, 6);
         Assert.Equal(1, byName["shown.txt"].GetVisualDescendants().OfType<Panel>().First(p => p.Height == 26).Opacity, 6);
 
         // 선택하면 강조색 바탕, 올려 두면 옅게
