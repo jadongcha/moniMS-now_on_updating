@@ -67,6 +67,12 @@ public sealed partial class WidgetWindowPlatformTests : IDisposable
     [LibraryImport("user32.dll")]
     private static partial uint GetDpiForWindow(nint hwnd);
 
+    private const uint LWA_ALPHA = 0x2;
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetLayeredWindowAttributes(nint hwnd, out uint key, out byte alpha, out uint flags);
+
     private readonly nint _hwnd = CreateWindowEx(0, "STATIC", "test", 0, 0, 0, 10, 10, 0, 0, 0, 0);
     private readonly WindowsWidgetWindowPlatform _platform = new();
     private readonly List<nint> _extra = [];
@@ -216,6 +222,28 @@ public sealed partial class WidgetWindowPlatformTests : IDisposable
         var ex = Ex();
         Assert.Equal(WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE, ex & (WS_EX_TOOLWINDOW | WS_EX_LAYERED | WS_EX_NOACTIVATE));
         Assert.Equal(0, ex & WS_EX_APPWINDOW);
+    }
+
+    [Fact]
+    public void New_layered_window_gets_opaque_attributes()
+    {
+        // 레이어드 속성이 없는 레이어드 창은 그려지지 않는다 (Avalonia 위젯 창이 보이지 않던 문제)
+        _platform.Apply(_hwnd, Plain);
+
+        Assert.True(GetLayeredWindowAttributes(_hwnd, out _, out var alpha, out var flags));
+        Assert.Equal(255, alpha);
+        Assert.NotEqual(0u, flags & LWA_ALPHA);
+    }
+
+    [Fact]
+    public void Click_through_before_apply_also_gets_opaque_attributes()
+    {
+        _platform.SetClickThrough(_hwnd, true);
+
+        Assert.NotEqual(0, Ex() & WS_EX_LAYERED);
+        Assert.True(GetLayeredWindowAttributes(_hwnd, out _, out var alpha, out var flags));
+        Assert.Equal(255, alpha);
+        Assert.NotEqual(0u, flags & LWA_ALPHA);
     }
 
     [Fact]

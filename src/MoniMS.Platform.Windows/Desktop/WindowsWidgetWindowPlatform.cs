@@ -21,6 +21,7 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform,
     private const long WS_EX_APPWINDOW = 0x00040000;
     private const long WS_EX_LAYERED = 0x00080000;
     private const long WS_EX_NOACTIVATE = 0x08000000;
+    private const uint LWA_ALPHA = 0x2;
     private const uint WM_MOVING = 0x0216;
     private const uint MONITOR_DEFAULTTONEAREST = 2;
     private const uint WM_WINDOWPOSCHANGING = 0x0046;
@@ -111,6 +112,7 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform,
 
         var ex = (long)GetWindowLongPtr(handle, GWL_EXSTYLE);
         SetWindowLongPtr(handle, GWL_EXSTYLE, (nint)EnforceExStyle(handle, (uint)ex));
+        EnsureLayeredAttributes(handle);
 
         var progman = DesktopWindowFinder.Progman;
         if (progman != 0)
@@ -132,7 +134,22 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform,
 
         var ex = (long)GetWindowLongPtr(handle, GWL_EXSTYLE);
         SetWindowLongPtr(handle, GWL_EXSTYLE, (nint)EnforceExStyle(handle, (uint)ex));
+        EnsureLayeredAttributes(handle);
         SetWindowPos(handle, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+    }
+
+    /// <summary>
+    /// 막 레이어드가 된 창에 불투명(알파 255) 레이어드 속성을 준다.
+    /// 레이어드 창은 SetLayeredWindowAttributes나 UpdateLayeredWindow 중 하나가 불려야 화면에 그려진다.
+    /// WPF는 투명 창을 UpdateLayeredWindow로 그렸지만 Avalonia는 이 창을 그렇게 그리지 않으므로,
+    /// 아무도 속성을 정하지 않은 창(GetLayeredWindowAttributes가 실패)은 보이지 않는다.
+    /// 이 플랫폼을 쓰는 창은 UpdateLayeredWindow를 쓰지 않으므로 속성을 정해도 그리기 방식과 부딪히지 않는다.
+    /// 이미 속성이 있으면(누군가 정해 둔 알파) 건드리지 않는다.
+    /// </summary>
+    private static void EnsureLayeredAttributes(nint handle)
+    {
+        if (!GetLayeredWindowAttributes(handle, out _, out _, out _))
+            SetLayeredWindowAttributes(handle, 0, 255, LWA_ALPHA);
     }
 
     /// <remarks>구조체를 제자리에서 고칠 뿐이라 항상 null(기본 처리 계속)을 돌려준다. WPF 쪽 훅과 같다.</remarks>
@@ -307,6 +324,14 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform,
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetWindowPos(nint hWnd, nint insertAfter, int x, int y, int cx, int cy, uint flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetLayeredWindowAttributes(nint hWnd, out uint key, out byte alpha, out uint flags);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool SetLayeredWindowAttributes(nint hWnd, uint key, byte alpha, uint flags);
 
     [LibraryImport("user32.dll", EntryPoint = "RegisterWindowMessageW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial uint RegisterWindowMessage(string name);
