@@ -297,13 +297,16 @@
                                             </Style>
                                         </ListBox.Styles>
                                         <ListBox.ItemTemplate>
-                                            <!-- 폴더 아이콘은 없다 (셸 아이콘은 Windows 전용) -->
                                             <DataTemplate DataType="vm:SidebarFolderViewModel">
-                                                <StackPanel ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
-                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Path}" Classes="hint" TextWrapping="NoWrap"
-                                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                                                </StackPanel>
+                                                <DockPanel ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
+                                                    <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,8,0"
+                                                           VerticalAlignment="Center" Source="{Binding Icon}" />
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Path}" Classes="hint" TextWrapping="NoWrap"
+                                                                   TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                                    </StackPanel>
+                                                </DockPanel>
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
                                     </ListBox>

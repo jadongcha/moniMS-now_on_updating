@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using Microsoft.Extensions.Logging.Abstractions;
 using MoniMS.Avalonia.Services;
 using MoniMS.Avalonia.ViewModels;
@@ -155,6 +156,24 @@ public sealed class SettingsTabViewModelTests : IDisposable
 
         Assert.True(folder.Exists);
         Assert.Equal(_dir, folder.ToolTip);
+    }
+
+    [AvaloniaFact]
+    public async Task Existing_folder_gets_its_icon_after_the_check()
+    {
+        var folder = new SidebarFolderViewModel(_dir, new FileIconCache(new FakeFileIcons()));
+        Assert.Null(folder.Icon); // 확인하기 전에는 요청하지 않는다
+        await folder.Checked;
+
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (folder.Icon is null && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert.NotNull(folder.Icon);
+        Assert.Equal(1.0, folder.RowOpacity);
     }
 
     [AvaloniaFact]

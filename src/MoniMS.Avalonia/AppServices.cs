@@ -55,6 +55,8 @@ public static class AppServices
         services.AddSingleton<IImageWidgetHost>(sp => sp.GetRequiredService<ImageWidgetController>());
         services.AddSingleton<FileWidgetController>();
         services.AddSingleton<IFileWidgetHost>(sp => sp.GetRequiredService<FileWidgetController>());
+        services.AddSingleton<FileIconCache>();
+        services.AddSingleton<FileWidgetViewModel>();
         services.AddSingleton<MediaWidgetViewModel>();
         services.AddSingleton<MediaWidgetController>();
         services.AddSingleton<IMediaWidgetHost>(sp => sp.GetRequiredService<MediaWidgetController>());
