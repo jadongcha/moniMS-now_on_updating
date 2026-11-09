@@ -98,7 +98,7 @@ MoniMS.sln
 │  ├─ Controls/OutlinedText   외곽선 글자
 │  ├─ Logging/FileLogger      파일 로그
 │  └─ Themes/                 공통 스타일(Styles.xaml), 설정 창 색상(Light.xaml, Dark.xaml)
-├─ src/MoniMS.Avalonia        새 Avalonia 앱 (공존 중 실행 파일은 MoniMS.Avalonia.exe). 지금은 앱 뼈대와 설정 창까지
+├─ src/MoniMS.Avalonia        새 Avalonia 앱 (공존 중 실행 파일은 MoniMS.Avalonia.exe). 지금은 설정 창, 정보 위젯, 사진·GIF 위젯까지
 ├─ tests/MoniMS.Core.Tests    xUnit 단위 테스트 (OS 무관, net10.0)
 ├─ tests/MoniMS.Platform.Windows.Tests  Windows 전용 테스트 (드라이브 문자·숨김 속성·파일 탐색기 순서, DI 등록 확인)
 ├─ tests/MoniMS.Platform.Linux.Tests  리눅스 구현 테스트 (임시 폴더의 가짜 /proc, /sys를 읽어서 Windows에서도 돌아감)
@@ -146,6 +146,8 @@ MoniMS.sln
 | GIF 재생 | 프레임마다 위치·투명색·disposal을 반영한 완성 프레임을 미리 만들고 창 픽셀 크기에 맞춰 둠 (재생 중 보간 비용 절약). 재생하는 동안 0.5초마다 불투명한 창 하나가 위젯을 완전히 덮었는지 확인(`Occlusion`)해서, 덮였거나 화면이 잠기면 멈춤 |
 | 파일 위젯 | 폴더 내용은 `FileSystemEnumerable`(백그라운드), 변경 감시는 `FileSystemWatcher`(창이 보일 때만, 알림을 0.3초 모아서 다시 읽음). 숨김 항목은 파일 탐색기 설정(`SHGetSetSettings`)을 따름. 아이콘은 `SHGetFileInfo`(전용 STA 스레드, 확장자별 캐시). 복사·이동·삭제는 `SHFileOperation`(Windows 진행률·충돌·휴지통 창, 별도 STA 스레드), "Show more options"는 셸 `IContextMenu`. 키보드를 받도록 이 창만 `WS_EX_NOACTIVATE`를 뺌. 네트워크 폴더는 UI 스레드에서 있는지 묻지 않음 (연결이 끊긴 공유는 응답에 수십 초가 걸림) |
 | 음악 위젯 | `GlobalSystemMediaTransportControlsSessionManager`(작업표시줄 음량 플라이아웃과 같은 정보). 세션·재생 상태·곡 정보 이벤트는 UI 스레드로 넘겨 처리하고, 위젯이 숨었고 설정 창도 닫혀 있으면 구독을 끊음. 보여 줄 세션: 방금 재생을 시작한 앱 → 위젯에서 고른 앱 → 지금 보이는 앱(일시 정지해도 유지) → Windows가 현재로 보는 앱. `GetCurrentSession`은 목록과 다른 래퍼 객체를 주므로 앱 ID로 짝지음. 앱은 위치를 가끔만 알려 주므로 재생 중이면 그 뒤 흐른 시간을 더해 추정하고, 시간 막대는 1초마다 움직이되 위젯이 다른 창에 가려져 있으면 다시 그리지 않음. 시간 막대로 옮기기는 앱이 허락할 때만(`IsPlaybackPositionEnabled`) `TryChangePlaybackPositionAsync`. 앱이 새 위치를 알려 줄 때까지(최대 3초) 옮긴 위치를 써서 막대가 되돌아가지 않게 함. 음량은 Core Audio: 앱 모드는 기본 출력 장치의 소리 세션 중 프로세스 이름이 같은 것 전부(`ISimpleAudioVolume`, 볼륨 믹서와 같은 값), Windows 모드는 `IAudioEndpointVolume` |
+| 새 앱의 위젯 창 | Avalonia 창마다 `WidgetWindowHost`가 OS 창 기능(`IWidgetWindowPlatform`)을 잇는다: 창이 보일 때마다(`Opened`) 바탕화면 고정을 다시 적용하고, 클릭 통과 상태를 유지하고, Windows에서는 `Win32Properties` 훅으로 창 메시지를 넘긴다. 플랫폼 호출이 실패해도 경고 로그만 남긴다. Windows 구현은 레이어드 속성이 없는 창에 불투명 속성을 넣는다 (넣지 않으면 Avalonia 창이 그려지지 않음). 위치·크기는 WPF와 같은 DIP로 저장하고 Core의 `WidgetPlacement`로 픽셀과 바꾼다 |
+| 새 앱의 사진 불러오기 | SkiaSharp `SKCodec` (`Imaging/ImageLoader`): EXIF 회전, GIF는 `RequiredFrame`으로 합성하고 뒤 프레임이 쓰는 캔버스만 보관. 규칙은 WPF와 같다(최대 변 2048, 프레임 1000개, 160 MB, 지연 0~10 ms → 100 ms). SkiaSharp가 못 읽는 형식은 `IFallbackImageDecoder`로 넘기며, Windows는 WIC(`WicImageDecoder`, TIFF용), 리눅스는 없음 |
 | CPU | `Processor Information\% Processor Utility` (작업 관리자와 같은 값). 없으면 `Processor\% Processor Time` |
 | GPU | `GPU Engine` 성능 카운터를 엔진별로(프로세스 합산) 더한 뒤 최댓값 (작업 관리자 방식). 인스턴스가 수백 개라서 틱마다 카테고리를 한 번만 읽고 이전 샘플과의 차이로 직접 계산. 메모리는 `GPU Adapter Memory`의 전용 사용량이고, 전용 사용량이 거의 없는 내장 GPU는 공유 사용량 |
 | 네트워크 | 기본 게이트웨이가 있는 활성 어댑터(여럿이면 가장 빠른 것)를 주 네트워크로 봄. 네트워크 변경 알림이 오거나 60초가 지나면 다시 고름 |
