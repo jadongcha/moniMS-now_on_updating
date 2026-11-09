@@ -209,7 +209,7 @@ internal sealed class FakeMedia : IMediaSessionSource
 {
     public event EventHandler? Changed;
 
-    public NowPlaying? Current => null;
+    public NowPlaying? Current { get; set; }
     public IReadOnlyList<MediaSessionInfo> Sessions { get; set; } = [];
     public bool IsAvailable { get; set; } = true;
     public int Acquired { get; private set; }
@@ -221,13 +221,24 @@ internal sealed class FakeMedia : IMediaSessionSource
 
     public void Release() => Released++;
 
-    public Task PlayPauseAsync() => Task.CompletedTask;
+    public int PlayPauses { get; private set; }
+    public List<TimeSpan> SeekCalls { get; } = [];
+
+    public Task PlayPauseAsync()
+    {
+        PlayPauses++;
+        return Task.CompletedTask;
+    }
 
     public Task NextAsync() => Task.CompletedTask;
 
     public Task PreviousAsync() => Task.CompletedTask;
 
-    public Task SeekAsync(TimeSpan position) => Task.CompletedTask;
+    public Task SeekAsync(TimeSpan position)
+    {
+        SeekCalls.Add(position);
+        return Task.CompletedTask;
+    }
 
     public void ShowNextSession()
     {
@@ -428,5 +439,47 @@ internal sealed class FakeFileIcons : IFileIconSource
 
     public void Dispose()
     {
+    }
+}
+
+/// <summary>음량 가짜. App(앱)과 System(시스템) 상태를 들고 있고, 바꾼 값을 Sets에 기록한다.</summary>
+internal sealed class FakeVolume : IAudioVolumeControl
+{
+    public VolumeState? App { get; set; }
+    public VolumeState? System { get; set; }
+
+    /// <summary>"System 0.5", "App 0.3", "SystemMute True", "AppMute False".</summary>
+    public List<string> Sets { get; } = [];
+
+    public VolumeState? GetSystem() => System;
+
+    public bool SetSystem(float level)
+    {
+        Sets.Add($"System {level}");
+        System = new VolumeState(level, System?.Muted ?? false);
+        return true;
+    }
+
+    public bool SetSystemMute(bool mute)
+    {
+        Sets.Add($"SystemMute {mute}");
+        System = new VolumeState(System?.Level ?? 0, mute);
+        return true;
+    }
+
+    public VolumeState? GetApp(IReadOnlyCollection<string> processNames) => App;
+
+    public bool SetApp(IReadOnlyCollection<string> processNames, float level)
+    {
+        Sets.Add($"App {level}");
+        App = new VolumeState(level, App?.Muted ?? false);
+        return true;
+    }
+
+    public bool SetAppMute(IReadOnlyCollection<string> processNames, bool mute)
+    {
+        Sets.Add($"AppMute {mute}");
+        App = new VolumeState(App?.Level ?? 0, mute);
+        return true;
     }
 }

@@ -202,4 +202,22 @@ Add the folders you want to see on your desktop.</value></data>
   <data name="Widget.EditHint" xml:space="preserve"><value>Drag to move · finish from the tray menu</value></data>
   <data name="Image.EditHint" xml:space="preserve"><value>Drag to move · drag edges to resize</value></data>
   <data name="Image.Error.LoadFailed" xml:space="preserve"><value>Could not open '{0}'. It may be damaged or in an unsupported format.</value></data>
+  <data name="Media.Widget.Empty.Title" xml:space="preserve"><value>Nothing playing</value></data>
+  <data name="Media.Widget.Empty.Hint" xml:space="preserve"><value>Play music in Spotify, YouTube or YouTube Music</value></data>
+  <data name="Media.Widget.Empty.Unavailable" xml:space="preserve"><value>Windows media controls aren't available on this PC</value></data>
+  <data name="Media.Widget.Play" xml:space="preserve"><value>Play</value></data>
+  <data name="Media.Widget.Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Media.Widget.Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Media.Widget.Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Media.Widget.Mute" xml:space="preserve"><value>Mute</value></data>
+  <data name="Media.Widget.Position" xml:space="preserve"><value>Position</value></data>
+  <data name="Media.Widget.Volume" xml:space="preserve"><value>Volume</value></data>
+  <data name="Media.Widget.SwitchPlayer" xml:space="preserve"><value>Switch player</value></data>
+  <data name="Media.Widget.Seek.Hint" xml:space="preserve"><value>Click or drag to jump to a point</value></data>
+  <data name="Media.Widget.Seek.Denied" xml:space="preserve"><value>{0} doesn't let other apps change the position</value></data>
+  <data name="Media.Widget.SwitchTo" xml:space="preserve"><value>Switch to {0}</value></data>
+  <data name="Media.Widget.Volume.System" xml:space="preserve"><value>Windows volume · click the speaker to mute</value></data>
+  <data name="Media.Widget.Volume.App" xml:space="preserve"><value>{0} volume · click the speaker to mute</value></data>
+  <data name="Media.Widget.Volume.Unsupported" xml:space="preserve"><value>MoniMS can't change the volume of {0}. Choose Windows volume in Settings → Media widget.</value></data>
+  <data name="Media.Widget.Volume.NoSound" xml:space="preserve"><value>{0} hasn't played any sound yet</value></data>
 </root>
