@@ -33,7 +33,7 @@ public sealed class SettingsTabViewModelTests : IDisposable
         }
     }
 
-    private MediaWidgetController MediaController() => new(_settings, NullLogger<MediaWidgetController>.Instance);
+    private MediaWidgetController MediaController() => TestControllers.Media(_settings);
 
     [AvaloniaFact]
     public void Players_text_is_translated_and_lists_sessions()

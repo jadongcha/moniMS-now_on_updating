@@ -291,6 +291,11 @@ internal static class TestControllers
     public static ImageWidgetController Image(ISettingsStore settings, ImageStore store) =>
         new(settings, store, TestLoaders.Create(), new FakeTheme(), new FakeWidgetPlatform(),
             NullLogger<ImageWidgetController>.Instance);
+
+    /// <summary>창 기능은 가짜로 채운 음악 위젯 컨트롤러. Initialize를 부르지 않으면 창이 생기지 않는다.</summary>
+    public static MediaWidgetController Media(ISettingsStore settings) =>
+        new(settings, new FakeTheme(), new MediaWidgetViewModel(new FakeMedia(), new FakeVolume()), new FakeWidgetPlatform(),
+            new FakeCapabilities(), NullLogger<MediaWidgetController>.Instance);
 }
 
 internal static class TestLoaders

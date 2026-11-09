@@ -44,7 +44,7 @@ public sealed class ManagerWindowTests : IDisposable
         _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
         _store = new MemoryPresetStore(Path.Combine(_dir, "presets"));
         _widget = TestControllers.Info(_settings);
-        _mediaWidget = new MediaWidgetController(_settings, NullLogger<MediaWidgetController>.Instance);
+        _mediaWidget = TestControllers.Media(_settings);
     }
 
     public void Dispose()

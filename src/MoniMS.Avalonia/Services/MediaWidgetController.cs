@@ -1,21 +1,51 @@
+using Avalonia.Media;
 using Microsoft.Extensions.Logging;
+using MoniMS.Avalonia.ViewModels;
+using MoniMS.Avalonia.Views;
+using MoniMS.Core;
+using MoniMS.Core.Desktop;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
 
 namespace MoniMS.Avalonia.Services;
 
 /// <summary>
-/// 음악 위젯의 레이아웃 상태. 현재 레이아웃의 원본은 AppSettings.MediaWidget.
-/// 이번 세션에는 창이 없어서 저장과 알림만 한다 (창 적용은 세션 3에서 채운다).
+/// 음악 위젯 창의 생명주기와 레이아웃 (WPF MediaWidgetController를 옮긴 것). 현재 레이아웃의 원본은 AppSettings.MediaWidget.
+/// 숨겨 두거나 이 OS가 미디어 세션을 지원하지 않으면 창도 띄우지 않고 미디어 세션도 지켜보지 않는다.
+/// 설정 파일의 위치·크기는 WPF와 같은 DIP이고, 창 위치(물리 픽셀)와는 WidgetPlacement로만 바꾼다.
 /// </summary>
-public sealed class MediaWidgetController(ISettingsStore settings, ILogger<MediaWidgetController> logger) : IMediaWidgetHost
+public sealed class MediaWidgetController : WidgetControllerBase<MediaWidgetWindow>, IMediaWidgetHost
 {
+    /// <summary>첫 실행 때 화면 가장자리와의 간격 (DIP).</summary>
+    private const double EdgeMargin = 24;
+
+    // 버튼을 눌러야 하므로 클릭 통과는 아니지만, 키보드는 쓰지 않으므로 눌러도 활성화되지 않는다
+    private static readonly WidgetWindowOptions WindowOptions = new(Activatable: false);
+
+    private readonly ISettingsStore _settings;
+    private readonly IThemeService _theme;
+    private readonly MediaWidgetViewModel _vm;
+    private readonly IPlatformCapabilities _capabilities;
+
+    public MediaWidgetController(ISettingsStore settings, IThemeService theme, MediaWidgetViewModel vm,
+        IWidgetWindowPlatform platform, IPlatformCapabilities capabilities, ILogger<MediaWidgetController> logger)
+        : base(platform, theme, WindowOptions, logger)
+    {
+        _settings = settings;
+        _theme = theme;
+        _vm = vm;
+        _capabilities = capabilities;
+    }
+
     /// <summary>레이아웃이나 상태가 바뀔 때마다 (트레이 메뉴/설정 창 갱신용).</summary>
     public event EventHandler? LayoutChanged;
 
-    public MediaWidgetLayout Layout => settings.Current.MediaWidget;
+    public MediaWidgetLayout Layout => _settings.Current.MediaWidget;
 
     public bool IsEditMode { get; private set; }
+
+    /// <summary>테스트용: 지금 창.</summary>
+    internal MediaWidgetWindow? CurrentWindow => Window;
 
     public MediaWidgetLayout GetCurrentLayout() => Layout.Clone();
 
@@ -38,15 +68,82 @@ public sealed class MediaWidgetController(ISettingsStore settings, ILogger<Media
 
     private void Commit(MediaWidgetLayout layout)
     {
-        settings.Current.MediaWidget = layout;
-        settings.Save();
+        _settings.Current.MediaWidget = layout;
+        _settings.Save();
         ApplyToWindow();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>위젯 창에 레이아웃을 반영한다. 창은 세션 3에서 생긴다.</summary>
-    private void ApplyToWindow()
+    protected override MediaWidgetWindow CreateWindowCore()
     {
-        logger.LogDebug("Media widget layout changed (no window yet)");
+        var window = new MediaWidgetWindow(_vm);
+        window.MovedOrResized += OnMovedOrResized;
+        return window;
+    }
+
+    /// <summary>WPF와 같은 순서: 숨기기 → 크기 → 위치 → 모양·편집 표시 → 음량 대상 → 보이기 → 미디어 지켜보기.</summary>
+    protected override void ApplyToWindow()
+    {
+        if (!IsInitialized)
+            return;
+        var layout = Layout;
+        if (!layout.Visible || !_capabilities.SupportsMediaSessions)
+        {
+            Window?.Hide();
+            _vm.SetActive(false);
+            return;
+        }
+
+        var w = EnsureWindow();
+        _vm.IsCovered = Host!.IsOccluded;
+        w.Width = Math.Max(MediaWidgetLayout.MinWidth, layout.Width);
+        w.Height = Math.Max(MediaWidgetLayout.MinHeight, layout.Height);
+        if (double.IsNaN(layout.Left) || double.IsNaN(layout.Top))
+        {
+            // 처음: 주 화면 작업 영역 오른쪽 아래 (정보 위젯은 오른쪽 위에 있으므로), DIP
+            var primary = WidgetPlacement.Primary(CurrentScreens());
+            var work = primary.WorkArea;
+            layout.Left = work.Right / primary.Scale - w.Width - EdgeMargin;
+            layout.Top = work.Bottom / primary.Scale - w.Height - EdgeMargin;
+            _settings.Save();
+        }
+        // 모니터 구성이 바뀌어 화면 밖으로 나가는 경우 방지
+        PlaceWindow(layout.Left, layout.Top);
+
+        var accent = ColorPickerViewModel.IsValidHex(layout.AccentColor) ? Rgb.Parse(layout.AccentColor!) : _theme.GetAccentColor();
+        w.ApplyStyle(layout.Style, Color.FromRgb(accent.R, accent.G, accent.B), layout.Opacity);
+        w.SetEditMode(IsEditMode);
+        _vm.SetVolumeTarget(layout.VolumeTarget);
+        if (!w.IsVisible)
+            w.Show();
+        _vm.SetActive(true);
+    }
+
+    /// <summary>창이 사라졌다 (닫힘, 다시 만들려고 뗌, 컨트롤러 끝). 새 창이 생길 때까지 미디어를 지켜보지 않는다.</summary>
+    protected override void OnWindowGone()
+    {
+        _vm.IsCovered = null;
+        _vm.SetActive(false);
+    }
+
+    /// <summary>편집 모드에서 옮기거나 크기를 바꿨다: 설정 파일에는 WPF와 같은 DIP로 저장한다.</summary>
+    private void OnMovedOrResized(object? sender, EventArgs e)
+    {
+        if (Window is not { } window)
+            return;
+        var (left, top) = WidgetPlacement.ToDips(window.Position.X, window.Position.Y, CurrentScreens());
+        var l = Layout;
+        l.Left = left;
+        l.Top = top;
+        l.Width = Math.Max(MediaWidgetLayout.MinWidth, window.Width);
+        l.Height = Math.Max(MediaWidgetLayout.MinHeight, window.Height);
+        _settings.Save();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        _vm.Dispose();
     }
 }

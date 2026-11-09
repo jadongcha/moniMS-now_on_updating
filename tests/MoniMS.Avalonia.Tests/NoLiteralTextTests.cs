@@ -5,8 +5,8 @@ namespace MoniMS.Avalonia.Tests;
 /// <summary>화면 문구는 모두 리소스({l:T 키})에서 와야 한다. XAML에 글자를 직접 쓰면 번역되지 않는다.</summary>
 public partial class NoLiteralTextTests
 {
-    /// <summary>번역하지 않는 글자 (앱 이름, 위젯 창 제목, 화살표). 위젯 창 제목은 화면에 보이지 않는다.</summary>
-    private static readonly string[] Allowed = ["MoniMS", "MoniMS Widget", "MoniMS Image Widget", "▲", "▼"];
+    /// <summary>번역하지 않는 글자 (앱 이름, 위젯 창 제목, 아이콘 글꼴 이름, 화살표). 위젯 창 제목은 화면에 보이지 않는다.</summary>
+    private static readonly string[] Allowed = ["MoniMS", "MoniMS Widget", "MoniMS Image Widget", "MoniMS Media Widget", "Segoe Fluent Icons, Segoe MDL2 Assets", "▲", "▼"];
 
     // 화면에 보이는 속성에 글자(문자)로 시작하는 값이 있으면 직접 쓴 문구다. {로 시작하면 바인딩·리소스다.
     [GeneratedRegex(@"\s(?<attr>Text|Content|Header|Title|ToolTip\.Tip|Watermark|AutomationProperties\.Name)=""(?<value>[^""]*)""")]
