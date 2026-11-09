@@ -40,6 +40,8 @@ public static class WindowsPlatformServices
 
         services.AddSingleton<IStartupRegistration, StartupRegistration>();
         services.AddSingleton<IFileNameComparer, ShellNameComparer>();
+        services.AddSingleton<IFileShell, WindowsFileShell>();
+        services.AddSingleton<IFileIconSource, WindowsFileIconSource>();
         services.AddSingleton<IWidgetWindowPlatform, WindowsWidgetWindowPlatform>();
 
         // SkiaSharp가 못 읽는 형식(TIFF 등)은 WIC로

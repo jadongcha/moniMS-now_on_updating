@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 using MoniMS.Core.Desktop;
 using MoniMS.Core.Presets;
+using MoniMS.Platform.Windows.Files;
 
 namespace MoniMS.Platform.Windows.Desktop;
 
@@ -155,6 +156,9 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform,
     /// <remarks>구조체를 제자리에서 고칠 뿐이라 항상 null(기본 처리 계속)을 돌려준다. WPF 쪽 훅과 같다.</remarks>
     public nint? ProcessMessage(nint handle, uint message, nint wParam, nint lParam)
     {
+        // 셸 우클릭 메뉴가 열려 있으면 그 메뉴의 그리기 메시지를 먼저 넘긴다
+        if (ShellContextMenu.HandleMessage((int)message, wParam, lParam, out var menuResult))
+            return menuResult;
         if (message == WM_WINDOWPOSCHANGING && lParam != 0)
         {
             // 누가 위로 올리려고 해도 항상 맨 아래로

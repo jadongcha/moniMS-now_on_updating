@@ -31,6 +31,11 @@
   <data name="File.Error.InvalidChars" xml:space="preserve"><value>파일 이름에는 다음 문자를 쓸 수 없습니다: \ / : * ? " &lt; &gt; |</value></data>
   <data name="File.Error.Reserved" xml:space="preserve"><value>'{0}'은(는) Windows에서 예약된 이름입니다.</value></data>
   <data name="File.Error.TooLong" xml:space="preserve"><value>파일 이름이 너무 깁니다.</value></data>
+  <data name="File.Error.Exists" xml:space="preserve"><value>이 위치에 '{0}' 이름의 파일 또는 폴더가 이미 있습니다.</value></data>
+  <data name="File.Error.InUse" xml:space="preserve"><value>다른 프로그램에서 파일을 사용 중입니다. 프로그램을 닫고 다시 시도하세요.</value></data>
+  <data name="File.Error.RenameDenied" xml:space="preserve"><value>이 항목의 이름을 바꿀 권한이 없습니다.</value></data>
+  <data name="File.Error.Gone" xml:space="preserve"><value>항목이 더 이상 없습니다.</value></data>
+  <data name="File.Error.ClipboardBusy" xml:space="preserve"><value>다른 프로그램이 클립보드를 사용 중입니다. 다시 시도하세요.</value></data>
   <data name="Dialog.Title" xml:space="preserve"><value>MoniMS</value></data>
   <data name="Dialog.Ok" xml:space="preserve"><value>확인</value></data>
   <data name="Dialog.Cancel" xml:space="preserve"><value>취소</value></data>
