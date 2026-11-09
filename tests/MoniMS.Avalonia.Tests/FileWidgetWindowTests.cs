@@ -516,6 +516,56 @@ public sealed class FileWidgetWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Column_grip_with_several_moves_follows_the_pointer()
+    {
+        File_("a.txt");
+        var c = Create();
+        var window = await Ready(c);
+        var vm = VmOf(window);
+        var grip = window.FindControl<Thumb>("ColumnGrip")!;
+        var start = CenterOf(grip, window);
+
+        // 열이 넓어지면 손잡이가 왼쪽으로 옮겨 가므로, 포인터가 처음 누른 곳에서 얼마나 움직였는지로 너비를 정한다
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(start + new Point(-20, 0));
+        window.UpdateLayout();
+        Assert.Equal(116, vm.ExtensionColumnWidth, 6);
+        window.MouseMove(start + new Point(-40, 0));
+        window.UpdateLayout();
+        Assert.Equal(136, vm.ExtensionColumnWidth, 6);
+        window.MouseMove(start + new Point(-10, 0));
+        window.UpdateLayout();
+        Assert.Equal(106, vm.ExtensionColumnWidth, 6);
+        window.MouseUp(start + new Point(-10, 0), MouseButton.Left);
+    }
+
+    [AvaloniaFact]
+    public async Task Sidebar_press_released_outside_does_not_block_arrow_keys()
+    {
+        var a = Folder("a");
+        var b = Folder("b");
+        var c = Create(folders: [a, b]);
+        var window = await Ready(c);
+        var vm = VmOf(window);
+        var rows = RowsOf(window, "SidebarList");
+        var inside = CenterOf(rows[0], window);
+
+        // 왼쪽 목록에서 누른 채 밖으로 끌어 놓는다
+        window.MouseDown(inside, MouseButton.Left);
+        var outside = new Point(window.Width - 20, 150);
+        window.MouseMove(outside);
+        window.MouseUp(outside, MouseButton.Left);
+        await Loaded(window);
+        Assert.Equal(a, vm.CurrentPath);
+
+        rows[0].Focus();
+        window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.None);
+        await Loaded(window);
+
+        Assert.Equal(b, vm.CurrentPath);
+    }
+
+    [AvaloniaFact]
     public async Task Edit_mode_blocks_the_list()
     {
         File_("a.txt");

@@ -38,6 +38,9 @@ public partial class FileWidgetWindow : Window
     /// <summary>왼쪽 목록에서 마우스 버튼을 누르고 있는 동안 (선택이 바뀌어도 키보드 이동으로 보지 않는다).</summary>
     private bool _sidebarPressed;
 
+    /// <summary>열 경계를 누른 때의 포인터 X(창 좌표)와 확장자 열 너비. 끄는 중이 아니면 null.</summary>
+    private (double X, double Width)? _gripStart;
+
     public FileWidgetWindow()
     {
         InitializeComponent();
@@ -57,8 +60,13 @@ public partial class FileWidgetWindow : Window
         SidebarList.AddHandler(PointerPressedEvent, (_, _) => _sidebarPressed = true, RoutingStrategies.Tunnel, handledEventsToo: true);
         SidebarList.AddHandler(PointerReleasedEvent, OnSidebarPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         SidebarList.AddHandler(PointerCaptureLostEvent, (_, _) => _sidebarPressed = false, RoutingStrategies.Tunnel, handledEventsToo: true);
+        // 목록 밖으로 끌어 놓아도 누름 상태가 남지 않게 창에서도 듣는다
+        AddHandler(PointerReleasedEvent, (_, _) => _sidebarPressed = false, RoutingStrategies.Tunnel, handledEventsToo: true);
         SidebarList.SelectionChanged += OnSidebarSelectionChanged;
-        ColumnGrip.DragDelta += OnColumnGripDrag;
+        // 열 너비는 Thumb가 알려 주는 벡터 대신 창 좌표의 포인터 위치로 정한다
+        // (열이 넓어지면 손잡이가 왼쪽으로 옮겨 가서 손잡이 기준 좌표가 움직인다)
+        ColumnGrip.AddHandler(PointerPressedEvent, OnColumnGripPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        ColumnGrip.AddHandler(PointerMovedEvent, OnColumnGripMoved, RoutingStrategies.Bubble, handledEventsToo: true);
         ColumnGrip.DragCompleted += OnColumnGripDone;
         // 주소가 길면 지금 폴더 쪽(오른쪽 끝)이 보이게
         CrumbScroller.ScrollChanged += (_, e) =>
@@ -209,10 +217,31 @@ public partial class FileWidgetWindow : Window
             _sidebar.AddFolders(folders);
     }
 
-    private void OnColumnGripDrag(object? sender, VectorEventArgs e) =>
-        _vm?.ResizeExtensionColumn(_vm.ExtensionColumn - e.Vector.X);
+    private void OnColumnGripPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_vm is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+        _gripStart = (e.GetPosition(this).X, _vm.ExtensionColumn);
+    }
 
-    private void OnColumnGripDone(object? sender, VectorEventArgs e) => _vm?.CommitColumnWidth();
+    /// <summary>누른 곳에서 왼쪽으로 움직인 만큼 확장자 열이 넓어진다.</summary>
+    private void OnColumnGripMoved(object? sender, PointerEventArgs e)
+    {
+        if (_gripStart is not { } start || _vm is null)
+            return;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            _gripStart = null; // 놓았는데 완료 알림이 없었다
+            return;
+        }
+        _vm.ResizeExtensionColumn(start.Width - (e.GetPosition(this).X - start.X));
+    }
+
+    private void OnColumnGripDone(object? sender, VectorEventArgs e)
+    {
+        _gripStart = null;
+        _vm?.CommitColumnWidth();
+    }
 
     // ---------------- 이동·크기 조절 (편집 모드) ----------------
 
