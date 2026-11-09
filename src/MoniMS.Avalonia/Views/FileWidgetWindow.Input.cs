@@ -33,6 +33,7 @@ public partial class FileWidgetWindow
         AddHandler(KeyDownEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyUpEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
         InitMenu();
+        InitDrop();
         // 여러 개 선택한 줄을 누르면 목록이 선택을 바꾸기 전에 막아야 하므로 터널링으로 듣는다
         FileList.AddHandler(PointerPressedEvent, OnFilePointerPressed, RoutingStrategies.Tunnel);
         FileList.AddHandler(PointerReleasedEvent, OnFilePointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -41,6 +42,7 @@ public partial class FileWidgetWindow
         Deactivated += (_, _) =>
         {
             _modifiers = KeyModifiers.None;
+            _dragStart = null; // 다른 창으로 넘어가면 누르던 것은 끝난 것으로 본다
             CommitRenameOnDeactivated();
         };
     }
@@ -51,6 +53,7 @@ public partial class FileWidgetWindow
     {
         _pressedItem = null;
         _selectOnRelease = false;
+        _dragStart = null;
         if (_vm is null || _actions is null || _editMode || !e.GetCurrentPoint(FileList).Properties.IsLeftButtonPressed)
             return;
         var source = e.Source as Visual;
@@ -71,6 +74,8 @@ public partial class FileWidgetWindow
             return;
         }
         _pressedItem = item;
+        if (_actions.CanAct)
+            _dragStart = (e.GetPosition(FileList), e); // 임계값을 넘으면 이 인자로 끌기를 시작한다
         if (container.IsSelected && FileList.SelectedItems?.Count > 1 && e.KeyModifiers == KeyModifiers.None)
         {
             _selectOnRelease = true;
@@ -87,6 +92,7 @@ public partial class FileWidgetWindow
             FileList.SelectedItem = item;
         }
         _selectOnRelease = false;
+        _dragStart = null;
     }
 
     /// <summary>마우스 앞으로/뒤로 버튼.</summary>
