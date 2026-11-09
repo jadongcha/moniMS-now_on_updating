@@ -272,6 +272,28 @@ public sealed class FileWidgetActionsTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_prompt_that_cannot_open_is_reported_instead_of_thrown()
+    {
+        for (var i = 0; i < 16; i++)
+            File_($"f{i:00}.txt");
+        var (vm, actions) = await Create();
+        _dialogs.ConfirmThrows = new InvalidOperationException("Cannot show window with non-visible owner.");
+
+        // 이름 바꾸기: 계속 고치게 하고 상태 표시줄에 알린다
+        var item = Item(vm, "f00.txt");
+        var outcome = await actions.CommitRenameAsync(item, "f00.md", fromEnter: true);
+        Assert.Equal(RenameOutcome.KeepEditing, outcome);
+        Assert.Equal("Cannot show window with non-visible owner.", vm.Error);
+        Assert.Empty(_shell.Calls);
+
+        // 여러 개 열기: 아무것도 열지 않는다
+        vm.ShowError("x");
+        await actions.OpenAsync([.. vm.Items]);
+        Assert.Equal("Cannot show window with non-visible owner.", vm.Error);
+        Assert.Empty(_shell.Calls);
+    }
+
+    [AvaloniaFact]
     public async Task A_failed_rename_shows_the_message_and_keeps_editing_on_enter()
     {
         File_("a.txt");

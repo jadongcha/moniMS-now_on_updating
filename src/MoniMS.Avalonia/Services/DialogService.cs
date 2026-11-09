@@ -66,6 +66,12 @@ public sealed class DialogService : IDialogService
     {
         if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop)
             return null;
-        return desktop.Windows.FirstOrDefault(w => w.IsActive) ?? desktop.MainWindow ?? (desktop.Windows.Count > 0 ? desktop.Windows[0] : null);
+        return PickOwner(desktop.Windows, desktop.MainWindow);
     }
+
+    /// <summary>대화상자의 소유 창: 활성 창 → 보이는 주 창 → 보이는 첫 창 → 없음. 숨긴 창은 소유 창이 될 수 없다(Avalonia가 예외를 던진다).</summary>
+    internal static Window? PickOwner(IReadOnlyList<Window> windows, Window? main) =>
+        windows.FirstOrDefault(w => w.IsActive && w.IsVisible)
+        ?? (main is { IsVisible: true } ? main : null)
+        ?? windows.FirstOrDefault(w => w.IsVisible);
 }

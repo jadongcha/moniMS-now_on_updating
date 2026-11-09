@@ -45,8 +45,13 @@ public sealed class FileWidgetActions(FileWidgetViewModel vm, IFileShell shell, 
         }
         if (!CanAct)
             return;
-        if (items.Count > ConfirmOpenCount && !await dialogs.ConfirmAsync(L.Format("File.Confirm.OpenMany", items.Count)))
-            return;
+        if (items.Count > ConfirmOpenCount)
+        {
+            var confirmed = false;
+            await GuardAsync(async () => confirmed = await dialogs.ConfirmAsync(L.Format("File.Confirm.OpenMany", items.Count)));
+            if (!confirmed)
+                return;
+        }
         foreach (var item in items)
         {
             await GuardAsync(() => item.IsFolder ? shell.OpenFolderAsync(item.Path) : shell.OpenAsync(item.Path, owner()));
@@ -156,7 +161,7 @@ public sealed class FileWidgetActions(FileWidgetViewModel vm, IFileShell shell, 
     {
         var folders = await dialogs.PickFoldersAsync();
         if (folders.Count > 0)
-            sidebar.AddFolders(folders);
+            Sidebar.AddFolders(folders);
     });
 
     public void ShowProperties(IReadOnlyList<string> paths)
@@ -184,12 +189,12 @@ public sealed class FileWidgetActions(FileWidgetViewModel vm, IFileShell shell, 
             vm.ShowError(error);
             return retry;
         }
-        if (!item.IsFolder &&
-            !string.Equals(Path.GetExtension(name), Path.GetExtension(item.Name), StringComparison.OrdinalIgnoreCase) &&
-            !await dialogs.ConfirmAsync(L["File.Confirm.Extension"], warning: true))
-            return retry;
         try
         {
+            if (!item.IsFolder &&
+                !string.Equals(Path.GetExtension(name), Path.GetExtension(item.Name), StringComparison.OrdinalIgnoreCase) &&
+                !await dialogs.ConfirmAsync(L["File.Confirm.Extension"], warning: true))
+                return retry;
             var renamed = shell.Rename(item.Path, name);
             item.IsRenaming = false;
             await vm.ReloadAndSelectAsync([renamed]);

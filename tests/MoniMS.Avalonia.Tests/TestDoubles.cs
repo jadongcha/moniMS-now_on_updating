@@ -25,9 +25,14 @@ internal sealed class FakeDialogs : IDialogService
     /// <summary>설정하면 ConfirmAsync가 이 작업이 끝날 때까지 답하지 않는다 (확인 창이 열려 있는 동안을 흉내).</summary>
     public TaskCompletionSource<bool>? ConfirmGate { get; set; }
 
+    /// <summary>설정하면 ConfirmAsync가 이 예외를 던진다 (숨긴 소유 창 등으로 대화상자를 못 띄운 경우).</summary>
+    public Exception? ConfirmThrows { get; set; }
+
     public Task<bool> ConfirmAsync(string message, bool warning = false)
     {
         Messages.Add(message);
+        if (ConfirmThrows is { } ex)
+            throw ex;
         return ConfirmGate?.Task ?? Task.FromResult(Confirm);
     }
 
