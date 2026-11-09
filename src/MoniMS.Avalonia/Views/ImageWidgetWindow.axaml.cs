@@ -19,12 +19,11 @@ namespace MoniMS.Avalonia.Views;
 /// 크기 조절은 OS에 맡기지 않고 포인터 이벤트로 직접 한다 (리눅스에서도 같은 코드).
 /// OS의 크기 조절은 화면 가장자리로 끌 때 반쪽 화면/최대화로 스냅되어 비율이 깨진다 (WPF와 같은 이유).
 /// </remarks>
+// _drag는 창이 닫힐 때(Closed) 해제한다. 창 자체는 IDisposable이 아니다.
+#pragma warning disable CA1001
 public partial class ImageWidgetWindow : Window
+#pragma warning restore CA1001
 {
-    /// <summary>크기 조절을 잡는 가장자리 폭 / 오른쪽 아래 모서리 크기 (DIP).</summary>
-    private const double EdgeSize = 10;
-    private const double CornerSize = 22;
-
     private static readonly IBrush EditBackground = new ImmutableSolidColorBrush(Color.FromArgb(0x40, 0, 0, 0));
     private static readonly IBrush NoBackground = new ImmutableSolidColorBrush(Colors.Transparent);
 
@@ -32,8 +31,8 @@ public partial class ImageWidgetWindow : Window
     private readonly DispatcherTimer _rescaleTimer;
     private readonly DispatcherTimer _coverTimer;
 
-    /// <summary>방향마다 한 번만 만드는 크기 조절 커서.</summary>
-    private readonly Dictionary<StandardCursorType, Cursor> _cursors = [];
+    /// <summary>편집 모드의 이동·크기 조절 (비율을 지킨다).</summary>
+    private readonly WidgetEditDrag _drag;
 
     /// <summary>불러온 원본 (크기를 바꿀 때 다시 맞추는 기준). 이 창이 해제한다.</summary>
     private LoadedImage? _image;
@@ -51,14 +50,15 @@ public partial class ImageWidgetWindow : Window
     private bool _paused;
     private bool _covered;
 
-    /// <summary>지금 끌고 있는 변·모서리. null이면 크기 조절 중이 아님.</summary>
-    private ResizeEdge? _resizeEdge;
-    private PixelPoint _resizeStartCursor;
-    private SnapRect _resizeStartRect;
-
     public ImageWidgetWindow()
     {
         InitializeComponent();
+        _drag = new WidgetEditDrag(this, (start, edge, dx, dy, scale) =>
+        {
+            var aspect = AspectRatio > 0 ? AspectRatio : (double)Math.Max(1, start.Width) / Math.Max(1, start.Height);
+            return WidgetResize.Rect(start, edge, dx, dy, aspect, ImageWidgetLayout.MinSize * scale);
+        });
+        _drag.Finished += (_, _) => MovedOrResized?.Invoke(this, EventArgs.Empty);
         _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(100) };
         _timer.Tick += (_, _) => NextFrame();
         // 크기 조절이 끝나고 잠시 뒤 프레임을 새 크기로 다시 맞춘다 (조절하는 동안은 실시간 보간)
@@ -79,10 +79,7 @@ public partial class ImageWidgetWindow : Window
             _rescaleTimer.Stop();
             _coverTimer.Stop();
             ShowImage(null); // 프레임 메모리 해제
-            Cursor = null;
-            foreach (var cursor in _cursors.Values)
-                cursor.Dispose();
-            _cursors.Clear();
+            _drag.Dispose();
         };
     }
 
@@ -113,7 +110,7 @@ public partial class ImageWidgetWindow : Window
     internal LoadedImage? Display => _display;
 
     /// <summary>테스트용: 가장자리 위에서 보이는 크기 조절 커서 종류. 안쪽이거나 편집 모드가 아니면 null.</summary>
-    internal StandardCursorType? EdgeCursor { get; private set; }
+    internal StandardCursorType? EdgeCursor => _drag.EdgeCursor;
 
     /// <summary>이미지를 바꾼다. 예전 이미지와 그 이미지로 미리 맞춘 프레임은 이 창이 해제한다.</summary>
     public void ShowImage(LoadedImage? image)
@@ -148,11 +145,7 @@ public partial class ImageWidgetWindow : Window
 
     public void SetEditMode(bool enabled, Color accent)
     {
-        if (!enabled)
-        {
-            EndResize();
-            SetEdgeCursor(null);
-        }
+        _drag.IsEditMode = enabled;
         _editMode = enabled;
         var brush = new ImmutableSolidColorBrush(accent);
         EditFrame.BorderBrush = brush;
@@ -295,117 +288,24 @@ public partial class ImageWidgetWindow : Window
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (!_editMode || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-            return;
-        var cursor = ScreenPoint(e);
-        if (HitTestEdges(cursor) is { } edge)
-        {
-            // 놓을 때까지 포인터를 이 창이 받는다
-            _resizeEdge = edge;
-            _resizeStartCursor = cursor;
-            _resizeStartRect = WindowRect();
-            e.Pointer.Capture(this);
-            e.Handled = true;
-            return;
-        }
-        // Windows는 끌기가 끝나야 돌아온다 (리눅스에서 끝난 시점을 아는 방법은 Phase 4)
-        BeginMoveDrag(e);
-        MovedOrResized?.Invoke(this, EventArgs.Empty);
+        _drag.OnPressed(e);
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (_resizeEdge is { } edge)
-        {
-            UpdateResize(edge, ScreenPoint(e));
-            e.Handled = true;
-        }
-        else if (_editMode)
-        {
-            SetEdgeCursor(HitTestEdges(ScreenPoint(e)));
-        }
+        _drag.OnMoved(e);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (_resizeEdge is null)
-            return;
-        e.Handled = true;
-        EndResize();
+        _drag.OnReleased(e);
     }
 
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
-        EndResize(); // 다른 창이 포인터를 가져감 (Esc, 창 전환 등)
-    }
-
-    /// <summary>포인터 위치 (화면 픽셀).</summary>
-    private PixelPoint ScreenPoint(PointerEventArgs e) => this.PointToScreen(e.GetPosition(this));
-
-    /// <summary>창 사각형 (화면 픽셀).</summary>
-    private SnapRect WindowRect()
-    {
-        var scale = RenderScaling;
-        var (x, y) = (Position.X, Position.Y);
-        return new SnapRect(x, y, x + (int)Math.Round(Bounds.Width * scale), y + (int)Math.Round(Bounds.Height * scale));
-    }
-
-    /// <summary>점이 창 가장자리 어디에 있는지. 안쪽이면 null.</summary>
-    private ResizeEdge? HitTestEdges(PixelPoint point)
-    {
-        var scale = RenderScaling;
-        return WidgetResize.HitTest(WindowRect(), point.X, point.Y,
-            (int)Math.Round(EdgeSize * scale), (int)Math.Round(CornerSize * scale));
-    }
-
-    private void UpdateResize(ResizeEdge edge, PixelPoint cursor)
-    {
-        var s = _resizeStartRect;
-        var aspect = AspectRatio > 0 ? AspectRatio : (double)Math.Max(1, s.Width) / Math.Max(1, s.Height);
-        var scale = RenderScaling;
-        var r = WidgetResize.Rect(s, edge, cursor.X - _resizeStartCursor.X, cursor.Y - _resizeStartCursor.Y,
-            aspect, ImageWidgetLayout.MinSize * scale);
-        Position = new PixelPoint(r.Left, r.Top);
-        Width = r.Width / scale;
-        Height = r.Height / scale;
-    }
-
-    private void EndResize()
-    {
-        if (_resizeEdge is null)
-            return;
-        _resizeEdge = null; // 캡처를 놓을 때 오는 PointerCaptureLost에서 다시 들어오지 않도록 먼저
-        MovedOrResized?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>편집 모드에서 가장자리 위에 있으면 그 방향의 크기 조절 커서를 보인다.</summary>
-    private void SetEdgeCursor(ResizeEdge? edge)
-    {
-        StandardCursorType? type = edge switch
-        {
-            ResizeEdge.Left => StandardCursorType.LeftSide,
-            ResizeEdge.Right => StandardCursorType.RightSide,
-            ResizeEdge.Top => StandardCursorType.TopSide,
-            ResizeEdge.Bottom => StandardCursorType.BottomSide,
-            ResizeEdge.TopLeft => StandardCursorType.TopLeftCorner,
-            ResizeEdge.TopRight => StandardCursorType.TopRightCorner,
-            ResizeEdge.BottomLeft => StandardCursorType.BottomLeftCorner,
-            ResizeEdge.BottomRight => StandardCursorType.BottomRightCorner,
-            _ => null,
-        };
-        if (type == EdgeCursor)
-            return;
-        EdgeCursor = type;
-        if (type is not { } t)
-        {
-            Cursor = null;
-            return;
-        }
-        if (!_cursors.TryGetValue(t, out var cursor))
-            _cursors[t] = cursor = new Cursor(t);
-        Cursor = cursor;
+        _drag.OnCaptureLost();
     }
 }
