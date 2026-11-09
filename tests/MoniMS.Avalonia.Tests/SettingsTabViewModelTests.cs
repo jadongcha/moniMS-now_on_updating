@@ -110,7 +110,7 @@ public sealed class SettingsTabViewModelTests : IDisposable
     public async Task Adding_folders_selects_them()
     {
         var folder = Path.Combine(_dir, "docs");
-        var controller = new FileWidgetController(_settings, NullLogger<FileWidgetController>.Instance);
+        var controller = TestControllers.Files(_settings);
         var vm = new FileWidgetSettingsViewModel(controller, _dialogs);
         _dialogs.Folders = [folder];
 
@@ -179,7 +179,7 @@ public sealed class SettingsTabViewModelTests : IDisposable
     [AvaloniaFact]
     public async Task Not_available_tooltip_follows_the_language()
     {
-        var controller = new FileWidgetController(_settings, NullLogger<FileWidgetController>.Instance);
+        var controller = TestControllers.Files(_settings);
         var missing = Path.Combine(_dir, "nope");
         controller.AddFolders([missing]);
         var vm = new FileWidgetSettingsViewModel(controller, _dialogs);

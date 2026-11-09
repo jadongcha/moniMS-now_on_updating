@@ -54,7 +54,7 @@ public sealed class ManagerViewModelTests : IDisposable
     private ManagerViewModel Create()
     {
         var image = TestControllers.Image(_settings, new ImageStore(Path.Combine(_dir, "images")));
-        var files = new FileWidgetController(_settings, NullLogger<FileWidgetController>.Instance);
+        var files = TestControllers.Files(_settings);
         var media = TestControllers.Media(_settings);
         var service = new PresetService(_store, _wallpaper, _theme, _icons, _widget, NullLogger<PresetService>.Instance,
             image, files, media);

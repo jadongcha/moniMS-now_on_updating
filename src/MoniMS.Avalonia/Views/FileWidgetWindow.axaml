@@ -1,0 +1,429 @@
+<!-- 파일 위젯 창. WPF Views/FileWidgetWindow.xaml을 옮긴 것이다.
+     다른 점: 확장자 열은 ColumnDefinition 대신 오른쪽에 붙인 칸의 Width(ExtensionColumn)로 (ColumnDefinition은 트리 밖이라 바인딩이 안 된다),
+     스타일 키는 스타일 클래스(fw-tool, fw-flat, fw-grip, fw-list, fw-rename)와 의사 클래스로,
+     DataTrigger는 줄 템플릿 안의 Border Classes.drop과 줄의 Opacity(RowOpacity)로, 문구는 {l:T File.*}, 편집 안내는 {l:T Image.EditHint}.
+     목록의 스크롤바는 내용 위에 폭 6으로 겹쳐 뜬다 (머리글과 줄의 열이 어긋나지 않게). 색은 창 리소스의
+     StrongStrokeBrush, SubtleTextBrush, AccentBrush를 덮어써서 위젯 스타일을 따른다.
+     줄 템플릿에는 다음 태스크가 쓸 자리가 있다: 이름 바꾸기 입력 상자(IsRenaming), 끌어 놓을 폴더 테두리(Classes.drop).
+     편집 덮개는 클릭을 받아서 목록을 가린다 (누름 이벤트는 창으로 올라가 WidgetEditDrag가 처리한다).
+     기본 창 스타일(Styles.axaml의 Window)의 배경·글자색·글꼴 크기는 여기서 직접 덮어쓴다.
+     Fluent의 ListBoxItem·ScrollBar·Button 기본 템플릿 대신 아래 템플릿을 쓰고, 앱 공용 스타일(Styles.axaml)이 같은 이름의
+     부품(Bd)에 거는 스타일에 걸리지 않게 부품 이름을 Face로 한다. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:MoniMS.Avalonia.Localization"
+        xmlns:vm="using:MoniMS.Avalonia.ViewModels"
+        xmlns:files="using:MoniMS.Core.Files"
+        x:Class="MoniMS.Avalonia.Views.FileWidgetWindow"
+        x:DataType="vm:FileWidgetViewModel"
+        Title="MoniMS File Widget"
+        WindowDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent"
+        ShowInTaskbar="False" ShowActivated="False" CanResize="False" Topmost="False"
+        Width="620" Height="400" MinWidth="320" MinHeight="200"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12.5"
+        Foreground="{DynamicResource FwText}"
+        UseLayoutRounding="True">
+
+    <Window.Resources>
+        <!-- 아래 브러시는 코드에서 스타일(Dark/Light/Glass)에 맞게 교체된다 (FileWidgetWindow.ApplyStyle) -->
+        <SolidColorBrush x:Key="FwBackground" Color="#EB1F2023" />
+        <SolidColorBrush x:Key="FwBorder" Color="#33FFFFFF" />
+        <SolidColorBrush x:Key="FwText" Color="#F3F4F6" />
+        <SolidColorBrush x:Key="FwSubtle" Color="#9AA1AC" />
+        <SolidColorBrush x:Key="FwDivider" Color="#1AFFFFFF" />
+        <SolidColorBrush x:Key="FwHover" Color="#12FFFFFF" />
+        <SolidColorBrush x:Key="FwInput" Color="#12FFFFFF" />
+        <SolidColorBrush x:Key="FwSelected" Color="#4D60A5FA" />
+        <SolidColorBrush x:Key="FwSelectedHover" Color="#6660A5FA" />
+        <SolidColorBrush x:Key="FwAccent" Color="#60A5FA" />
+        <SolidColorBrush x:Key="FwError" Color="#FF99A4" />
+        <SolidColorBrush x:Key="FwMenuBackground" Color="#2B2B2B" />
+        <SolidColorBrush x:Key="FwMenuBorder" Color="#3D3D3D" />
+        <SolidColorBrush x:Key="FwMenuHover" Color="#14FFFFFF" />
+        <!-- 앱 공용 스크롤바 스타일이 쓰는 색. 설정 창 테마 대신 위젯 스타일을 따르게 여기서 덮어쓴다. -->
+        <SolidColorBrush x:Key="StrongStrokeBrush" Color="#50FFFFFF" />
+        <SolidColorBrush x:Key="SubtleTextBrush" Color="#9AA1AC" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#60A5FA" />
+
+        <FontFamily x:Key="FwIconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    </Window.Resources>
+
+    <Window.Styles>
+        <!-- 도구 모음 아이콘 버튼 (뒤로 / 앞으로 / 위로 / 새로 고침) -->
+        <Style Selector="Button.fw-tool">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource FwText}" />
+            <Setter Property="FontFamily" Value="{DynamicResource FwIconFont}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Button">
+                    <Border Name="Face" Background="Transparent" CornerRadius="4">
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}" FontFamily="{TemplateBinding FontFamily}"
+                                          FontSize="{TemplateBinding FontSize}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.fw-tool:pointerover /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource FwHover}" />
+        </Style>
+        <Style Selector="Button.fw-tool:pressed /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource FwInput}" />
+        </Style>
+        <Style Selector="Button.fw-tool:disabled">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+
+        <!-- 평평한 버튼 (주소 표시줄 칸, 열 머리글, 폴더 추가) -->
+        <Style Selector="Button.fw-flat">
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource FwText}" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Button">
+                    <Border Name="Face" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.fw-flat:pointerover /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource FwHover}" />
+        </Style>
+        <Style Selector="Button.fw-flat:pressed /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource FwInput}" />
+        </Style>
+
+        <!-- 열 경계: 끌어서 확장자 열 너비를 바꾼다 -->
+        <Style Selector="Thumb.fw-grip">
+            <Setter Property="Cursor" Value="SizeWestEast" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Thumb">
+                    <Border Background="Transparent">
+                        <Border Width="1" Margin="0,6" Background="{DynamicResource FwDivider}" HorizontalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+
+        <!-- 목록: 스크롤바가 내용 위에 폭 6으로 겹쳐 뜨는 ScrollViewer (머리글과 줄의 열이 어긋나지 않게).
+             스크롤바는 템플릿 부모인 ScrollViewer에 스스로 연결된다. -->
+        <Style Selector="ListBox.fw-list">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="ListBox">
+                    <ScrollViewer Name="PART_ScrollViewer" Focusable="False" Padding="{TemplateBinding Padding}"
+                                  HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.fw-list ScrollViewer">
+            <Setter Property="Template">
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid Background="{TemplateBinding Background}">
+                        <ScrollContentPresenter Name="PART_ContentPresenter" Margin="{TemplateBinding Padding}" />
+                        <ScrollBar Name="PART_VerticalScrollBar" Orientation="Vertical" HorizontalAlignment="Right"
+                                   Width="6" MinWidth="6" Margin="0,2,2,2" AllowAutoHide="False" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+
+        <!-- 앱 공용 스크롤바 스타일(폭 8)이 템플릿 안의 값보다 우선하므로 폭 6은 여기서 다시 정한다 -->
+        <Style Selector="ListBox.fw-list ScrollBar:vertical">
+            <Setter Property="Width" Value="6" />
+            <Setter Property="MinWidth" Value="6" />
+        </Style>
+
+        <!-- 파일 목록 한 줄: 마우스를 올리면 옅게, 선택하면 강조색 (끌어 놓을 폴더 테두리는 줄 안의 Border.drop) -->
+        <Style Selector="ListBox.fw-files ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource FwText}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border Name="Face" Margin="4,0" CornerRadius="4" BorderThickness="1"
+                            Background="Transparent" BorderBrush="Transparent">
+                        <ContentPresenter Name="Content" Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.fw-files ListBoxItem:pointerover /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource FwHover}" />
+        </Style>
+        <Style Selector="ListBox.fw-files ListBoxItem:selected /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource FwSelected}" />
+        </Style>
+        <Style Selector="ListBox.fw-files ListBoxItem:selected:pointerover /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource FwSelectedHover}" />
+        </Style>
+
+        <!-- 왼쪽 폴더 목록 한 줄: 지금 연 폴더는 왼쪽에 강조색 막대 -->
+        <Style Selector="ListBox.fw-sidebar ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource FwText}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Panel Margin="4,1">
+                        <Border Name="Face" CornerRadius="4" BorderThickness="1" Background="Transparent" BorderBrush="Transparent">
+                            <ContentPresenter Name="Content" Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <Border Name="Pill" Width="3" Height="14" CornerRadius="1.5" HorizontalAlignment="Left"
+                                Background="{DynamicResource FwAccent}" IsVisible="False" />
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.fw-sidebar ListBoxItem:pointerover /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource FwHover}" />
+        </Style>
+        <Style Selector="ListBox.fw-sidebar ListBoxItem:selected /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource FwInput}" />
+        </Style>
+        <Style Selector="ListBox.fw-sidebar ListBoxItem:selected /template/ Border#Pill">
+            <Setter Property="IsVisible" Value="True" />
+        </Style>
+
+        <!-- 끌어 놓을 폴더: 줄 안의 Border에 drop 클래스가 붙는다 -->
+        <Style Selector="Border.drop">
+            <Setter Property="Background" Value="{DynamicResource FwSelected}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource FwAccent}" />
+        </Style>
+
+        <!-- 이름 바꾸기 입력 상자 -->
+        <Style Selector="TextBox.fw-rename">
+            <Setter Property="Foreground" Value="{DynamicResource FwText}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource FwText}" />
+            <Setter Property="Background" Value="{DynamicResource FwMenuBackground}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource FwAccent}" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="3,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="TextBox">
+                    <Border Name="Face" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource FwAccent}"
+                            BorderThickness="1" CornerRadius="3">
+                        <ScrollViewer Name="PART_ScrollViewer" Margin="{TemplateBinding Padding}" Focusable="False" VerticalAlignment="Center"
+                                      HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden">
+                            <TextPresenter Name="PART_TextPresenter"
+                                           Text="{TemplateBinding Text, Mode=TwoWay}"
+                                           CaretIndex="{TemplateBinding CaretIndex}"
+                                           SelectionStart="{TemplateBinding SelectionStart}"
+                                           SelectionEnd="{TemplateBinding SelectionEnd}"
+                                           SelectionBrush="{TemplateBinding SelectionBrush}"
+                                           SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                                           CaretBrush="{TemplateBinding CaretBrush}" />
+                        </ScrollViewer>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <Border Name="Card" CornerRadius="8" BorderThickness="1"
+                Background="{DynamicResource FwBackground}" BorderBrush="{DynamicResource FwBorder}"
+                TextElement.Foreground="{DynamicResource FwText}">
+            <DockPanel>
+                <!-- 도구 모음: 뒤로 / 앞으로 / 위로 + 주소 + 새로 고침 -->
+                <DockPanel DockPanel.Dock="Top" Margin="6,6,6,4" Height="30">
+                    <Button Classes="fw-tool" Content="&#xE72B;" Command="{Binding GoBackCommand}"
+                            ToolTip.Tip="{l:T File.Tool.Back.Tip}" AutomationProperties.Name="{l:T File.Tool.Back}" />
+                    <Button Classes="fw-tool" Content="&#xE72A;" Command="{Binding GoForwardCommand}"
+                            ToolTip.Tip="{l:T File.Tool.Forward.Tip}" AutomationProperties.Name="{l:T File.Tool.Forward}" />
+                    <Button Classes="fw-tool" Content="&#xE74A;" Command="{Binding GoUpCommand}"
+                            ToolTip.Tip="{l:T File.Tool.Up.Tip}" AutomationProperties.Name="{l:T File.Tool.Up}" />
+                    <Button DockPanel.Dock="Right" Classes="fw-tool" Content="&#xE72C;" Command="{Binding RefreshCommand}"
+                            ToolTip.Tip="{l:T File.Tool.Refresh.Tip}" AutomationProperties.Name="{l:T File.Tool.Refresh}"
+                            Margin="4,0,0,0" />
+                    <!-- 주소: 칸을 누르면 그 폴더로. 길면 앞쪽이 잘리고 지금 폴더 쪽이 보인다. -->
+                    <Border CornerRadius="4" Background="{DynamicResource FwInput}" Margin="6,0,0,0" ClipToBounds="True"
+                            ToolTip.Tip="{Binding CurrentPath}">
+                        <ScrollViewer Name="CrumbScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                      Focusable="False" Margin="2,0">
+                            <ItemsControl ItemsSource="{Binding Breadcrumbs}" Focusable="False" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:BreadcrumbViewModel">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE76C;" FontFamily="{DynamicResource FwIconFont}" FontSize="8"
+                                                       Foreground="{DynamicResource FwSubtle}" VerticalAlignment="Center" Margin="2,1,2,0"
+                                                       IsVisible="{Binding !IsFirst}" />
+                                            <Button Classes="fw-flat" Content="{Binding Name}" Height="24"
+                                                    Click="OnCrumbClick" AutomationProperties.Name="{Binding Name}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </DockPanel>
+
+                <!-- 상태 표시줄: 항목 수 · 선택 수 · 방금 실패한 동작 -->
+                <Grid DockPanel.Dock="Bottom" Height="24" Margin="12,0,12,2">
+                    <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource FwSubtle}" FontSize="11.5" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Error}" Foreground="{DynamicResource FwError}" FontSize="11.5" VerticalAlignment="Center"
+                               HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxWidth="400" ToolTip.Tip="{Binding Error}" />
+                </Grid>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <!-- 왼쪽 목록은 위젯 너비를 따라가되 너무 좁거나 넓어지지 않게 -->
+                        <ColumnDefinition Width="3*" MinWidth="96" MaxWidth="170" />
+                        <ColumnDefinition Width="1" />
+                        <ColumnDefinition Width="7*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 왼쪽: 고른 폴더들 -->
+                    <DockPanel>
+                        <Button DockPanel.Dock="Bottom" Classes="fw-flat" Height="28" Margin="4,2,4,4" Padding="10,0"
+                                Click="OnAddFolderClick" ToolTip.Tip="{l:T File.AddFolder.Tip}"
+                                AutomationProperties.Name="{l:T File.AddFolder}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" FontFamily="{DynamicResource FwIconFont}" FontSize="11" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource FwSubtle}" />
+                                <TextBlock Text="{l:T File.AddFolder}" Margin="10,0,0,0" Foreground="{DynamicResource FwSubtle}"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Button>
+                        <ListBox Name="SidebarList" Classes="fw-list fw-sidebar" ItemsSource="{Binding Folders}"
+                                 SelectedItem="{Binding CurrentRoot, Mode=OneWay}"
+                                 Padding="0,2" AutomationProperties.Name="{l:T File.List.Folders}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SidebarFolderViewModel">
+                                    <Panel Height="28" Opacity="{Binding RowOpacity}" ToolTip.Tip="{Binding ToolTip}"
+                                           AutomationProperties.Name="{Binding Name}">
+                                        <!-- 끌어 놓을 폴더면 Classes.drop (다음 태스크) -->
+                                        <Border Classes.drop="{Binding IsDropTarget}" CornerRadius="4" BorderThickness="1"
+                                                IsHitTestVisible="False" />
+                                        <Image Source="{Binding Icon}" Width="16" Height="16" HorizontalAlignment="Left" Margin="10,0,0,0"
+                                               RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                        <TextBlock Text="{Binding Name}" Margin="34,0,6,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </Panel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+
+                    <Border Grid.Column="1" Background="{DynamicResource FwDivider}" />
+
+                    <!-- 오른쪽: 자세히 보기 (이름 · 확장자) -->
+                    <Grid Grid.Column="2">
+                        <DockPanel>
+                            <!-- 확장자 칸은 ExtensionColumn 너비 (이름 칸이 나머지) -->
+                            <Grid DockPanel.Dock="Top" Height="28" Margin="4,0" ColumnDefinitions="*,Auto">
+                                <Button Classes="fw-flat" Padding="8,0" HorizontalContentAlignment="Stretch"
+                                        Command="{Binding SortCommand}" CommandParameter="{x:Static files:FileSortColumn.Name}"
+                                        ToolTip.Tip="{l:T File.Column.SortName}" AutomationProperties.Name="{l:T File.Column.Name}">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding NameSortGlyph}" FontFamily="{DynamicResource FwIconFont}"
+                                                   FontSize="8" Foreground="{DynamicResource FwSubtle}" VerticalAlignment="Center" Margin="4,1,4,0" />
+                                        <TextBlock Text="{l:T File.Column.Name}" Foreground="{DynamicResource FwSubtle}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Button>
+                                <Panel Name="ExtensionHeader" Grid.Column="1" Width="{Binding ExtensionColumn}">
+                                    <Button Classes="fw-flat" Padding="8,0" Margin="0,0,10,0" HorizontalContentAlignment="Stretch"
+                                            HorizontalAlignment="Stretch"
+                                            Command="{Binding SortCommand}" CommandParameter="{x:Static files:FileSortColumn.Extension}"
+                                            ToolTip.Tip="{l:T File.Column.SortExtension}" AutomationProperties.Name="{l:T File.Column.Extension}">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding ExtensionSortGlyph}" FontFamily="{DynamicResource FwIconFont}"
+                                                       FontSize="8" Foreground="{DynamicResource FwSubtle}" VerticalAlignment="Center" Margin="4,1,0,0" />
+                                            <TextBlock Text="{l:T File.Column.Extension}" Foreground="{DynamicResource FwSubtle}" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </Button>
+                                    <Thumb Name="ColumnGrip" Classes="fw-grip" Width="9" Margin="-5,0,0,0" HorizontalAlignment="Left"
+                                           ToolTip.Tip="{l:T File.Column.DragTip}" />
+                                </Panel>
+                            </Grid>
+
+                            <ListBox Name="FileList" Classes="fw-list fw-files" ItemsSource="{Binding Items}" SelectionMode="Multiple"
+                                     Padding="0,0,0,4" IsTextSearchEnabled="True" AutomationProperties.Name="{l:T File.List.Files}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:FileItemViewModel">
+                                        <Panel Height="26" Opacity="{Binding RowOpacity}">
+                                            <!-- 끌어 놓을 폴더면 Classes.drop (다음 태스크) -->
+                                            <Border Classes.drop="{Binding IsDropTarget}" CornerRadius="4" BorderThickness="1"
+                                                    IsHitTestVisible="False" />
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right"
+                                                        Width="{Binding $parent[ListBox].((vm:FileWidgetViewModel)DataContext).ExtensionColumn}">
+                                                    <TextBlock Text="{Binding Extension}" Margin="8,0,14,0" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource FwSubtle}" />
+                                                </Border>
+                                                <Panel>
+                                                    <Image Source="{Binding Icon}" Width="16" Height="16" HorizontalAlignment="Left" Margin="8,0,0,0"
+                                                           RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                                    <TextBlock Text="{Binding DisplayName}" Margin="32,0,8,0" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </Panel>
+                                            </DockPanel>
+                                            <!-- 이름 바꾸기: 확장자까지 포함한 전체 이름을 고친다 (이름 부분만 선택된 채로 시작, 다음 태스크) -->
+                                            <TextBox Classes="fw-rename" Margin="28,1,12,1" IsVisible="{Binding IsRenaming}"
+                                                     AutomationProperties.Name="{l:T File.Rename.NewName}" />
+                                        </Panel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                        <!-- 빈 폴더 / 열 수 없는 폴더 안내 -->
+                        <TextBlock Text="{Binding Message}" Foreground="{DynamicResource FwSubtle}" TextWrapping="Wrap" TextAlignment="Center"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsHitTestVisible="False"
+                                   IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </Grid>
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <!-- 편집 모드: 안을 끌면 이동, 가장자리를 끌면 크기 조절. 그동안 파일은 누를 수 없다 (덮개가 클릭을 받는다). -->
+        <Grid Name="EditOverlay" IsVisible="False" Background="#33000000">
+            <Border CornerRadius="8" BorderThickness="2" BorderBrush="{DynamicResource FwAccent}" IsHitTestVisible="False" />
+            <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="8,8,8,0" Background="{DynamicResource FwAccent}"
+                    CornerRadius="8" Padding="8,2" IsHitTestVisible="False">
+                <TextBlock Text="{l:T Image.EditHint}" FontSize="11" Foreground="White" TextTrimming="CharacterEllipsis" />
+            </Border>
+            <Path Data="M 14,0 L 14,14 L 0,14 Z" Fill="{DynamicResource FwAccent}"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4" IsHitTestVisible="False" />
+        </Grid>
+    </Grid>
+</Window>

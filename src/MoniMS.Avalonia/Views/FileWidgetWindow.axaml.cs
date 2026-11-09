@@ -1,0 +1,242 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.VisualTree;
+using MoniMS.Avalonia.Services;
+using MoniMS.Avalonia.ViewModels;
+using MoniMS.Core.Files;
+using MoniMS.Core.Presets;
+
+namespace MoniMS.Avalonia.Views;
+
+/// <summary>
+/// 파일 위젯 창 (WPF FileWidgetWindow를 옮긴 것): 파일 탐색기의 "자세히" 보기를 줄인 모양. 이 클래스는 보기(모양·목록·편집 모드)까지다.
+/// 마우스·키보드·이름 바꾸기, 우클릭 메뉴, 끌어 놓기는 다음 태스크에서 붙는다.
+/// 편집 모드에서는 안을 끌면 이동, 가장자리를 끌면 크기 조절 (사진 위젯과 같은 방식, 비율은 자유).
+/// 위치·크기·OS 창 기능은 FileWidgetController가 정한다.
+/// </summary>
+// _drag는 창이 닫힐 때(Closed) 해제한다. 창 자체는 IDisposable이 아니다.
+#pragma warning disable CA1001
+public partial class FileWidgetWindow : Window
+#pragma warning restore CA1001
+{
+    /// <summary>표시할 내용. 디자이너/런타임 로더용 기본 생성자에서는 null.</summary>
+    private readonly FileWidgetViewModel? _vm;
+
+    private readonly IFileSidebar? _sidebar;
+    private readonly IDialogService? _dialogs;
+
+    /// <summary>편집 모드의 이동·크기 조절 (비율은 자유, 최소 크기만 지킨다).</summary>
+    private readonly WidgetEditDrag _drag;
+
+    private bool _editMode;
+    private (WidgetStyle, Color, double)? _appliedStyle;
+
+    /// <summary>왼쪽 목록에서 마우스 버튼을 누르고 있는 동안 (선택이 바뀌어도 키보드 이동으로 보지 않는다).</summary>
+    private bool _sidebarPressed;
+
+    public FileWidgetWindow()
+    {
+        InitializeComponent();
+        _drag = new WidgetEditDrag(this, (start, edge, dx, dy, scale) =>
+            WidgetResize.FreeRect(start, edge, dx, dy,
+                (int)Math.Ceiling(FileWidgetLayout.MinWidth * scale), (int)Math.Ceiling(FileWidgetLayout.MinHeight * scale)));
+        _drag.Finished += (_, _) => MovedOrResized?.Invoke(this, EventArgs.Empty);
+        Closed += (_, _) => _drag.Dispose();
+
+        FileList.SelectionChanged += (_, _) => UpdateSelectedCount();
+        FileList.SizeChanged += (_, e) =>
+        {
+            if (_vm is not null)
+                _vm.ListWidth = e.NewSize.Width;
+        };
+        // 왼쪽 목록: 누름·놓음은 목록이 처리하기 전에 알아야 하므로 터널링으로 듣는다
+        SidebarList.AddHandler(PointerPressedEvent, (_, _) => _sidebarPressed = true, RoutingStrategies.Tunnel, handledEventsToo: true);
+        SidebarList.AddHandler(PointerReleasedEvent, OnSidebarPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
+        SidebarList.AddHandler(PointerCaptureLostEvent, (_, _) => _sidebarPressed = false, RoutingStrategies.Tunnel, handledEventsToo: true);
+        SidebarList.SelectionChanged += OnSidebarSelectionChanged;
+        ColumnGrip.DragDelta += OnColumnGripDrag;
+        ColumnGrip.DragCompleted += OnColumnGripDone;
+        // 주소가 길면 지금 폴더 쪽(오른쪽 끝)이 보이게
+        CrumbScroller.ScrollChanged += (_, e) =>
+        {
+            if (e.ExtentDelta.X != 0 || e.ViewportDelta.X != 0)
+                CrumbScroller.Offset = new Vector(Math.Max(0, CrumbScroller.Extent.Width - CrumbScroller.Viewport.Width), 0);
+        };
+    }
+
+    public FileWidgetWindow(FileWidgetViewModel vm, IFileSidebar sidebar, IDialogService dialogs) : this()
+    {
+        _vm = vm;
+        _sidebar = sidebar;
+        _dialogs = dialogs;
+        DataContext = vm;
+        vm.ItemsLoaded += OnItemsLoaded;
+        Closed += (_, _) => vm.ItemsLoaded -= OnItemsLoaded;
+    }
+
+    /// <summary>이동이나 크기 조절을 마쳤을 때 (편집 모드).</summary>
+    public event EventHandler? MovedOrResized;
+
+    // ================= 모양 =================
+
+    /// <param name="backgroundOpacity">배경만의 불투명도. 글자·아이콘은 그대로.</param>
+    public void ApplyStyle(WidgetStyle style, Color accent, double backgroundOpacity)
+    {
+        // 강조색 변경 알림은 자주 오는데 대부분 위젯과 상관없다. 같으면 다시 그리지 않는다.
+        if (_appliedStyle == (style, accent, backgroundOpacity))
+            return;
+        _appliedStyle = (style, accent, backgroundOpacity);
+        var light = style == WidgetStyle.Light;
+        // 배경/테두리는 "불투명도 100%일 때"의 색. 유리 스타일은 100%여도 반투명.
+        var (bg, border, text, subtle, divider, hover, input) = style switch
+        {
+            WidgetStyle.Light => ("#FFF9FAFB", "#1F000000", "#FF1A1A1A", "#FF5F6672", "#14000000", "#0C000000", "#0A000000"),
+            WidgetStyle.Glass => ("#66000000", "#40FFFFFF", "#FFFFFFFF", "#FFD6DCE5", "#26FFFFFF", "#1AFFFFFF", "#1AFFFFFF"),
+            _ => ("#FF1F2023", "#33FFFFFF", "#FFF3F4F6", "#FF9AA1AC", "#1AFFFFFF", "#12FFFFFF", "#12FFFFFF"),
+        };
+        var opacity = Math.Clamp(backgroundOpacity, 0, 1);
+
+        // 완전히 투명한 픽셀은 클릭이 바탕화면으로 빠져나가므로 아주 조금은 남긴다 (눈에는 안 보임)
+        WidgetBrushes.Set(this, "FwBackground", WidgetBrushes.CardBackground(bg, opacity));
+        WidgetBrushes.Set(this, "FwBorder", WidgetBrushes.CardBorder(border, opacity));
+        WidgetBrushes.Set(this, "FwText", Color.Parse(text));
+        WidgetBrushes.Set(this, "FwSubtle", Color.Parse(subtle));
+        WidgetBrushes.Set(this, "FwDivider", Color.Parse(divider));
+        WidgetBrushes.Set(this, "FwHover", Color.Parse(hover));
+        WidgetBrushes.Set(this, "FwInput", Color.Parse(input));
+        WidgetBrushes.Set(this, "FwSelected", Color.FromArgb(light ? (byte)0x38 : (byte)0x55, accent.R, accent.G, accent.B));
+        WidgetBrushes.Set(this, "FwSelectedHover", Color.FromArgb(light ? (byte)0x4C : (byte)0x70, accent.R, accent.G, accent.B));
+        WidgetBrushes.Set(this, "FwAccent", accent);
+        WidgetBrushes.Set(this, "FwError", light ? Color.Parse("#FFC42B1C") : Color.Parse("#FFFF99A4"));
+        // 메뉴·이름 입력 상자는 배경이 비치면 읽기 어려우므로 항상 불투명
+        WidgetBrushes.Set(this, "FwMenuBackground", light ? Color.Parse("#FFF9F9F9") : Color.Parse("#FF2B2B2B"));
+        WidgetBrushes.Set(this, "FwMenuBorder", light ? Color.Parse("#FFE0E0E0") : Color.Parse("#FF3D3D3D"));
+        WidgetBrushes.Set(this, "FwMenuHover", light ? Color.Parse("#0F000000") : Color.Parse("#14FFFFFF"));
+        // 앱 공용 스크롤바 색
+        WidgetBrushes.Set(this, "StrongStrokeBrush", light ? Color.Parse("#40000000") : Color.Parse("#50FFFFFF"));
+        WidgetBrushes.Set(this, "SubtleTextBrush", Color.Parse(subtle));
+        WidgetBrushes.Set(this, "AccentBrush", accent);
+    }
+
+    public void SetEditMode(bool enabled)
+    {
+        _drag.IsEditMode = enabled; // 끄면 진행 중인 크기 조절도 끝낸다
+        _editMode = enabled;
+        EditOverlay.IsVisible = enabled;
+    }
+
+    // ================= 목록 =================
+
+    /// <summary>선택한 항목 (목록 순서).</summary>
+    internal IReadOnlyList<FileItemViewModel> SelectedItems()
+    {
+        if (_vm is null || FileList.SelectedItems is not { } selectedItems)
+            return [];
+        var selected = new HashSet<object>(selectedItems.Cast<object>());
+        return _vm.Items.Where(selected.Contains).ToList();
+    }
+
+    private void UpdateSelectedCount()
+    {
+        if (_vm is not null)
+            _vm.SelectedCount = FileList.SelectedItems?.Count ?? 0;
+    }
+
+    /// <summary>폴더를 다시 읽은 뒤: 고를 항목을 고르고 보이게 한다. (이름 바꾸기 시작과 키보드 초점은 다음 태스크)</summary>
+    private void OnItemsLoaded(object? sender, ItemsLoadedEventArgs e)
+    {
+        if (_vm is null)
+            return;
+        if (e.Select.Count > 0)
+        {
+            var wanted = new HashSet<string>(e.Select, StringComparer.OrdinalIgnoreCase);
+            FileList.SelectedItems?.Clear();
+            FileItemViewModel? first = null;
+            foreach (var item in _vm.Items.Where(i => wanted.Contains(i.Path)))
+            {
+                FileList.SelectedItems?.Add(item);
+                first ??= item;
+            }
+            if (first is not null)
+                FileList.ScrollIntoView(first);
+        }
+        else if (!e.SameFolder)
+        {
+            // 다른 폴더: 맨 위부터
+            if (_vm.Items.Count > 0)
+                FileList.ScrollIntoView(_vm.Items[0]);
+        }
+        UpdateSelectedCount();
+    }
+
+    /// <summary>왼쪽 목록의 줄을 누르면 그 폴더로 (놓을 때). 편집 모드에서는 덮개가 막는다.</summary>
+    private void OnSidebarPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        _sidebarPressed = false;
+        if (_editMode || _vm is null || e.InitialPressMouseButton != MouseButton.Left)
+            return;
+        if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is not { DataContext: SidebarFolderViewModel folder })
+            return;
+        if (!FileTransferRules.PathsEqual(folder.Path, _vm.CurrentPath))
+            _vm.Navigate(folder.Path);
+    }
+
+    /// <summary>키보드(화살표)로 왼쪽 목록을 옮겨 다닐 때.</summary>
+    private void OnSidebarSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_vm is not null && SidebarList.IsKeyboardFocusWithin && !_sidebarPressed &&
+            SidebarList.SelectedItem is SidebarFolderViewModel folder && !ReferenceEquals(folder, _vm.CurrentRoot))
+            _vm.Navigate(folder.Path);
+    }
+
+    private void OnCrumbClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: BreadcrumbViewModel crumb })
+            _vm?.Navigate(crumb.Path);
+    }
+
+    /// <summary>폴더 추가 (다음 태스크의 FileWidgetActions가 이 연결을 대신한다).</summary>
+    private async void OnAddFolderClick(object? sender, RoutedEventArgs e)
+    {
+        if (_dialogs is null || _sidebar is null)
+            return;
+        var folders = await _dialogs.PickFoldersAsync();
+        if (folders.Count > 0)
+            _sidebar.AddFolders(folders);
+    }
+
+    private void OnColumnGripDrag(object? sender, VectorEventArgs e) =>
+        _vm?.ResizeExtensionColumn(_vm.ExtensionColumn - e.Vector.X);
+
+    private void OnColumnGripDone(object? sender, VectorEventArgs e) => _vm?.CommitColumnWidth();
+
+    // ---------------- 이동·크기 조절 (편집 모드) ----------------
+
+    protected override void OnPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPointerPressed(e);
+        _drag.OnPressed(e);
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        _drag.OnMoved(e);
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        _drag.OnReleased(e);
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        _drag.OnCaptureLost();
+    }
+}

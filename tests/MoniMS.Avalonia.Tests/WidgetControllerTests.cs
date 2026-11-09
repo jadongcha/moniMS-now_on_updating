@@ -38,7 +38,7 @@ public sealed class WidgetControllerTests : IDisposable
 
     private InfoWidgetController Info() => TestControllers.Info(_settings);
     private ImageWidgetController Image() => TestControllers.Image(_settings, _images);
-    private FileWidgetController Files() => new(_settings, NullLogger<FileWidgetController>.Instance);
+    private FileWidgetController Files() => TestControllers.Files(_settings);
     private MediaWidgetController Media() => TestControllers.Media(_settings);
 
     /// <summary>디스크에서 설정을 다시 읽어, 정말 저장됐는지 확인한다.</summary>

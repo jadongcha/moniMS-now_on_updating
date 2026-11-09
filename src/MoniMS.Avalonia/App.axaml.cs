@@ -64,6 +64,7 @@ public partial class App : Application
         _services.GetRequiredService<InfoWidgetController>().Initialize();
         _services.GetRequiredService<ImageWidgetController>().Initialize();
         _services.GetRequiredService<MediaWidgetController>().Initialize();
+        _services.GetRequiredService<FileWidgetController>().Initialize();
 
         var windows = _services.GetRequiredService<WindowService>();
         _instance.ActivateRequested += (_, _) => Dispatcher.UIThread.Post(windows.ShowManager);

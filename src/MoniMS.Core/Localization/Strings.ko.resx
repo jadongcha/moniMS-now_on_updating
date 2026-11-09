@@ -209,6 +209,24 @@
   <data name="Widget.Gateway" xml:space="preserve"><value>{0} · 게이트웨이 {1}</value></data>
   <data name="Widget.EditHint" xml:space="preserve"><value>끌어서 옮기기 · 트레이 메뉴에서 마치기</value></data>
   <data name="Image.EditHint" xml:space="preserve"><value>끌어서 옮기기 · 가장자리를 끌어 크기 조절</value></data>
+  <data name="File.Tool.Back" xml:space="preserve"><value>뒤로</value></data>
+  <data name="File.Tool.Back.Tip" xml:space="preserve"><value>뒤로 (Alt+←)</value></data>
+  <data name="File.Tool.Forward" xml:space="preserve"><value>앞으로</value></data>
+  <data name="File.Tool.Forward.Tip" xml:space="preserve"><value>앞으로 (Alt+→)</value></data>
+  <data name="File.Tool.Up" xml:space="preserve"><value>위로</value></data>
+  <data name="File.Tool.Up.Tip" xml:space="preserve"><value>상위 폴더로 (Alt+↑)</value></data>
+  <data name="File.Tool.Refresh" xml:space="preserve"><value>새로 고침</value></data>
+  <data name="File.Tool.Refresh.Tip" xml:space="preserve"><value>새로 고침 (F5)</value></data>
+  <data name="File.AddFolder" xml:space="preserve"><value>폴더 추가</value></data>
+  <data name="File.AddFolder.Tip" xml:space="preserve"><value>이 목록에 폴더 추가</value></data>
+  <data name="File.List.Folders" xml:space="preserve"><value>폴더</value></data>
+  <data name="File.List.Files" xml:space="preserve"><value>파일</value></data>
+  <data name="File.Column.Name" xml:space="preserve"><value>이름</value></data>
+  <data name="File.Column.Extension" xml:space="preserve"><value>확장자</value></data>
+  <data name="File.Column.SortName" xml:space="preserve"><value>이름순 정렬</value></data>
+  <data name="File.Column.SortExtension" xml:space="preserve"><value>확장자순 정렬</value></data>
+  <data name="File.Column.DragTip" xml:space="preserve"><value>끌어서 너비 조절</value></data>
+  <data name="File.Rename.NewName" xml:space="preserve"><value>새 이름</value></data>
   <data name="Image.Error.LoadFailed" xml:space="preserve"><value>'{0}'을(를) 열 수 없습니다. 손상되었거나 지원하지 않는 형식일 수 있습니다.</value></data>
   <data name="Media.Widget.Empty.Title" xml:space="preserve"><value>재생 중인 곡 없음</value></data>
   <data name="Media.Widget.Empty.Hint" xml:space="preserve"><value>Spotify, YouTube, YouTube Music에서 음악을 재생해 보세요</value></data>

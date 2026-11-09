@@ -296,6 +296,12 @@ internal static class TestControllers
     public static MediaWidgetController Media(ISettingsStore settings) =>
         new(settings, new FakeTheme(), new MediaWidgetViewModel(new FakeMedia(), new FakeVolume()), new FakeWidgetPlatform(),
             new FakeCapabilities(), NullLogger<MediaWidgetController>.Instance);
+
+    /// <summary>창 기능은 가짜로 채운 파일 위젯 컨트롤러. Initialize를 부르지 않으면 창이 생기지 않는다.</summary>
+    public static FileWidgetController Files(ISettingsStore settings) =>
+        new(settings, new FakeTheme(), new FileWidgetViewModel(new FileIconCache(new FakeFileIcons()), new FakeFileShell(), NaturalNameComparer.Instance,
+            NullLogger<FileWidgetViewModel>.Instance), new FakeFileShell(), new FakeDialogs(), new FakeCapabilities(), new FakeWidgetPlatform(),
+            NullLogger<FileWidgetController>.Instance);
 }
 
 internal static class TestLoaders
