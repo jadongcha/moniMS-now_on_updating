@@ -328,16 +328,17 @@ public sealed class FileWidgetDropTests : IDisposable
         list.SelectedItems!.Add(VmOf(window).Items[0]);
         list.SelectedItems.Add(VmOf(window).Items[1]);
         IReadOnlyList<string>? dragged = null;
+        var allowed = DragDropEffects.None;
         window.DragRunner = (_, data, effects) =>
         {
             dragged = FileWidgetWindow.LocalPaths(data.TryGetFiles());
-            Assert.Equal(DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link, effects);
+            allowed = effects;
             return Task.FromResult(DragDropEffects.None);
         };
         var point = CenterOf(Rows(list)[1], window);
 
         window.MouseDown(point, MouseButton.Left);
-        window.MouseMove(point + new Point(10, 0));
+        window.MouseMove(point + new Point(10, 0), RawInputModifiers.LeftMouseButton);
         for (var i = 0; i < 100 && dragged is null; i++)
         {
             Dispatcher.UIThread.RunJobs();
@@ -346,7 +347,58 @@ public sealed class FileWidgetDropTests : IDisposable
         window.MouseUp(point + new Point(10, 0), MouseButton.Left);
 
         Assert.Equal([a, b], dragged);
+        Assert.Equal(DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link, allowed);
         // 끌기가 시작되었으니 놓을 때 선택이 b 하나로 줄지 않는다
         Assert.Equal(["a.txt", "b.txt"], window.SelectedItems().Select(i => i.Name));
+    }
+
+    [AvaloniaFact]
+    public async Task Moving_without_a_button_does_not_start_a_drag()
+    {
+        File_("a.txt");
+        var window = await Ready();
+        var started = 0;
+        window.DragRunner = (_, _, _) =>
+        {
+            started++;
+            return Task.FromResult(DragDropEffects.None);
+        };
+        var point = CenterOf(Rows(ListOf(window))[0], window);
+
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseMove(point + new Point(10, 0)); // 버튼 상태 없음: 놓음 알림을 놓친 경우와 같다
+        Pump(window);
+        await Task.Delay(50);
+        Pump(window);
+        window.MouseMove(point + new Point(20, 0), RawInputModifiers.LeftMouseButton);
+        await Task.Delay(50);
+        Pump(window);
+
+        Assert.Equal(0, started); // 한 번 버튼 없이 움직였으면 누르기는 끝난 것으로 본다
+    }
+
+    [AvaloniaFact]
+    public async Task A_failing_drag_start_is_reported_in_the_status_bar()
+    {
+        File_("a.txt");
+        var window = await Ready();
+        window.DragRunner = (_, _, _) => throw new InvalidOperationException("drag boom");
+        var point = CenterOf(Rows(ListOf(window))[0], window);
+
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseMove(point + new Point(10, 0), RawInputModifiers.LeftMouseButton);
+        await WaitFor(() => VmOf(window).Error is not null);
+
+        Assert.Equal("drag boom", VmOf(window).Error);
+    }
+
+    private static async Task WaitFor(Func<bool> condition)
+    {
+        for (var i = 0; i < 200 && !condition(); i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(5);
+        }
+        Assert.True(condition());
     }
 }

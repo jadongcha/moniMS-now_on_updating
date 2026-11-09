@@ -146,9 +146,14 @@ public partial class FileWidgetWindow
 
     private void OnFilePointerMoved(object? sender, PointerEventArgs e)
     {
-        // 누르는 동안만 _dragStart가 있다 (놓으면 OnFilePointerReleased가 비운다)
         if (_dragStart is not { } drag || _pressedItem is not { } pressed)
             return;
+        // 버튼을 놓았는데 놓음 알림을 못 받은 경우(줄이 사라진 채 목록 밖에서 놓음 등)를 끝낸다
+        if (!e.GetCurrentPoint(FileList).Properties.IsLeftButtonPressed)
+        {
+            _dragStart = null;
+            return;
+        }
         var delta = e.GetPosition(FileList) - drag.Start;
         if (Math.Abs(delta.X) < DragThreshold && Math.Abs(delta.Y) < DragThreshold)
             return;
@@ -178,7 +183,8 @@ public partial class FileWidgetWindow
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // 받는 쪽 오류나 끌기를 시작하지 못한 경우: 끌기만 포기한다
+            // 끌기를 시작하지 못했다: 조용히 넘기지 않고 상태 표시줄로 알린다
+            _vm?.ShowError(ex.Message);
         }
         finally
         {
