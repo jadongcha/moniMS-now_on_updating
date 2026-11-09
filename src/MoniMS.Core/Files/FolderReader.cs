@@ -117,6 +117,13 @@ public static class FolderReader
         return (name[..dot], name[(dot + 1)..].ToLowerInvariant());
     }
 
+    /// <summary>경로의 마지막 부분 (디스크를 읽지 않는다). 드라이브 루트면 경로 그대로.</summary>
+    public static string FolderName(string path)
+    {
+        var fileName = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+        return fileName.Length > 0 ? fileName : path;
+    }
+
     /// <summary>폴더가 항상 위. 이름은 파일 탐색기처럼 숫자를 크기대로 비교한다 (file2 &lt; file10).</summary>
     /// <param name="names">OS에 맞는 이름 비교. 잘못 고르면 파일 관리자와 순서가 달라지므로 기본값을 두지 않는다.</param>
     public static IComparer<FileEntry> GetComparer(FileSortColumn by, bool descending, IFileNameComparer names) =>

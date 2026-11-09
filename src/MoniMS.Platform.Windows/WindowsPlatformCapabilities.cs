@@ -16,4 +16,6 @@ public sealed class WindowsPlatformCapabilities : IPlatformCapabilities
     public bool SupportsMediaSessions => true;
 
     public bool SupportsStartupRegistration => true;
+
+    public bool SupportsFileActions => true;
 }

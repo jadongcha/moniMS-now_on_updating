@@ -1,4 +1,5 @@
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Files;
 using MoniMS.Core.Media;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
@@ -143,4 +144,70 @@ internal sealed class NullWidgetWindowPlatform : IWidgetWindowPlatform
 internal sealed class NullImageDecoder : IFallbackImageDecoder
 {
     public DecodedPixels? Decode(byte[] data, int maxSide) => null;
+}
+
+/// <summary>리눅스 파일 동작은 Phase 6에서 만든다. 그때까지 아무것도 하지 않는다 (화면에서 숨겨져 불리지 않음).</summary>
+internal sealed class NullFileShell : IFileShell
+{
+    // 파일 관리자 설정을 모르면 숨김·보호 파일은 감추고 삭제는 확인한다
+    public FileViewSettings GetViewSettings() => new(false, false, true);
+
+    public Task OpenAsync(string path, nint owner) => Task.CompletedTask;
+
+    public Task OpenWithAsync(string path, nint owner) => Task.CompletedTask;
+
+    public Task OpenFolderAsync(string folder) => Task.CompletedTask;
+
+    public Task RevealAsync(string path) => Task.CompletedTask;
+
+    public Task<bool> TransferAsync(IReadOnlyList<string> sources, string targetFolder, TransferAction action, nint owner) =>
+        Task.FromResult(false);
+
+    public Task<bool> DeleteAsync(IReadOnlyList<string> paths, bool permanently, nint owner) => Task.FromResult(false);
+
+    public string Rename(string path, string newName) =>
+        throw new PlatformNotSupportedException("File actions are not available on this platform yet.");
+
+    public void SetClipboard(IReadOnlyList<string> paths, bool cut)
+    {
+    }
+
+    public (IReadOnlyList<string> Paths, bool Cut) GetClipboard() => ([], false);
+
+    public bool ClipboardHasFiles() => false;
+
+    public void ClearClipboardIfStill(IReadOnlyList<string> paths)
+    {
+    }
+
+    public void CopyPaths(IEnumerable<string> paths)
+    {
+    }
+
+    public void ShowItemsMenu(nint owner, IReadOnlyList<string> paths, int x, int y, bool extended, Func<string, bool>? handleVerb)
+    {
+    }
+
+    public void ShowFolderMenu(nint owner, string folder, int x, int y, bool extended)
+    {
+    }
+
+    public void ShowProperties(nint owner, IReadOnlyList<string> paths)
+    {
+    }
+}
+
+/// <summary>아이콘을 읽을 방법이 아직 없어 아이콘 없이 이름만 보여 준다.</summary>
+internal sealed class NullFileIconSource : IFileIconSource
+{
+    public FileIconRequest CreateRequest(string path, bool isFolder, FileAttributes attributes) =>
+        new(isFolder ? "folder" : "file", path, false, (int)attributes);
+
+    public Task<DecodedPixels?> LoadAsync(FileIconRequest request) => Task.FromResult<DecodedPixels?>(null);
+
+    public Task<string> GetDisplayNameAsync(string path) => Task.FromResult(FolderReader.FolderName(path));
+
+    public void Dispose()
+    {
+    }
 }

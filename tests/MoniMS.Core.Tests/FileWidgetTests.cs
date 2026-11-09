@@ -352,4 +352,18 @@ public sealed class FileWidgetTests : IDisposable
 
         Assert.Null(store.Get(preset.Id)!.FileWidget);
     }
+
+    [Fact]
+    public void FolderName_returns_the_last_part_without_the_trailing_separator()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "Work") + Path.DirectorySeparatorChar;
+        Assert.Equal("Work", FolderReader.FolderName(path));
+    }
+
+    [Fact]
+    public void FolderName_of_a_root_is_the_root()
+    {
+        var root = Path.GetPathRoot(Directory.GetCurrentDirectory())!;
+        Assert.Equal(root, FolderReader.FolderName(root));
+    }
 }

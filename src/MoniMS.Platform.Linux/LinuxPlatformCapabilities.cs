@@ -16,4 +16,6 @@ public sealed class LinuxPlatformCapabilities : IPlatformCapabilities
     public bool SupportsMediaSessions => false;
 
     public bool SupportsStartupRegistration => false;
+
+    public bool SupportsFileActions => false;
 }

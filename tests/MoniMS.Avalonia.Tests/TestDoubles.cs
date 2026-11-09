@@ -5,6 +5,7 @@ using MoniMS.Avalonia.Services;
 using MoniMS.Avalonia.ViewModels;
 using MoniMS.Core;
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Files;
 using MoniMS.Core.Media;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
@@ -42,6 +43,7 @@ internal sealed class FakeCapabilities(bool all = true) : IPlatformCapabilities
     public bool SupportsThemeColors { get; set; } = all;
     public bool SupportsMediaSessions { get; set; } = all;
     public bool SupportsStartupRegistration { get; set; } = all;
+    public bool SupportsFileActions { get; set; } = all;
 }
 
 internal sealed class FakeTheme : IThemeService
@@ -311,6 +313,118 @@ internal sealed class FakeSystemMonitor(StaticSystemInfo? info = null) : ISystem
     public void Stop()
     {
     }
+
+    public void Dispose()
+    {
+    }
+}
+
+/// <summary>파일 동작 대신 호출을 기록한다. Throw에 예외를 넣으면 다음 동작이 그 예외로 실패한다.</summary>
+internal sealed class FakeFileShell : IFileShell
+{
+    public List<string> Calls { get; } = [];
+    public FileViewSettings ViewSettings { get; set; } = new(false, false, true);
+    public IReadOnlyList<string> ClipboardPaths { get; set; } = [];
+    public bool ClipboardCut { get; set; }
+    public Exception? Throw { get; set; }
+    public bool Result { get; set; } = true;
+
+    private void Record(string call)
+    {
+        Calls.Add(call);
+        if (Throw is { } ex)
+            throw ex;
+    }
+
+    public FileViewSettings GetViewSettings() => ViewSettings;
+
+    public Task OpenAsync(string path, nint owner)
+    {
+        Record($"Open {path}");
+        return Task.CompletedTask;
+    }
+
+    public Task OpenWithAsync(string path, nint owner)
+    {
+        Record($"OpenWith {path}");
+        return Task.CompletedTask;
+    }
+
+    public Task OpenFolderAsync(string folder)
+    {
+        Record($"OpenFolder {folder}");
+        return Task.CompletedTask;
+    }
+
+    public Task RevealAsync(string path)
+    {
+        Record($"Reveal {path}");
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> TransferAsync(IReadOnlyList<string> sources, string targetFolder, TransferAction action, nint owner)
+    {
+        Record($"Transfer {action} {string.Join('|', sources)} -> {targetFolder}");
+        return Task.FromResult(Result);
+    }
+
+    public Task<bool> DeleteAsync(IReadOnlyList<string> paths, bool permanently, nint owner)
+    {
+        Record($"Delete{(permanently ? " permanently" : "")} {string.Join('|', paths)}");
+        return Task.FromResult(Result);
+    }
+
+    public string Rename(string path, string newName)
+    {
+        Record($"Rename {path} -> {newName}");
+        return Path.Combine(Path.GetDirectoryName(path) ?? "", newName);
+    }
+
+    public void SetClipboard(IReadOnlyList<string> paths, bool cut)
+    {
+        Record($"SetClipboard {(cut ? "cut" : "copy")} {string.Join('|', paths)}");
+        ClipboardPaths = paths;
+        ClipboardCut = cut;
+    }
+
+    public (IReadOnlyList<string> Paths, bool Cut) GetClipboard() => (ClipboardPaths, ClipboardCut);
+
+    public bool ClipboardHasFiles() => ClipboardPaths.Count > 0;
+
+    public void ClearClipboardIfStill(IReadOnlyList<string> paths)
+    {
+        Calls.Add($"ClearClipboardIfStill {string.Join('|', paths)}");
+        if (ClipboardPaths.SequenceEqual(paths))
+            ClipboardPaths = [];
+    }
+
+    public void CopyPaths(IEnumerable<string> paths) => Record($"CopyPaths {string.Join('|', paths)}");
+
+    public void ShowItemsMenu(nint owner, IReadOnlyList<string> paths, int x, int y, bool extended, Func<string, bool>? handleVerb) =>
+        Record($"ItemsMenu {string.Join('|', paths)} at {x},{y}{(extended ? " extended" : "")}");
+
+    public void ShowFolderMenu(nint owner, string folder, int x, int y, bool extended) =>
+        Record($"FolderMenu {folder} at {x},{y}{(extended ? " extended" : "")}");
+
+    public void ShowProperties(nint owner, IReadOnlyList<string> paths) => Record($"Properties {string.Join('|', paths)}");
+}
+
+/// <summary>아이콘 대신 1×1 픽셀을 돌려준다. Available가 false면 null.</summary>
+internal sealed class FakeFileIcons : IFileIconSource
+{
+    public bool Available { get; set; } = true;
+    public int Loads { get; private set; }
+
+    public FileIconRequest CreateRequest(string path, bool isFolder, FileAttributes attributes) =>
+        new(isFolder ? "folder" : Path.GetExtension(path).ToLowerInvariant(), path, false, (int)attributes);
+
+    public Task<DecodedPixels?> LoadAsync(FileIconRequest request)
+    {
+        Loads++;
+        return Task.FromResult(Available ? new DecodedPixels(1, 1, [0x80, 0x80, 0x80, 0xFF]) : null);
+    }
+
+    public Task<string> GetDisplayNameAsync(string path) => Task.FromResult(FolderReader.FolderName(path));
 
     public void Dispose()
     {

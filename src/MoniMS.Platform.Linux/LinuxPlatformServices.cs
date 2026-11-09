@@ -39,6 +39,8 @@ public static class LinuxPlatformServices
         services.AddSingleton<IStartupRegistration, NullStartupRegistration>();
         services.AddSingleton<IWidgetWindowPlatform, NullWidgetWindowPlatform>();
         services.AddSingleton<IFileNameComparer, NaturalNameComparer>();
+        services.AddSingleton<IFileShell, NullFileShell>();
+        services.AddSingleton<IFileIconSource, NullFileIconSource>();
 
         // SkiaSharp가 못 읽는 형식(TIFF)은 리눅스에서 지원하지 않는다
         services.AddSingleton<IFallbackImageDecoder, NullImageDecoder>();

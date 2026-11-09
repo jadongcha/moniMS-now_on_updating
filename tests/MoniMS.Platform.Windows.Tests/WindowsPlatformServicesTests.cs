@@ -23,6 +23,7 @@ public class WindowsPlatformServicesTests
         Assert.True(c.SupportsThemeColors);
         Assert.True(c.SupportsMediaSessions);
         Assert.True(c.SupportsStartupRegistration);
+        Assert.True(c.SupportsFileActions);
     }
 
     /// <summary>등록이 빠지면 앱 시작 때에야 터지므로 여기서 미리 잡는다.</summary>

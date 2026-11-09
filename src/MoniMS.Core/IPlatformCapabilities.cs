@@ -20,4 +20,7 @@ public interface IPlatformCapabilities
 
     /// <summary>로그인할 때 앱을 자동으로 실행하도록 등록할 수 있는지.</summary>
     bool SupportsStartupRegistration { get; }
+
+    /// <summary>파일 위젯의 열기·복사·삭제·이름 바꾸기·끌어 놓기 같은 파일 동작을 쓸 수 있는지.</summary>
+    bool SupportsFileActions { get; }
 }

@@ -42,6 +42,7 @@ public class NullServicesTests
         Assert.False(c.SupportsThemeColors);
         Assert.False(c.SupportsMediaSessions);
         Assert.False(c.SupportsStartupRegistration);
+        Assert.False(c.SupportsFileActions);
     }
 
     [Fact]
@@ -101,5 +102,49 @@ public class NullServicesTests
         window.SessionLockChanged -= onLock;
 
         Assert.Null(s.GetRequiredService<IFallbackImageDecoder>().Decode([1, 2, 3], 100));
+    }
+
+    [Fact]
+    public void Linux_has_no_file_actions()
+    {
+        using var root = new FakeRoot();
+        using var provider = Build(root);
+        Assert.False(provider.GetRequiredService<IPlatformCapabilities>().SupportsFileActions);
+    }
+
+    [Fact]
+    public async Task Null_file_shell_reports_defaults_and_does_nothing()
+    {
+        using var root = new FakeRoot();
+        using var provider = Build(root);
+        var shell = provider.GetRequiredService<IFileShell>();
+        Assert.Equal(new FileViewSettings(false, false, true), shell.GetViewSettings());
+        Assert.False(await shell.TransferAsync(["a"], "b", TransferAction.Copy, 0));
+        Assert.False(await shell.DeleteAsync(["a"], false, 0));
+        Assert.False(shell.ClipboardHasFiles());
+        Assert.Empty(shell.GetClipboard().Paths);
+        shell.SetClipboard(["a"], false);
+        shell.ClearClipboardIfStill(["a"]);
+        shell.CopyPaths(["a"]);
+        shell.ShowItemsMenu(0, ["a"], 0, 0, false, null);
+        shell.ShowFolderMenu(0, "a", 0, 0, false);
+        shell.ShowProperties(0, ["a"]);
+        await shell.OpenAsync("a", 0);
+        await shell.OpenWithAsync("a", 0);
+        await shell.OpenFolderAsync("a");
+        await shell.RevealAsync("a");
+        Assert.Throws<PlatformNotSupportedException>(() => shell.Rename("a", "b"));
+    }
+
+    [Fact]
+    public async Task Null_icon_source_has_no_icons_and_uses_the_folder_name()
+    {
+        using var root = new FakeRoot();
+        using var provider = Build(root);
+        var icons = provider.GetRequiredService<IFileIconSource>();
+        var path = Path.Combine(Path.GetTempPath(), "Work");
+        var request = icons.CreateRequest(path, true, FileAttributes.Directory);
+        Assert.Null(await icons.LoadAsync(request));
+        Assert.Equal("Work", await icons.GetDisplayNameAsync(path));
     }
 }

@@ -45,4 +45,21 @@ public class WidgetResizeTests
     [InlineData(100, 50, null)]
     public void HitTest_finds_the_edge(int x, int y, ResizeEdge? expected) =>
         Assert.Equal(expected, WidgetResize.HitTest(new SnapRect(0, 0, 200, 100), x, y, 10, 22));
+
+    // 자유 크기 조절: 시작 (100,100,400,300), 최소 260×130
+    private static readonly SnapRect FreeStart = new(100, 100, 400, 300);
+
+    private static SnapRect Free(ResizeEdge e, int dx, int dy) => WidgetResize.FreeRect(FreeStart, e, dx, dy, 260, 130);
+
+    [Fact]
+    public void FreeRect_right_edge_moves_only_right() =>
+        Assert.Equal(new SnapRect(100, 100, 450, 300), Free(ResizeEdge.Right, 50, 0));
+
+    [Fact]
+    public void FreeRect_stops_at_the_minimum_keeping_the_opposite_edge() =>
+        Assert.Equal(new SnapRect(140, 100, 400, 300), Free(ResizeEdge.Left, 1000, 0));
+
+    [Fact]
+    public void FreeRect_corner_moves_both_axes() =>
+        Assert.Equal(new SnapRect(90, 80, 400, 300), Free(ResizeEdge.TopLeft, -10, -20));
 }

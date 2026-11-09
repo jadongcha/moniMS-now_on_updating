@@ -38,6 +38,28 @@ public static class WidgetResize
     }
 
     /// <summary>
+    /// 비율을 지키지 않는 자유 크기 조절 (WPF MediaWidgetWindow.ResizeRect와 같은 규칙).
+    /// 끄는 변만 움직이고 반대 변은 제자리에 있으며, 너비·높이는 최소값보다 작아지지 않는다.
+    /// </summary>
+    public static SnapRect FreeRect(SnapRect start, ResizeEdge edge, int dx, int dy, int minWidth, int minHeight)
+    {
+        bool left = edge is ResizeEdge.Left or ResizeEdge.TopLeft or ResizeEdge.BottomLeft;
+        bool right = edge is ResizeEdge.Right or ResizeEdge.TopRight or ResizeEdge.BottomRight;
+        bool top = edge is ResizeEdge.Top or ResizeEdge.TopLeft or ResizeEdge.TopRight;
+        bool bottom = edge is ResizeEdge.Bottom or ResizeEdge.BottomLeft or ResizeEdge.BottomRight;
+        var (l, t, r, b) = (start.Left, start.Top, start.Right, start.Bottom);
+        if (left)
+            l = Math.Min(start.Left + dx, start.Right - minWidth);
+        if (right)
+            r = Math.Max(start.Right + dx, start.Left + minWidth);
+        if (top)
+            t = Math.Min(start.Top + dy, start.Bottom - minHeight);
+        if (bottom)
+            b = Math.Max(start.Bottom + dy, start.Top + minHeight);
+        return new SnapRect(l, t, r, b);
+    }
+
+    /// <summary>
     /// 점 (x, y)가 창 가장자리 어디에 있는지. 오른쪽 아래 corner×corner가 먼저,
     /// 그다음 edge 폭의 변·모서리. 안쪽이면 null.
     /// </summary>
