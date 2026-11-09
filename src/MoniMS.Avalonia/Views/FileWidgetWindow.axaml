@@ -398,8 +398,9 @@
                                                                TextTrimming="CharacterEllipsis" />
                                                 </Panel>
                                             </DockPanel>
-                                            <!-- 이름 바꾸기: 확장자까지 포함한 전체 이름을 고친다 (이름 부분만 선택된 채로 시작, 다음 태스크) -->
+                                            <!-- 이름 바꾸기: 확장자까지 포함한 전체 이름을 고친다 (이름 부분만 선택된 채로 시작) -->
                                             <TextBox Classes="fw-rename" Margin="28,1,12,1" IsVisible="{Binding IsRenaming}"
+                                                     LostFocus="OnRenameLostFocus"
                                                      AutomationProperties.Name="{l:T File.Rename.NewName}" />
                                         </Panel>
                                     </DataTemplate>

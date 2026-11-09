@@ -246,4 +246,11 @@ Add the folders you want to see on your desktop.</value></data>
   <data name="Media.Widget.Volume.App" xml:space="preserve"><value>{0} volume · click the speaker to mute</value></data>
   <data name="Media.Widget.Volume.Unsupported" xml:space="preserve"><value>MoniMS can't change the volume of {0}. Choose Windows volume in Settings → Media widget.</value></data>
   <data name="Media.Widget.Volume.NoSound" xml:space="preserve"><value>{0} hasn't played any sound yet</value></data>
+  <data name="File.Error.Clipboard" xml:space="preserve"><value>Couldn't use the clipboard: {0}</value></data>
+  <data name="File.Error.IntoItself" xml:space="preserve"><value>The destination folder is inside the folder you're copying or moving.</value></data>
+  <data name="File.Error.NewFolder" xml:space="preserve"><value>Couldn't create a folder here: {0}</value></data>
+  <data name="File.Confirm.OpenMany" xml:space="preserve"><value>Are you sure you want to open all {0} items?</value></data>
+  <data name="File.Confirm.Extension" xml:space="preserve"><value>If you change a file name extension, the file might become unusable.
+
+Are you sure you want to change it?</value></data>
 </root>

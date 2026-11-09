@@ -22,10 +22,13 @@ internal sealed class FakeDialogs : IDialogService
     public IReadOnlyList<string> Folders { get; set; } = [];
     public List<string> Messages { get; } = [];
 
+    /// <summary>설정하면 ConfirmAsync가 이 작업이 끝날 때까지 답하지 않는다 (확인 창이 열려 있는 동안을 흉내).</summary>
+    public TaskCompletionSource<bool>? ConfirmGate { get; set; }
+
     public Task<bool> ConfirmAsync(string message, bool warning = false)
     {
         Messages.Add(message);
-        return Task.FromResult(Confirm);
+        return ConfirmGate?.Task ?? Task.FromResult(Confirm);
     }
 
     public Task<string?> AskTextAsync(string title, string label, string initial) => Task.FromResult(Text);

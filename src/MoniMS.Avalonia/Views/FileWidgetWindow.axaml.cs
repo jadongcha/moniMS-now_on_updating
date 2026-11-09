@@ -14,7 +14,7 @@ namespace MoniMS.Avalonia.Views;
 
 /// <summary>
 /// 파일 위젯 창 (WPF FileWidgetWindow를 옮긴 것): 파일 탐색기의 "자세히" 보기를 줄인 모양. 이 클래스는 보기(모양·목록·편집 모드)까지다.
-/// 마우스·키보드·이름 바꾸기, 우클릭 메뉴, 끌어 놓기는 다음 태스크에서 붙는다.
+/// 마우스·키보드·이름 바꾸기는 FileWidgetWindow.Input.cs, 우클릭 메뉴와 끌어 놓기는 다음 태스크에서 붙는다.
 /// 편집 모드에서는 안을 끌면 이동, 가장자리를 끌면 크기 조절 (사진 위젯과 같은 방식, 비율은 자유).
 /// 위치·크기·OS 창 기능은 FileWidgetController가 정한다.
 /// </summary>
@@ -26,8 +26,7 @@ public partial class FileWidgetWindow : Window
     /// <summary>표시할 내용. 디자이너/런타임 로더용 기본 생성자에서는 null.</summary>
     private readonly FileWidgetViewModel? _vm;
 
-    private readonly IFileSidebar? _sidebar;
-    private readonly IDialogService? _dialogs;
+    private readonly FileWidgetActions? _actions;
 
     /// <summary>편집 모드의 이동·크기 조절 (비율은 자유, 최소 크기만 지킨다).</summary>
     private readonly WidgetEditDrag _drag;
@@ -67,6 +66,7 @@ public partial class FileWidgetWindow : Window
             _gripStart = null; // 열 경계를 놓았는데 완료 알림이 없었던 경우도 끝낸다
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
         SidebarList.SelectionChanged += OnSidebarSelectionChanged;
+        InitInput();
         // 열 너비는 Thumb가 알려 주는 벡터 대신 창 좌표의 포인터 위치로 정한다
         // (열이 넓어지면 손잡이가 왼쪽으로 옮겨 가서 손잡이 기준 좌표가 움직인다)
         ColumnGrip.AddHandler(PointerPressedEvent, OnColumnGripPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
@@ -80,11 +80,10 @@ public partial class FileWidgetWindow : Window
         };
     }
 
-    public FileWidgetWindow(FileWidgetViewModel vm, IFileSidebar sidebar, IDialogService dialogs) : this()
+    public FileWidgetWindow(FileWidgetViewModel vm, FileWidgetActions actions) : this()
     {
         _vm = vm;
-        _sidebar = sidebar;
-        _dialogs = dialogs;
+        _actions = actions;
         DataContext = vm;
         vm.ItemsLoaded += OnItemsLoaded;
         Closed += (_, _) => vm.ItemsLoaded -= OnItemsLoaded;
@@ -158,7 +157,7 @@ public partial class FileWidgetWindow : Window
             _vm.SelectedCount = FileList.SelectedItems?.Count ?? 0;
     }
 
-    /// <summary>폴더를 다시 읽은 뒤: 고를 항목을 고르고 보이게 한다. (이름 바꾸기 시작과 키보드 초점은 다음 태스크)</summary>
+    /// <summary>폴더를 다시 읽은 뒤: 고를 항목을 고르고 보이게 한다. 새 폴더면 이름 바꾸기를 시작하고, 아니면 키보드 초점을 준다.</summary>
     private void OnItemsLoaded(object? sender, ItemsLoadedEventArgs e)
     {
         if (_vm is null)
@@ -174,7 +173,13 @@ public partial class FileWidgetWindow : Window
                 first ??= item;
             }
             if (first is not null)
+            {
                 FileList.ScrollIntoView(first);
+                if (e.Rename)
+                    BeginRename(first);
+                else
+                    FocusItem(first);
+            }
         }
         else if (!e.SameFolder)
         {
@@ -211,14 +216,11 @@ public partial class FileWidgetWindow : Window
             _vm?.Navigate(crumb.Path);
     }
 
-    /// <summary>폴더 추가 (다음 태스크의 FileWidgetActions가 이 연결을 대신한다).</summary>
+    /// <summary>폴더 추가. 실패는 FileWidgetActions가 상태 표시줄로 보내므로 던지지 않는다.</summary>
     private async void OnAddFolderClick(object? sender, RoutedEventArgs e)
     {
-        if (_dialogs is null || _sidebar is null)
-            return;
-        var folders = await _dialogs.PickFoldersAsync();
-        if (folders.Count > 0)
-            _sidebar.AddFolders(folders);
+        if (_actions is not null)
+            await _actions.AddFoldersAsync();
     }
 
     private void OnColumnGripPressed(object? sender, PointerPressedEventArgs e)
@@ -248,6 +250,7 @@ public partial class FileWidgetWindow : Window
     {
         base.OnPointerPressed(e);
         _drag.OnPressed(e);
+        HandleMouseNavigation(e);
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)

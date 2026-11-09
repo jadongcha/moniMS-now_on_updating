@@ -34,11 +34,9 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
     private readonly ISettingsStore _settings;
     private readonly IThemeService _theme;
     private readonly FileWidgetViewModel _vm;
-    private readonly IDialogService _dialogs;
 
-    // 파일 동작(열기·복사·삭제 …)과 플랫폼 기능 여부는 FileWidgetActions(다음 태스크)가 쓴다
-    private readonly IFileShell _shell;
-    private readonly IPlatformCapabilities _capabilities;
+    /// <summary>파일 동작 (열기·복사·삭제·이름 바꾸기 …). 창은 이 객체를 통해서만 파일을 건드린다.</summary>
+    private readonly FileWidgetActions _actions;
 
     /// <summary>폴더를 옮겨 다닐 때마다 설정 파일을 쓰지 않도록 잠깐 모았다가 한 번에 저장한다. 처음 쓸 때 만든다 (UI 스레드 밖에서 컨트롤러를 만드는 테스트가 있다).</summary>
     private DispatcherTimer? _saveTimer;
@@ -52,9 +50,7 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
         _settings = settings;
         _theme = theme;
         _vm = vm;
-        _shell = shell;
-        _dialogs = dialogs;
-        _capabilities = capabilities;
+        _actions = new FileWidgetActions(vm, shell, dialogs, this, capabilities, () => Host?.Handle ?? 0);
         _vm.StateChanged += OnViewStateChanged;
     }
 
@@ -123,7 +119,7 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
 
     protected override FileWidgetWindow CreateWindowCore()
     {
-        var window = new FileWidgetWindow(_vm, this, _dialogs);
+        var window = new FileWidgetWindow(_vm, _actions);
         window.MovedOrResized += OnMovedOrResized;
         return window;
     }
