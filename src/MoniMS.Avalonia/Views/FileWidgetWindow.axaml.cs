@@ -61,7 +61,11 @@ public partial class FileWidgetWindow : Window
         SidebarList.AddHandler(PointerReleasedEvent, OnSidebarPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
         SidebarList.AddHandler(PointerCaptureLostEvent, (_, _) => _sidebarPressed = false, RoutingStrategies.Tunnel, handledEventsToo: true);
         // 목록 밖으로 끌어 놓아도 누름 상태가 남지 않게 창에서도 듣는다
-        AddHandler(PointerReleasedEvent, (_, _) => _sidebarPressed = false, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerReleasedEvent, (_, _) =>
+        {
+            _sidebarPressed = false;
+            _gripStart = null; // 열 경계를 놓았는데 완료 알림이 없었던 경우도 끝낸다
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
         SidebarList.SelectionChanged += OnSidebarSelectionChanged;
         // 열 너비는 Thumb가 알려 주는 벡터 대신 창 좌표의 포인터 위치로 정한다
         // (열이 넓어지면 손잡이가 왼쪽으로 옮겨 가서 손잡이 기준 좌표가 움직인다)
@@ -229,11 +233,6 @@ public partial class FileWidgetWindow : Window
     {
         if (_gripStart is not { } start || _vm is null)
             return;
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            _gripStart = null; // 놓았는데 완료 알림이 없었다
-            return;
-        }
         _vm.ResizeExtensionColumn(start.Width - (e.GetPosition(this).X - start.X));
     }
 
