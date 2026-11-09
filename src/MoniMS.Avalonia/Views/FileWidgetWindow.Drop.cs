@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
@@ -66,17 +67,19 @@ public partial class FileWidgetWindow
 
     private static IReadOnlyList<string>? PathsOf(IDataTransfer data) => LocalPaths(data.TryGetFiles());
 
-    /// <summary>놓을 폴더: 폴더 줄 위면 그 폴더, 왼쪽 목록이면 있는 폴더, 아니면 안내가 없을 때 지금 폴더.</summary>
+    /// <summary>놓을 폴더: 폴더 줄 위면 그 폴더, 왼쪽 목록이면 있는 폴더, 아니면 쓸 수 있을 때 지금 폴더.</summary>
     private (string Folder, object? Highlight)? DropTargetAt(ListBox list, DragEventArgs e)
     {
+        // 스크롤바는 줄 위에 겹쳐 뜬다: 스크롤바 위면 그 아래 줄을 놓을 곳으로 보지 않는다
         var row = list.GetVisualsAt(e.GetPosition(list))
+            .TakeWhile(v => v.FindAncestorOfType<ScrollBar>(includeSelf: true) is null)
             .Select(v => v.FindAncestorOfType<ListBoxItem>(includeSelf: true))
             .FirstOrDefault(r => r is not null);
         if (ReferenceEquals(list, SidebarList))
             return row?.DataContext is SidebarFolderViewModel { Exists: true } folder ? (folder.Path, folder) : null;
         if (row?.DataContext is FileItemViewModel { IsFolder: true } target)
             return (target.Path, target);
-        return _vm?.CurrentPath is { } current && _vm.Message is null ? (current, null) : null;
+        return _vm is { CanUseCurrentFolder: true, CurrentPath: { } current } ? (current, null) : null;
     }
 
     private TransferAction DropAction(object? sender, DragEventArgs e, out (string Folder, object? Highlight)? target,

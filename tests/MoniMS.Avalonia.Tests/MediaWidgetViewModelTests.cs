@@ -143,6 +143,24 @@ public sealed class MediaWidgetViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Going_inactive_mid_press_does_not_freeze_the_bar()
+    {
+        using var vm = Create();
+        _media.Current = Song(positionSeconds: 100);
+        vm.SetActive(true);
+        vm.BeginSeek();
+        vm.Progress = 0.9;
+
+        vm.SetActive(false); // 누른 채 창이 닫혔다: 놓음 알림은 오지 않는다
+        _media.Current = Song(positionSeconds: 20);
+        vm.SetActive(true);
+
+        Assert.Equal(0.1, vm.Progress, 3);
+        vm.EndSeek();
+        Assert.Empty(_media.SeekCalls);
+    }
+
+    [AvaloniaFact]
     public void App_target_uses_the_app_volume_and_system_target_the_system_volume()
     {
         _volume.App = new VolumeState(0.3f, false);

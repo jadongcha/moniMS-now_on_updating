@@ -25,7 +25,7 @@ public interface IFileShell
     /// <exception cref="IOException">이미 있음, 사용 중 등 (메시지는 번역됨)</exception>
     string Rename(string path, string newName);
 
-    /// <summary>클립보드 호출은 IOException으로 실패한다 (다른 프로그램이 잠금).</summary>
+    /// <summary>클립보드 호출은 UI 스레드에서만 한다. IOException으로 실패할 수 있다 (다른 프로그램이 잠금).</summary>
     void SetClipboard(IReadOnlyList<string> paths, bool cut);
 
     (IReadOnlyList<string> Paths, bool Cut) GetClipboard();

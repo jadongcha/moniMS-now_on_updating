@@ -23,6 +23,7 @@ public sealed class FileWidgetInputTests : IDisposable
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "moniMS-fwi-" + Guid.NewGuid().ToString("N"));
     private readonly FakeFileShell _shell = new();
     private readonly FakeDialogs _dialogs = new();
+    private readonly FakeWidgetPlatform _platform = new();
     private readonly SettingsStore _settings;
     private readonly List<FileWidgetController> _controllers = [];
 
@@ -71,7 +72,7 @@ public sealed class FileWidgetInputTests : IDisposable
         var vm = new FileWidgetViewModel(new FileIconCache(new FakeFileIcons()), _shell, NaturalNameComparer.Instance,
             NullLogger<FileWidgetViewModel>.Instance);
         var c = new FileWidgetController(_settings, new FakeTheme(), vm, _shell, _dialogs, new FakeCapabilities(canAct),
-            new FakeWidgetPlatform(), NullLogger<FileWidgetController>.Instance)
+            _platform, NullLogger<FileWidgetController>.Instance)
         {
             ScreensOverride = () => [new ScreenArea(new SnapRect(0, 0, 1920, 1080), new SnapRect(0, 0, 1920, 1040), 1, true)],
             RecreateDelay = TimeSpan.FromMilliseconds(1),
@@ -135,6 +136,10 @@ public sealed class FileWidgetInputTests : IDisposable
         window.KeyPressQwerty(key, mods);
         Pump(window);
     }
+
+    /// <summary>키를 보내되 게시된 작업은 돌리지 않는다 (Press와 달리 FocusRenameBox가 아직 실행되지 않은 순간을 시험한다).</summary>
+    private static void RaiseKey(Control source, Key key) =>
+        source.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Source = source, Key = key });
 
     private static string[] Selected(FileWidgetWindow window) => [.. window.SelectedItems().Select(i => i.Name)];
 
@@ -475,6 +480,153 @@ public sealed class FileWidgetInputTests : IDisposable
         window.CommitRenameOnDeactivated();
         await WaitFor(() => _shell.Calls.Count > 0, "the rename");
         Assert.Equal([$"Rename {a} -> c.txt"], _shell.Calls);
+    }
+
+    [AvaloniaFact]
+    public async Task Real_focus_loss_commits_a_prepared_box()
+    {
+        var a = File_("a.txt");
+        File_("b.txt");
+        var window = await Ready(Create());
+        FocusFirst(window);
+        Press(window, PhysicalKey.F2);
+        RenameBox(window).Text = "c.txt";
+
+        Rows(window)[1].Focus(); // 진짜 초점 이동: LostFocus 경로
+        await WaitFor(() => _shell.Calls.Count > 0, "the rename");
+
+        Assert.Equal([$"Rename {a} -> c.txt"], _shell.Calls);
+    }
+
+    [AvaloniaFact]
+    public async Task Sorting_while_renaming_does_not_commit_stale_text()
+    {
+        File_("a.c");
+        File_("b.a");
+        File_("c.b");
+        var window = await Ready(Create());
+        var vm = VmOf(window);
+        // 모든 줄의 상자에 취소한 글자를 남긴다 (정렬 뒤 상자가 재사용되면 어느 줄로 가도 글자가 남아 있다)
+        for (var i = 0; i < vm.Items.Count; i++)
+        {
+            ListOf(window).SelectedItem = vm.Items[i];
+            Pump(window);
+            Rows(window)[i].Focus();
+            Press(window, PhysicalKey.F2);
+            RenameBox(window).Text = "stale.a";
+            Press(window, PhysicalKey.Escape);
+        }
+        Assert.Empty(_shell.Calls);
+        ListOf(window).Focus(); // 초점을 줄에서 빼야 정렬할 때 모든 줄이 재사용된다
+        Pump(window);
+
+        // b.a의 상자가 초점 없이 열린 채 확장자로 정렬하면 b.a가 글자가 남은 상자로 간다 (줄이 재사용된다).
+        // 상자에 초점이 있으면 줄을 다시 만들 때 LostFocus가 자기 글자로 먼저 끝내므로 이 경로에 오지 않는다.
+        var item = vm.Items[1];
+        item.IsRenaming = true;
+        Pump(window);
+        vm.SetSort(FileSortColumn.Extension, descending: false);
+        await Settle(window);
+        Assert.True(item.IsRenaming);
+        // 전제: 새 줄의 상자에는 이 항목의 이름이 없다 (Avalonia 12.1.5는 목록을 통째로 바꾸면 템플릿을 새로 만들어 빈 상자가 된다)
+        Assert.NotEqual(item.Name, RenameBox(window).Text);
+
+        window.CommitRenameOnDeactivated();
+        await Settle(window);
+
+        Assert.DoesNotContain(_shell.Calls, c => c.StartsWith("Rename", StringComparison.Ordinal));
+        Assert.DoesNotContain(vm.Items, i => i.IsRenaming);
+        Assert.Null(vm.Error); // 사용자가 입력하지 않은 글자로 "이름이 비었습니다"를 띄우지 않는다
+    }
+
+    [AvaloniaFact]
+    public async Task A_box_that_was_not_prepared_cancels_instead_of_committing()
+    {
+        File_("a.txt");
+        var window = await Ready(Create());
+        var item = VmOf(window).Items[0];
+        item.IsRenaming = true; // FocusRenameBox 없이 상자가 보인다
+        Pump(window);
+        RenameBox(window).Text = "stale.txt";
+
+        window.CommitRenameOnDeactivated();
+        await Settle(window);
+
+        Assert.Empty(_shell.Calls);
+        Assert.False(item.IsRenaming);
+    }
+
+    [AvaloniaFact]
+    public async Task Deactivating_before_the_box_is_prepared_cancels_the_rename()
+    {
+        File_("a.txt");
+        var window = await Ready(Create());
+        FocusFirst(window);
+        var row = Rows(window)[0];
+        var item = VmOf(window).Items[0];
+
+        RaiseKey(row, Key.F2); // 게시된 FocusRenameBox는 아직 돌지 않았다
+        Assert.True(item.IsRenaming);
+        row.GetVisualDescendants().OfType<TextBox>().Single().Text = "stale.txt";
+        window.CommitRenameOnDeactivated();
+        await Settle(window);
+
+        Assert.Empty(_shell.Calls);
+        Assert.False(item.IsRenaming);
+    }
+
+    [AvaloniaFact]
+    public async Task A_row_gone_before_the_box_is_prepared_ends_the_rename()
+    {
+        File_("a.txt");
+        File_("b.txt");
+        var window = await Ready(Create());
+        var vm = VmOf(window);
+        FocusFirst(window);
+        var item = vm.Items[0];
+
+        RaiseKey(Rows(window)[0], Key.F2);
+        Assert.True(item.IsRenaming);
+        vm.Items.Remove(item);
+        Pump(window);
+
+        Assert.False(item.IsRenaming);
+        Assert.Empty(_shell.Calls);
+    }
+
+    [AvaloniaFact]
+    public async Task Desktop_restart_during_a_rename_ends_it_without_renaming()
+    {
+        File_("a.txt");
+        var c = Create();
+        var old = await Ready(c);
+        var vm = VmOf(old);
+        FocusFirst(old);
+        Press(old, PhysicalKey.F2);
+        RenameBox(old).Text = "half-typed.txt";
+        // 닫히는 동안 비활성화 알림이 와도 확정하지 않는다
+        old.Closing += (_, _) => old.CommitRenameOnDeactivated();
+
+        _platform.RaiseDesktopRestarted();
+        Dispatcher.UIThread.RunJobs();
+        var fresh = c.CurrentWindow!;
+        Assert.NotSame(old, fresh);
+        await Settle(fresh);
+
+        Assert.DoesNotContain(vm.Items, i => i.IsRenaming);
+        Assert.DoesNotContain(_shell.Calls, call => call.StartsWith("Rename", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public async Task Alt_enter_in_an_empty_folder_shows_its_properties()
+    {
+        Folder();
+        var window = await Ready(Create());
+        Assert.Equal(Localizer.Instance["File.Message.Empty"], VmOf(window).Message);
+
+        Press(window, PhysicalKey.Enter, RawInputModifiers.Alt);
+
+        Assert.Equal([$"Properties {Root}"], _shell.Calls);
     }
 
     [AvaloniaFact]

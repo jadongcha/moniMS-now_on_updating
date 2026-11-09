@@ -256,6 +256,56 @@ public sealed class FileWidgetMenuTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Background_menu_entries_are_enabled_in_an_empty_folder()
+    {
+        _shell.ClipboardPaths = [Path.Combine(_dir, "copied.txt")];
+        Folder();
+        var window = await Ready(Create());
+        Assert.Equal(Localizer.Instance["File.Message.Empty"], VmOf(window).Message);
+        var list = ListOf(window);
+        var below = list.TranslatePoint(new Point(list.Bounds.Width / 2, list.Bounds.Height - 8), window)!.Value;
+
+        RightClick(window, below);
+
+        var items = window.CurrentMenu!.Items.OfType<MenuItem>().ToList();
+        foreach (var key in new[] { "Paste", "NewFolder", "OpenInExplorer", "Properties", "ShowMore" })
+            Assert.True(items.Single(m => m.Header?.ToString() == L(key)).IsEnabled, key);
+    }
+
+    [AvaloniaFact]
+    public async Task Shift_right_click_in_an_empty_folder_opens_the_os_folder_menu()
+    {
+        Folder();
+        var window = await Ready(Create());
+        var list = ListOf(window);
+        var point = list.TranslatePoint(new Point(list.Bounds.Width / 2, list.Bounds.Height - 8), window)!.Value;
+        var screen = window.PointToScreen(point);
+
+        RightClick(window, point, RawInputModifiers.Shift);
+        await WaitFor(() => _shell.Calls.Count > 0, "the os menu");
+
+        Assert.Equal([$"FolderMenu {Root} at {screen.X},{screen.Y} extended"], _shell.Calls);
+    }
+
+    [AvaloniaFact]
+    public async Task Background_menu_entries_stay_disabled_in_an_unreadable_folder()
+    {
+        _shell.ClipboardPaths = [Path.Combine(_dir, "copied.txt")];
+        var c = Create();
+        c.Layout.Folders = [Path.Combine(_dir, "gone")];
+        var window = await Ready(c);
+        Assert.NotNull(VmOf(window).Message);
+        var list = ListOf(window);
+        var below = list.TranslatePoint(new Point(list.Bounds.Width / 2, list.Bounds.Height - 8), window)!.Value;
+
+        RightClick(window, below);
+
+        var items = window.CurrentMenu!.Items.OfType<MenuItem>().ToList();
+        foreach (var key in new[] { "Paste", "NewFolder", "OpenInExplorer", "Properties", "ShowMore" })
+            Assert.False(items.Single(m => m.Header?.ToString() == L(key)).IsEnabled, key);
+    }
+
+    [AvaloniaFact]
     public async Task Show_more_options_opens_the_os_menu_after_the_menu_closes()
     {
         var a = File_("a.txt");

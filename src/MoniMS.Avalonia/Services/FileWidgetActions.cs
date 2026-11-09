@@ -100,7 +100,7 @@ public sealed class FileWidgetActions(FileWidgetViewModel vm, IFileShell shell, 
 
     public async Task PasteAsync(string? targetFolder)
     {
-        if (!CanAct || targetFolder is null || vm.Message is not null && FileTransferRules.PathsEqual(targetFolder, vm.CurrentPath))
+        if (!CanAct || targetFolder is null || !vm.CanUseCurrentFolder && FileTransferRules.PathsEqual(targetFolder, vm.CurrentPath))
             return;
         IReadOnlyList<string> paths;
         bool cut;
@@ -142,7 +142,7 @@ public sealed class FileWidgetActions(FileWidgetViewModel vm, IFileShell shell, 
     /// <summary>지금 폴더에 새 폴더를 만들고 이름 바꾸기를 시작한다.</summary>
     public async Task NewFolderAsync()
     {
-        if (!CanAct || vm.CurrentPath is not { } folder || vm.Message is not null)
+        if (!CanAct || !vm.CanUseCurrentFolder || vm.CurrentPath is not { } folder)
             return;
         try
         {

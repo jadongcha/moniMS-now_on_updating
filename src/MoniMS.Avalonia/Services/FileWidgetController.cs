@@ -163,8 +163,16 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
         _vm.SetActive(true);
     }
 
-    /// <summary>창이 사라졌다 (닫힘, 다시 만들려고 뗌, 컨트롤러 끝). 새 창이 생길 때까지 폴더를 지켜보지 않는다.</summary>
-    protected override void OnWindowGone() => _vm.SetActive(false);
+    /// <summary>
+    /// 창이 사라졌다 (닫힘, 다시 만들려고 뗌, 컨트롤러 끝). 새 창이 생길 때까지 폴더를 지켜보지 않는다.
+    /// 항목은 다음 창에서도 쓰므로 이름 바꾸기 상태를 지운다 (닫히는 창이 확정하지 않게, 새 창에 빈 입력 상자가 뜨지 않게).
+    /// </summary>
+    protected override void OnWindowGone()
+    {
+        foreach (var item in _vm.Items)
+            item.IsRenaming = false;
+        _vm.SetActive(false);
+    }
 
     /// <summary>편집 모드에서 옮기거나 크기를 바꿨다: 설정 파일에는 WPF와 같은 DIP로 저장한다.</summary>
     private void OnMovedOrResized(object? sender, EventArgs e)

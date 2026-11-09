@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -13,6 +14,7 @@ using MoniMS.Avalonia.ViewModels;
 using MoniMS.Avalonia.Views;
 using MoniMS.Core.Desktop;
 using MoniMS.Core.Files;
+using MoniMS.Core.Localization;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
 
@@ -234,6 +236,48 @@ public sealed class FileWidgetDropTests : IDisposable
         Drop(window, point, data);
 
         Assert.Empty(Transfers());
+    }
+
+    [AvaloniaFact]
+    public async Task Drop_into_an_empty_folder_targets_it()
+    {
+        var src = File_("a.txt", "elsewhere");
+        var empty = Folder("empty");
+        var window = await Ready([empty]);
+        Assert.Equal(Localizer.Instance["File.Message.Empty"], VmOf(window).Message);
+        var data = await DataOf(window, src);
+        var point = EmptySpace(ListOf(window), window);
+
+        Hover(window, point, data);
+        Drop(window, point, data);
+
+        Assert.Equal([$"Transfer Move {src} -> {empty}"], Transfers());
+    }
+
+    [AvaloniaFact]
+    public async Task Drop_over_the_scrollbar_targets_the_current_folder()
+    {
+        var src = File_("a.txt", "elsewhere");
+        var here = Folder();
+        var sub = Folder("sub");
+        for (var i = 0; i < 60; i++)
+            File_($"f{i:00}.txt");
+        var window = await Ready();
+        var list = ListOf(window);
+        var bar = list.GetVisualDescendants().OfType<ScrollBar>().Single();
+        var row = Rows(list).Single(r => ((FileItemViewModel)r.DataContext!).Path == sub);
+        var point = new Point(CenterOf(bar, window).X, CenterOf(row, window).Y);
+        var data = await DataOf(window, src);
+
+        Hover(window, point, data);
+        // 전제: 그 자리에 스크롤바와 폴더 줄이 겹쳐 있다 (히트 테스트는 렌더 뒤의 트리를 보므로 Hover 다음에 확인한다)
+        var visuals = list.GetVisualsAt(window.TranslatePoint(point, list)!.Value).ToList();
+        Assert.Contains(visuals, v => v.FindAncestorOfType<ScrollBar>(includeSelf: true) is not null);
+        Assert.Contains(visuals, v => ReferenceEquals(v.FindAncestorOfType<ListBoxItem>(includeSelf: true), row));
+        Assert.False(((FileItemViewModel)row.DataContext!).IsDropTarget);
+        Drop(window, point, data);
+
+        Assert.Equal([$"Transfer Move {src} -> {here}"], Transfers());
     }
 
     [AvaloniaFact]

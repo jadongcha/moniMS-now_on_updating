@@ -212,6 +212,63 @@ public sealed class FileWidgetActionsTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Empty_folder_accepts_paste_and_new_folder()
+    {
+        var source = File_("a.txt", "from");
+        var empty = Folder("empty");
+        var (vm, actions) = await Create();
+        vm.Navigate(empty);
+        await vm.PendingLoad!;
+        Assert.Equal(Localizer.Instance["File.Message.Empty"], vm.Message);
+        _shell.ClipboardPaths = [source];
+
+        await actions.PasteAsync(vm.CurrentPath);
+        await actions.NewFolderAsync();
+
+        Assert.Equal([$"Transfer Copy {source} -> {empty}"], _shell.Calls);
+        Assert.Single(Directory.GetDirectories(empty));
+    }
+
+    [AvaloniaFact]
+    public async Task Empty_folder_is_recognised_in_any_language()
+    {
+        var empty = Folder("empty");
+        var (vm, actions) = await Create();
+        vm.Navigate(empty);
+        await vm.PendingLoad!;
+        try
+        {
+            Localizer.Instance.Apply(AppLanguage.Korean);
+
+            await actions.NewFolderAsync();
+
+            Assert.Single(Directory.GetDirectories(empty));
+        }
+        finally
+        {
+            Localizer.Instance.Apply(AppLanguage.English);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Unreadable_folder_refuses_paste_and_new_folder()
+    {
+        var source = File_("a.txt", "from");
+        var gone = Path.Combine(_dir, "gone");
+        var (vm, actions) = await Create();
+        vm.Navigate(gone);
+        await vm.PendingLoad!;
+        Assert.NotNull(vm.Message);
+        _shell.ClipboardPaths = [source];
+
+        await actions.PasteAsync(vm.CurrentPath);
+        await actions.NewFolderAsync();
+
+        Assert.Empty(_shell.Calls);
+        Assert.False(Directory.Exists(gone));
+    }
+
+    [AvaloniaFact]
     public async Task Same_name_ends_rename_without_touching_the_file()
     {
         File_("a.txt");

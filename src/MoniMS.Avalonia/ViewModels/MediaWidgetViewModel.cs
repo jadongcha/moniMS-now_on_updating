@@ -145,6 +145,7 @@ public sealed partial class MediaWidgetViewModel : ObservableObject, IDisposable
             _media.Release();
             _clock?.Stop();
             _volumePoll?.Stop();
+            _seeking = false; // 누른 채 창이 닫히면 놓음 알림이 오지 않는다 (막대가 멈춘 채로 남지 않게)
         }
     }
 

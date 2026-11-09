@@ -153,7 +153,10 @@ public sealed partial class WindowsWidgetWindowPlatform : IWidgetWindowPlatform,
             SetLayeredWindowAttributes(handle, 0, 255, LWA_ALPHA);
     }
 
-    /// <remarks>구조체를 제자리에서 고칠 뿐이라 항상 null(기본 처리 계속)을 돌려준다. WPF 쪽 훅과 같다.</remarks>
+    /// <remarks>
+    /// 셸 우클릭 메뉴가 처리한 메시지와 WM_MOVING은 그 결과를 돌려준다. 그 밖에는 구조체를 제자리에서 고칠 뿐이라
+    /// null(기본 처리 계속)을 돌려준다. WPF 쪽 훅과 같다.
+    /// </remarks>
     public nint? ProcessMessage(nint handle, uint message, nint wParam, nint lParam)
     {
         // 셸 우클릭 메뉴가 열려 있으면 그 메뉴의 그리기 메시지를 먼저 넘긴다

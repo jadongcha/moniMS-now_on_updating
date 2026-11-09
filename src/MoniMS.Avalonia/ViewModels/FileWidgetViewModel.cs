@@ -33,6 +33,9 @@ public sealed class ItemsLoadedEventArgs(IReadOnlyList<string> select, bool rena
 /// </summary>
 public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
 {
+    /// <summary>빈 폴더 안내의 문구 키. 다른 안내와 달리 폴더는 쓸 수 있다.</summary>
+    private const string EmptyMessageKey = "File.Message.Empty";
+
     private readonly IFileShell _shell;
     private readonly IFileNameComparer _names;
     private readonly ILogger<FileWidgetViewModel> _logger;
@@ -85,6 +88,9 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
 
     /// <summary>목록 가운데 안내 (빈 폴더, 열 수 없는 폴더). 정상이면 null. 언어가 바뀌면 다시 읽는다.</summary>
     public string? Message => _messageKey is { } key ? Localizer.Instance[key] : _messageText;
+
+    /// <summary>지금 폴더에 붙여 넣기·새 폴더·놓기를 할 수 있는지: 폴더가 있고, 안내가 없거나 빈 폴더 안내일 때 (문구는 언어마다 다르므로 키로 본다).</summary>
+    public bool CanUseCurrentFolder => CurrentPath is not null && (Message is null || _messageKey == EmptyMessageKey);
 
     /// <summary>방금 한 동작이 실패한 이유 (상태 표시줄). 몇 초 뒤 사라진다.</summary>
     [ObservableProperty] private string? _error;
@@ -373,7 +379,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         else if (sameFolder && _loadedSort == sort && Items.Count > 0)
         {
             Sync(entries);
-            SetMessage(entries.Count == 0 ? "File.Message.Empty" : null);
+            SetMessage(entries.Count == 0 ? EmptyMessageKey : null);
         }
         else
         {
@@ -381,7 +387,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
             var old = sameFolder ? Items.ToDictionary(i => i.Path, StringComparer.OrdinalIgnoreCase) : null;
             Items = new ObservableCollection<FileItemViewModel>(entries.Select(e =>
                 old is not null && old.TryGetValue(e.FullPath, out var vm) && vm.IsFolder == e.IsFolder ? vm : new FileItemViewModel(e, Icons)));
-            SetMessage(entries.Count == 0 ? "File.Message.Empty" : null);
+            SetMessage(entries.Count == 0 ? EmptyMessageKey : null);
         }
         _loadedPath = path;
         _loadedSort = sort;

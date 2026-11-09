@@ -169,7 +169,7 @@ public partial class FileWidgetWindow
     private void PostFolderMenu(PixelPoint at, bool extended) =>
         Dispatcher.UIThread.Post(() =>
         {
-            if (_vm is { CurrentPath: { } folder, Message: null })
+            if (_vm is { CanUseCurrentFolder: true, CurrentPath: { } folder })
                 _actions?.ShowFolderMenu(folder, at.X, at.Y, extended);
         }, DispatcherPriority.Input);
 

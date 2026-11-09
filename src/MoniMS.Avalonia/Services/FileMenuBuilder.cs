@@ -77,7 +77,7 @@ public sealed class FileMenuBuilder(FileWidgetViewModel vm, FileWidgetActions ac
     /// <param name="newFolder">새 폴더를 만들고 이름 바꾸기를 시작한다 (창이 맡는 동작).</param>
     public IReadOnlyList<FileMenuEntry> ForBackground(Action newFolder, Action showClassic)
     {
-        var hasFolder = vm.CurrentPath is not null && vm.Message is null;
+        var hasFolder = vm.CanUseCurrentFolder;
         var list = new List<FileMenuEntry>
         {
             new(T("SortBy"), "\uE8CB", null, Children:

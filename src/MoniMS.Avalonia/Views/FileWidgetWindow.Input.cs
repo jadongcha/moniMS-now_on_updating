@@ -22,6 +22,12 @@ public partial class FileWidgetWindow
     /// <summary>이름 바꾸기를 확정하는 중. 확인을 기다리는 동안(await)에도 유지해서 두 번 확정하지 않는다.</summary>
     private bool _renameBusy;
 
+    /// <summary>
+    /// 글자를 그 항목의 이름으로 채워 준 입력 상자. 상자는 재사용되는 줄 안에 있어서 다른 항목의 글자가 남아 있을 수 있으므로,
+    /// 여기 적힌 상자와 항목이 맞을 때만 확정한다.
+    /// </summary>
+    private (TextBox Box, FileItemViewModel Item)? _preparedRename;
+
     /// <summary>마지막으로 본 수정 키 상태. 우클릭 메뉴가 열릴 때 Shift를 눌렀는지 알아야 하는데 ContextRequested에는 수정 키가 없다.</summary>
     private KeyModifiers _modifiers;
 
@@ -153,7 +159,7 @@ public partial class FileWidgetWindow
             case Key.Enter when mods == KeyModifiers.Alt:
                 _actions.ShowProperties(inList && SelectedItems() is { Count: > 0 } sel
                     ? sel.Select(i => i.Path).ToList()
-                    : _vm.CurrentPath is { } p && _vm.Message is null ? [p] : []);
+                    : _vm is { CanUseCurrentFolder: true, CurrentPath: { } p } ? [p] : []);
                 break;
             case Key.Enter when inList && mods == KeyModifiers.None:
                 _ = _actions.OpenAsync(SelectedItems());
@@ -191,6 +197,7 @@ public partial class FileWidgetWindow
             return;
         foreach (var other in _vm.Items.Where(i => i.IsRenaming && !ReferenceEquals(i, item)))
             other.IsRenaming = false;
+        _preparedRename = null; // 새 상자는 FocusRenameBox가 채운 뒤에야 확정할 수 있다
         FileList.SelectedItems?.Clear();
         FileList.SelectedItem = item;
         FileList.ScrollIntoView(item);
@@ -201,9 +208,15 @@ public partial class FileWidgetWindow
 
     private void FocusRenameBox(FileItemViewModel item)
     {
-        if (!item.IsRenaming || RenameBoxOf(item) is not { } box)
+        if (!item.IsRenaming)
             return;
+        if (RenameBoxOf(item) is not { } box)
+        {
+            EndRename(item); // 그 줄이 그사이 사라졌다: 입력 상자 없이 이름 바꾸기가 열려 있지 않게
+            return;
+        }
         box.Text = item.Name;
+        _preparedRename = (box, item);
         // 파일 탐색기처럼 확장자 앞까지만 선택
         var length = !item.IsFolder && item.Extension.Length > 0 && item.DisplayName.Length > 0
             ? item.Name.Length - item.Extension.Length - 1
@@ -250,6 +263,11 @@ public partial class FileWidgetWindow
     {
         if (_actions is null || _renameBusy || box.DataContext is not FileItemViewModel { IsRenaming: true } item)
             return;
+        if (_preparedRename is not { } prepared || !ReferenceEquals(prepared.Box, box) || !ReferenceEquals(prepared.Item, item))
+        {
+            EndRename(item); // 이 항목을 위해 채운 상자가 아니다: 글자는 이 항목의 것이 아니므로 취소한다
+            return;
+        }
         _renameBusy = true;
         try
         {
@@ -272,6 +290,8 @@ public partial class FileWidgetWindow
     private void EndRename(FileItemViewModel item)
     {
         item.IsRenaming = false;
+        if (_preparedRename is { } prepared && ReferenceEquals(prepared.Item, item))
+            _preparedRename = null; // 확인을 기다리는 사이 다른 항목의 이름 바꾸기가 시작됐으면 그쪽 기록은 둔다
         FocusItem(item);
     }
 
