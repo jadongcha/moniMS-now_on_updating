@@ -43,7 +43,9 @@ public static class AppServices
         services.AddSingleton<ISystemMonitor, SystemMonitor>();
         services.AddSingleton<PresetService>();
 
-        // 위젯 컨트롤러: 자기 자신과 Core의 호스트 인터페이스로 같은 인스턴스를 낸다 (창은 세션 2·3에서 붙는다)
+        // 위젯 컨트롤러: 자기 자신과 Core의 호스트 인터페이스로 같은 인스턴스를 낸다.
+        // 정보·사진 위젯은 창을 가진다 (IThemeService, IWidgetWindowPlatform은 OS별 등록). 파일·미디어 위젯 창은 세션 3에서 붙는다.
+        // 창을 가진 컨트롤러는 IDisposable이라 앱이 끝날 때 서비스 공급자가 정리한다.
         services.AddSingleton<InfoWidgetViewModel>();
         services.AddSingleton<InfoWidgetController>();
         services.AddSingleton<IWidgetLayoutHost>(sp => sp.GetRequiredService<InfoWidgetController>());
