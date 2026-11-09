@@ -14,8 +14,8 @@ namespace MoniMS.Avalonia.ViewModels;
 /// </summary>
 public sealed partial class MediaWidgetViewModel : ObservableObject, IDisposable
 {
-    private const string PlayGlyph = "";
-    private const string PauseGlyph = "";
+    private const string PlayGlyph = "\uE768";
+    private const string PauseGlyph = "\uE769";
 
     private readonly IMediaSessionSource _media;
     private readonly IAudioVolumeControl _volume;
@@ -119,11 +119,11 @@ public sealed partial class MediaWidgetViewModel : ObservableObject, IDisposable
     public string PlayPauseToolTip => Localizer.Instance[IsPlaying ? "Media.Widget.Pause" : "Media.Widget.Play"];
 
     /// <summary>스피커 아이콘: 음소거 / 음량에 따라 물결 0 ~ 3개.</summary>
-    public string VolumeGlyph => IsMuted ? ""
-        : VolumeLevel <= 0 ? ""
-        : VolumeLevel < 34 ? ""
-        : VolumeLevel < 67 ? ""
-        : "";
+    public string VolumeGlyph => IsMuted ? "\uE74F"
+        : VolumeLevel <= 0 ? "\uE992"
+        : VolumeLevel < 34 ? "\uE993"
+        : VolumeLevel < 67 ? "\uE994"
+        : "\uE995";
 
     /// <summary>위젯이 보이는 동안만 미디어 세션을 지켜보고 시계를 돌린다.</summary>
     public void SetActive(bool active)

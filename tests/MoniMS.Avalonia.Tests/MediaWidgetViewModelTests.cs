@@ -196,15 +196,15 @@ public sealed class MediaWidgetViewModelTests : IDisposable
     public void Volume_glyph_follows_mute_and_level()
     {
         using var vm = Create();
-        Assert.Equal("", vm.VolumeGlyph);
+        Assert.Equal("\uE992", vm.VolumeGlyph);
         vm.VolumeLevel = 10;
-        Assert.Equal("", vm.VolumeGlyph);
+        Assert.Equal("\uE993", vm.VolumeGlyph);
         vm.VolumeLevel = 50;
-        Assert.Equal("", vm.VolumeGlyph);
+        Assert.Equal("\uE994", vm.VolumeGlyph);
         vm.VolumeLevel = 90;
-        Assert.Equal("", vm.VolumeGlyph);
+        Assert.Equal("\uE995", vm.VolumeGlyph);
         vm.IsMuted = true;
-        Assert.Equal("", vm.VolumeGlyph);
+        Assert.Equal("\uE74F", vm.VolumeGlyph);
     }
 
     [AvaloniaFact]
