@@ -113,4 +113,23 @@ public class SettingsMigrationTests
         Assert.Equal(0.332, w / 1920, 3);
         Assert.Equal(0.772, h / 1080, 3);
     }
+
+    [Fact]
+    public void PresetPartsSupport_matches_capabilities()
+    {
+        Assert.Equal(PresetParts.All, PresetPartsSupport.For(new Caps(true)));
+        // 리눅스: 배경화면·테마·아이콘·음악이 안 되고 위젯 셋만 된다
+        Assert.Equal(PresetParts.Widget | PresetParts.ImageWidget | PresetParts.FileWidget, PresetPartsSupport.For(new Caps(false)));
+    }
+
+    private sealed class Caps(bool all) : IPlatformCapabilities
+    {
+        public bool SupportsDesktopIcons => all;
+        public bool SupportsPerAppVolume => all;
+        public bool SupportsWallpaper => all;
+        public bool SupportsThemeColors => all;
+        public bool SupportsMediaSessions => all;
+        public bool SupportsStartupRegistration => all;
+        public bool SupportsFileActions => all;
+    }
 }

@@ -258,10 +258,7 @@ public sealed partial class ManagerViewModel : ObservableObject
     [ObservableProperty] private string _status = "";
 
     /// <summary>이 OS에서 되는 항목 (안 되는 항목은 저장하지도, 덮어쓰지도 않는다).</summary>
-    private PresetParts SupportedParts =>
-        (ShowWallpaperOption ? PresetParts.Wallpaper : 0) | (ShowThemeOption ? PresetParts.Theme : 0)
-        | (ShowIconsOption ? PresetParts.Icons : 0) | PresetParts.Widget | PresetParts.ImageWidget
-        | PresetParts.FileWidget | (ShowMediaOption ? PresetParts.MediaWidget : 0);
+    private PresetParts SupportedParts => PresetPartsSupport.For(_capabilities);
 
     /// <summary>체크된 항목 중 이 OS에서 되는 것만. 안 되는 항목은 체크가 켜져 있어도 저장하지 않는다.</summary>
     private PresetParts SelectedParts =>

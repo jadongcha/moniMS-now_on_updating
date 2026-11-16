@@ -281,4 +281,19 @@ Are you sure you want to change it?</value></data>
   <data name="Notify.PresetIssues.Title" xml:space="preserve"><value>Applied '{0}' with issues</value></data>
   <data name="Notify.Update.Title" xml:space="preserve"><value>Update available</value></data>
   <data name="Notify.Update" xml:space="preserve"><value>MoniMS {0} is ready. Open Settings → General to update.</value></data>
+  <data name="Tray.ApplyPreset" xml:space="preserve"><value>Apply preset</value></data>
+  <data name="Tray.Applying" xml:space="preserve"><value>Applying preset...</value></data>
+  <data name="Tray.NoPresets" xml:space="preserve"><value>(no saved presets)</value></data>
+  <data name="Tray.SavePreset" xml:space="preserve"><value>Save current desktop as preset</value></data>
+  <data name="Tray.PresetName" xml:space="preserve"><value>Preset {0}</value></data>
+  <data name="Tray.ShowWidget" xml:space="preserve"><value>Show widget</value></data>
+  <data name="Tray.ShowImage" xml:space="preserve"><value>Show image widget</value></data>
+  <data name="Tray.ShowFiles" xml:space="preserve"><value>Show file widget</value></data>
+  <data name="Tray.ShowMedia" xml:space="preserve"><value>Show media widget</value></data>
+  <data name="Tray.EditWidgets" xml:space="preserve"><value>Edit widgets (move &amp; resize)</value></data>
+  <data name="Tray.Settings" xml:space="preserve"><value>Settings &amp; presets...</value></data>
+  <data name="Tray.Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="Notify.PresetSaved.Title" xml:space="preserve"><value>Preset saved</value></data>
+  <data name="Notify.PresetSaved" xml:space="preserve"><value>Saved as '{0}'. You can rename it in Settings.</value></data>
+  <data name="Notify.Error.Title" xml:space="preserve"><value>Error</value></data>
 </root>
