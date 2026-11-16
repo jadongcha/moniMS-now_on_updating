@@ -226,6 +226,81 @@ WSL2 확인
 - 그래프 오른쪽 끝의 남은 3 px. `Viewbox` 안쪽 컨테이너도 크기를 올림해서 Canvas가 가운데로 밀리는 것으로 보인다 (미확인). `UseLayoutRounding="False"`를 Canvas 대신 `Viewbox`에 두고 픽셀로 재 본다.
 - 교체(세션 4) 전에 아주 큰 PNG·BMP를 줄이면서 읽게 하거나 픽셀 수 상한을 둔다.
 - 다음 수동 확인 때 위 **미검증**의 끌기 항목(자석, 왼쪽·위 크기 조절, WPF와의 설정 왕복)을 함께 본다.
+  → 세션 3에서 일부 확인함: 직접 끌어 옮기기는 됨(저장 시점 버그를 찾아 고침). 자석, 왼쪽·위 크기 조절, 설정 왕복은 아직이다.
+
+**세션 3 완료** (계획: [세션 3 계획](superpowers/plans/2026-11-09-phase3-session3-media-file-widgets.md), 커밋 `f00b531`부터 `0489371`까지)
+- Core: 파일 위젯의 셸 기능을 `IFileShell`(열기, 복사·이동·삭제, 클립보드, 속성, 관련 메뉴)과 `IFileIconSource`(아이콘 픽셀)로 뒤집었다. 위젯 크기 조절 계산에 `WidgetResize.FreeRect` 추가
+- Platform.Windows: `WindowsFileShell`, `WindowsFileIconSource`. 클립보드는 `Preferred DropEffect`를 쓰고, 클립보드 전용 메시지 창을 소유 창으로 쓴다
+- 새 앱 공통: `WidgetControllerBase`(창 만들기·닫기·설정 반영), `WidgetEditDrag`(편집 모드 끌기·크기 조절), `DelayedSave`(끝난 뒤 저장). 사진 위젯 창이 이쪽으로 옮겨 갔다. `Info`·`Image` 컨트롤러는 그대로 둔다
+- 음악 위젯: `MediaWidgetViewModel`, `MediaWidgetWindow`, `MediaWidgetController` (재생·이전·다음, 시간 막대, 음량·음소거와 휠, 플레이어 전환, 앱별 음량)
+- 파일 위젯: `FileWidgetViewModel`, `FileIconCache`, `FileWidgetActions`(열기, 복사·잘라내기·붙여넣기, 이름 바꾸기, 새 폴더, 삭제), `FileMenuBuilder`(오른쪽 단추 메뉴), `FileWidgetWindow`(Input·Menu·Drop으로 나눈 partial)와 끌어 놓기
+- 리눅스: `IFileShell`·`IFileIconSource`의 빈 구현과 `SupportsFileActions=false`. 폴더 보기·이동·정렬만 되고 나머지는 숨기거나 무시한다
+
+WPF와 일부러 다르게 한 점
+- 구조: 데이터 트리거 대신 `DataTemplate` 안의 클래스·`Opacity` 바인딩, `ColumnDefinition` 바인딩 대신 확장자 칸 `Width` 바인딩, `ImageBrush` 대신 `Image`, `ContextMenuOpening` 대신 `ContextRequested`와 코드에서 만든 메뉴, `Keyboard.Modifiers` 대신 창이 키·포인터 이벤트에서 기억한 수정 키, `MessageBox` 대신 `IDialogService`
+- 시간 막대: Avalonia 슬라이더는 누른 채 끌면 값이 계속 바뀌어서, 누를 때 `BeginSeek`, 뗄 때 `EndSeek`로 한 번만 옮긴다
+- 끌어 놓기: `DoDragDropAsync`와 `IStorageItem`을 쓴다. 경로가 없는 항목이 섞인 끌기는 받지 않는다
+- 폴더가 비어 있어도 붙여넣기·새 폴더·끌어 놓기가 된다. 0.5.3은 빈 폴더에서 이 셋이 막히는 버그가 있었고, 한 줄로 고칠 수 있어서 같이 고쳤다
+- 메뉴의 Delete 단축키 표시가 "Delete"다 (WPF는 "Del")
+- 도구 모음 단추 폭이 WPF보다 약 2 DIP 넓다 (아래)
+
+실제 앱 비교 (Windows 11, 2880×1800 175%, 설정은 같게 해서 0.5.3과 새 앱을 캡처)
+- 위치와 크기가 같다: 음악 위젯 630×281 (1142, 644), 파일 위젯 775×612 (997, 22).
+- 음악 위젯은 모양이 같다.
+- 파일 위젯은 처음에 도구 모음 단추가 약 35 DIP(WPF 30)이라 주소 상자가 213 px에서 시작했다(WPF 179 px). 정렬 화살표도 "Name" 바로 옆(323 px)에 있었다(WPF는 칸 오른쪽 끝, 565 px). 고친 뒤 화살표는 565 px로 같아졌고, 주소 상자는 183 px로 WPF보다 4 px(약 2 DIP) 오른쪽이다. 위로 단추 글리프도 2 px 오른쪽이다. 글리프·글자 그리는 배율 차이로 보고 고치지 않았다.
+- 한국어 UI(시스템 언어)가 나온다. 탐색기와 같은 파일 아이콘이 나온다.
+- 사용자가 확인표 1~17번과 19번을 직접 돌렸고 문제가 없었다. 음악: Spotify·YouTube 재생, 시간 막대, 음량, 음소거, 휠, 플레이어 전환, 초점. 파일: 이동, 열기, 연결 프로그램, 복사·잘라내기·붙여넣기(탐색기와 양쪽), 이름 바꾸기와 확장자 확인, 새 폴더, 삭제와 Shift+Del, 메뉴와 OS 메뉴, 끌어 놓기 양쪽, 빈 폴더, 설정 창 슬라이더. 그날 새 앱 로그에 경고·오류가 없다.
+- 탐색기를 다시 시작하면 위젯 4개가 한 번씩 다시 만들어지고 같은 자리에 남는다. `Win+D`에서도 위젯이 보인다.
+- 시험 뒤 `settings.json`과 `images`를 백업과 같게 되돌리고 설치된 앱을 다시 켰다.
+
+실제 앱에서 찾아 고친 버그
+- 편집 모드에서 위젯을 끌어 옮긴 뒤 편집을 끄면 엉뚱한 곳으로 갔다. 파일 위젯이 (997, 22)에 있는데 저장된 위치는 끌기 전의 (510, 227)이었다. 원인은 Avalonia 12의 Win32 `BeginMoveDrag`가 운영체제의 이동이 끝나기 전에 돌아오는데, `WidgetEditDrag`와 정보 위젯 창이 돌아온 직후 저장해서다. 네 위젯 모두 해당된다.
+- `0489371`에서 끌기가 끝날 때(`DelayedSave`) 저장하도록 고쳤고, 사용자가 이동·크기 조절이 놓은 자리에 남는 것을 확인했다.
+- 세션 2의 **미검증** 중 "직접 끌어 옮기기"는 이것으로 확인됐다. 두 번째 모니터는 아니다. 자석 정렬, 왼쪽·위 가장자리 크기 조절의 떨림, WPF와의 설정 왕복은 따로 보지 않았다.
+
+테스트 (모두 통과)
+- Windows (`0489371`): Core 217, Platform.Windows 118, Platform.Linux 134, Avalonia 422
+- WSL2 (`d9c60dc`): Core 217, Linux 134, Avalonia 400. 여기서 숨김 파일 시험이 Windows에서만 되던 것을 찾아 고쳤다(점으로 시작하는 이름). 앱 코드는 그대로다.
+- 솔루션 빌드는 경고 0개다.
+
+WSL2 창 확인 (WSLg, `0489371`)
+- 파일 위젯이 `~/moniMS`를 보여 준다. 점 파일은 숨겨진다. 도구 모음 글리프는 네모다 (아이콘 글꼴, Phase 6). 카드 바깥이 검은 것은 세션 2와 같다 (WSLg에 투명 처리가 없음).
+- 음악 위젯은 `Visible=true`여도 나타나지 않는다 (리눅스에서 지원하지 않음). 정보 위젯은 뜬다.
+
+세션 3의 임시 상태
+
+| 항목 | 이번 세션 | 해결 |
+|---|---|---|
+| 리눅스 아이콘 글꼴 | Segoe 글꼴이 없어 도구 모음 글리프가 네모로 보인다. 파일 위젯은 켤 수 있고, 음악 위젯은 켤 수 없다 | Phase 6 |
+| 리눅스 파일 동작 | `SupportsFileActions=false`: 폴더 보기·이동·정렬만 된다. 열기, 복사, 삭제, 이름 바꾸기, 끌어 놓기, 관련 메뉴와 단축키는 숨기거나 무시한다 | Phase 6 |
+| `Info`·`Image` 컨트롤러 | 새 `WidgetControllerBase`로 옮기지 않았다 (동작하는 코드라 이번 범위 밖) | 세션 4에서 판단 |
+
+**미검증**
+- 두 번째 모니터나 배율이 다른 모니터로 위젯을 옮기는 경우 (모니터가 하나뿐이었다)
+- WSL 실제 창에서 오른쪽 단추 메뉴가 숨겨지는지 (테스트로만 확인했다)
+- 팝업(메뉴·대화 상자) 모서리가 둥글게 나오는지는 확인표 결과에 따로 적히지 않았다
+- 편집 모드 중 창 `Show`·배율 변경, 끌기를 놓은 뒤 마지막 자석 정렬, 창을 코드로 옮길 때 `PositionChanged`가 바로 오는지 (Win32)
+- 메뉴가 열려 있는 동안 Backspace·F5·Ctrl+V가 동작하지 않는지, 긴 폴더에서 Ctrl+Shift+N의 이름 상자 초점, "Show more options"의 확장 항목 (결과에 따로 없음)
+- 위 세션 2의 자석 정렬, 왼쪽·위 크기 조절, WPF와의 설정 왕복
+
+관찰해 둘 것 (MoniMS 버그로 보지 않음)
+- 정리하는 중(WSL 프로세스를 끄고 앱을 다시 켜던 때) PC가 한 번 멈췄다. 정지 코드 0x139 `KERNEL_SECURITY_CHECK_FAILURE`(매개변수 0x1D), 덤프는 `C:\WINDOWS\Minidump\111626-14031-01.dmp`. 커널·드라이버 쪽 오류이고 사용자 모드 .NET 앱이 직접 일으키는 종류가 아니다. 다만 드라이버를 건드려 일으켰을 가능성은 배제하지 못한다. 사용자가 덤프 분석은 하지 않기로 했다. 새 앱을 켜고 끌 때나 WSL을 쓸 때 다시 생기는지 지켜본다.
+
+세션 4로 넘길 것
+- "Show more options"가 Shift를 팝업 안에서 읽어서, Shift를 누르고 열어도 확장 항목이 안 나올 수 있다 (`FileWidgetWindow.Menu.cs`)
+- 끌어 놓을 때 `DragEnter`를 처리하지 않아 자식 요소를 지날 때 강조가 깜박일 수 있다
+- 왼쪽·위 가장자리 크기 조절이 `Changed`를 매 단계 올려서 끌기 도중에도 저장이 걸린다 (`0489371` 이후). 이 경우 테스트가 없다
+- 도구 모음 단추 폭 2 DIP 차이와 위로 단추 글리프 2 px
+- 설정 창 슬라이더 클릭 이동은 확인표 19번에서 문제가 없었다. 그대로 닫는다
+- 새로 받은 Windows 저장소(CRLF)에서 `.resx` 줄 끝 시험 2개가 실패한다. 이전부터 있던 저장소 전체 문제이고, `.gitattributes`를 둘지는 사용자가 정한다
+- `Info`·`Image` 컨트롤러를 `WidgetControllerBase`로 옮길지
+- 작은 정리 거리는 `.superpowers/sdd/2026-11-09-phase3-session3-media-file-widgets/progress.md`의 "minor (deferred)"에 모아 두었다 (클립보드 오류 처리, `MediaWidgetViewModel` 정리, 몇몇 시험 보강 등)
+
+Phase 6으로 넘길 것
+- 리눅스에서 `a`와 `A`처럼 대소문자만 다른 이름이 한 폴더에 있으면 `FileWidgetViewModel`의 `ToDictionary`(대소문자 무시)가 예외를 던져 그 폴더가 새로고침되지 않는다. 대소문자를 구분하는 파일 시스템에서만 생긴다
+- 리눅스 아이콘 글꼴 (Segoe 글꼴 없음)
+- 리눅스 파일 동작 (열기, 복사·이동·삭제, 클립보드, 끌어 놓기, 관련 메뉴)과 `IFileShell` 구현
+- X11에서 `PositionChanged`로 편집 모드 이동을 저장할 수 있는지
 
 ### Phase 4. 리눅스 위젯 창 (바탕화면 고정·클릭 통과)
 - [ ] X11: 창 타입 DESKTOP 또는 BELOW + sticky + skip taskbar/pager, XShape로 입력 영역 비우기(편집 모드에서는 되돌림)
