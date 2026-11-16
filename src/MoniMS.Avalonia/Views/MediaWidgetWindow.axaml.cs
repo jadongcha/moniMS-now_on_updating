@@ -33,7 +33,7 @@ public partial class MediaWidgetWindow : Window
         _drag = new WidgetEditDrag(this, (start, edge, dx, dy, scale) =>
             WidgetResize.FreeRect(start, edge, dx, dy,
                 (int)Math.Ceiling(MediaWidgetLayout.MinWidth * scale), (int)Math.Ceiling(MediaWidgetLayout.MinHeight * scale)));
-        _drag.Finished += (_, _) => MovedOrResized?.Invoke(this, EventArgs.Empty);
+        _drag.Changed += (_, _) => MovedOrResized?.Invoke(this, EventArgs.Empty);
         // 볼륨 믹서나 키보드로 바꾼 음량을 손대기 전에 다시 읽는다
         PointerEntered += (_, _) => _vm?.RefreshVolume();
         // 시간 막대를 누르고 있는 동안은 옮기지 않고, 놓을 때 한 번 옮긴다.
@@ -50,7 +50,7 @@ public partial class MediaWidgetWindow : Window
         DataContext = vm;
     }
 
-    /// <summary>이동이나 크기 조절을 마쳤을 때 (편집 모드).</summary>
+    /// <summary>편집 모드에서 창이 옮겨졌거나(끄는 동안 여러 번) 크기 조절을 마쳤을 때.</summary>
     public event EventHandler? MovedOrResized;
 
     /// <param name="backgroundOpacity">배경만의 불투명도. 글자·버튼은 그대로.</param>

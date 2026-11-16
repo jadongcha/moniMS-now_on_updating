@@ -51,20 +51,6 @@ public sealed class FileWidgetWindowTests : IDisposable
         }
     }
 
-    /// <summary>저장 횟수를 센다.</summary>
-    private sealed class CountingSettings(SettingsStore inner) : ISettingsStore
-    {
-        public AppSettings Current => inner.Current;
-
-        public int Saves { get; private set; }
-
-        public void Save()
-        {
-            Saves++;
-            inner.Save();
-        }
-    }
-
     /// <summary>1920×1080 @100% 주 화면 하나 (작업 영역은 아래 작업 표시줄 40 px을 뺀 것).</summary>
     private static IReadOnlyList<ScreenArea> Screen() =>
         [new ScreenArea(new SnapRect(0, 0, 1920, 1080), new SnapRect(0, 0, 1920, 1040), 1, true)];
@@ -369,6 +355,52 @@ public sealed class FileWidgetWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Toolbar_buttons_are_30_dip_like_wpf()
+    {
+        var c = Create();
+        var window = await Ready(c);
+        var vm = VmOf(window);
+        Button ByCommand(object command) =>
+            window.GetVisualDescendants().OfType<Button>().First(b => ReferenceEquals(b.Command, command));
+
+        // WPF FwToolButton: 30×30
+        foreach (var button in new object[] { vm.GoBackCommand, vm.GoForwardCommand, vm.GoUpCommand, vm.RefreshCommand }.Select(ByCommand))
+        {
+            Assert.Equal(30, button.Bounds.Width, 6);
+            Assert.Equal(30, button.Bounds.Height, 6);
+        }
+        // 주소 상자: 카드 안쪽(테두리 1 안) 왼쪽에서 도구 모음 여백 6 + 버튼 3개 + 여백 6
+        var card = window.FindControl<Border>("Card")!;
+        var content = (Control)card.Child!;
+        var address = (Control)window.FindControl<ScrollViewer>("CrumbScroller")!.Parent!;
+        Assert.Equal(6 + 3 * 30 + 6, address.TranslatePoint(new Point(0, 0), content)!.Value.X, 1);
+    }
+
+    [AvaloniaFact]
+    public async Task Sort_glyph_sits_at_the_right_end_of_the_column_header()
+    {
+        File_("a.txt");
+        var c = Create();
+        var window = await Ready(c);
+        var vm = VmOf(window);
+        Assert.NotEqual("", vm.NameSortGlyph); // 기본은 이름순
+
+        var header = window.GetVisualDescendants().OfType<Button>()
+            .First(b => ReferenceEquals(b.Command, vm.SortCommand) && Equals(b.CommandParameter, FileSortColumn.Name));
+        var texts = header.GetVisualDescendants().OfType<TextBlock>().ToList();
+        var glyph = texts.Single(t => t.Text == vm.NameSortGlyph);
+        var title = texts.Single(t => t.Text != vm.NameSortGlyph);
+
+        // WPF: 글리프는 머리글 오른쪽 끝 (버튼 안 여백 8 + 글리프 여백 4), 제목 바로 옆이 아니다
+        var glyphRight = glyph.TranslatePoint(new Point(glyph.Bounds.Width, 0), header)!.Value.X;
+        Assert.Equal(header.Bounds.Width - 8 - 4, glyphRight, 1);
+        // 제목 칸은 남는 너비를 다 차지하므로 글자 끝은 원하는 크기(DesiredSize)로 잰다
+        var titleRight = title.TranslatePoint(new Point(title.DesiredSize.Width, 0), header)!.Value.X;
+        Assert.True(glyph.TranslatePoint(new Point(0, 0), header)!.Value.X - titleRight > 50,
+            $"glyph should be far from the title (title right {titleRight}, glyph right {glyphRight}, header {header.Bounds.Width})");
+    }
+
+    [AvaloniaFact]
     public async Task Row_visuals_follow_the_view_model()
     {
         // 리눅스는 이름이 점으로 시작해야 숨김이다. Windows는 아래 속성으로 숨김 표시한다.
@@ -637,6 +669,8 @@ public sealed class FileWidgetWindowTests : IDisposable
         Assert.Equal(1, raised);
         Assert.Equal(FileWidgetLayout.MinWidth, c.Layout.Width, 6);
         Assert.Equal(FileWidgetLayout.MinHeight, c.Layout.Height, 6);
+        c.SetEditMode(false); // 기다리던 저장을 바로 한다
+        Assert.Equal(FileWidgetLayout.MinWidth, window.Width, 6);
         var saved = Reload().FileWidget;
         Assert.Equal(FileWidgetLayout.MinWidth, saved.Width, 6);
         var (left, top) = WidgetPlacement.ToDips(300, 200, Screen());

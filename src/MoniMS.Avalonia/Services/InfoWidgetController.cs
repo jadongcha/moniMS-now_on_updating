@@ -38,6 +38,12 @@ public sealed class InfoWidgetController : IWidgetLayoutHost, IDisposable
     private WidgetWindowHost? _host;
     private bool _disposed;
 
+    /// <summary>끄는 동안 위치가 계속 바뀌므로 멈춘 뒤 한 번 저장한다.</summary>
+    private readonly DelayedSave _moveSave;
+
+    /// <summary>우리가 창을 놓는 중 (이때 온 위치 변경 알림은 사용자의 이동이 아니다).</summary>
+    private bool _placing;
+
     /// <summary>앱이 끝나면서 창을 닫는 중이면 다시 만들지 않는다.</summary>
     private bool _appShuttingDown;
     private (int Width, int Height, double Scale)? _fitted;
@@ -50,6 +56,7 @@ public sealed class InfoWidgetController : IWidgetLayoutHost, IDisposable
         _theme = theme;
         _platform = platform;
         _logger = logger;
+        _moveSave = new DelayedSave(_settings.Save);
         // 둘 다 아무 스레드에서나 온다
         _theme.AccentColorChanged += OnAccentColorChanged;
         _platform.DesktopRestarted += OnDesktopRestarted;
@@ -97,6 +104,8 @@ public sealed class InfoWidgetController : IWidgetLayoutHost, IDisposable
 
     public void SetEditMode(bool enabled)
     {
+        if (!enabled)
+            _moveSave.Flush(); // 방금 옮긴 위치를 쓰고, 아래 ApplyToWindow도 그 위치에 놓는다
         _vm.IsEditMode = enabled;
         ApplyToWindow();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
@@ -125,16 +134,16 @@ public sealed class InfoWidgetController : IWidgetLayoutHost, IDisposable
         {
             // 첫 실행: 주 화면 작업 영역 오른쪽 위
             var work = primary.WorkArea;
-            window.Position = new PixelPoint(
+            Place(window, new PixelPoint(
                 work.Right - Px(_vm.WindowWidth + EdgeMargin, primary.Scale),
-                work.Top + Px(EdgeMargin, primary.Scale));
+                work.Top + Px(EdgeMargin, primary.Scale)));
         }
         else
         {
             // 모니터 구성이 바뀌어 화면 밖으로 나가는 경우 방지
             var (x, y) = WidgetPlacement.ToPixels(layout.Left, layout.Top, screens);
             var (cx, cy) = WidgetPlacement.Clamp(x, y, screens, Px(KeepVisible, primary.Scale));
-            window.Position = new PixelPoint(cx, cy);
+            Place(window, new PixelPoint(cx, cy));
             FitToScreen(); // 위치를 옮긴 뒤 다른 화면이라면 그 화면 기준으로 다시
         }
 
@@ -152,6 +161,20 @@ public sealed class InfoWidgetController : IWidgetLayoutHost, IDisposable
         var clickThrough = !_vm.IsEditMode;
         host.ClickThrough = clickThrough;
         _logger.LogInformation("Click-through requested={Requested}", clickThrough);
+    }
+
+    /// <summary>창을 놓는다. 편집 모드에서 창이 이 위치 변경을 사용자의 이동으로 알려도 저장하지 않는다.</summary>
+    private void Place(InfoWidgetWindow window, PixelPoint position)
+    {
+        _placing = true;
+        try
+        {
+            window.Position = position;
+        }
+        finally
+        {
+            _placing = false;
+        }
     }
 
     /// <summary>
@@ -214,15 +237,18 @@ public sealed class InfoWidgetController : IWidgetLayoutHost, IDisposable
         }
     }
 
+    /// <summary>
+    /// 편집 모드에서 옮겼다 (끄는 동안 여러 번): 레이아웃은 바로 고치고(WPF와 같은 DIP), 설정 파일은 멈춘 뒤 한 번 쓴다.
+    /// 우리가 창을 놓는 중이면 무시한다.
+    /// </summary>
     private void OnMovedByUser(object? sender, EventArgs e)
     {
-        if (_window is not { } window)
+        if (_placing || _window is not { } window)
             return;
-        // 설정 파일에는 WPF와 같은 DIP로 저장한다
         var (left, top) = WidgetPlacement.ToDips(window.Position.X, window.Position.Y, ScreenAreas.From(window.Screens));
         _settings.Current.Widget.Left = left;
         _settings.Current.Widget.Top = top;
-        _settings.Save();
+        _moveSave.Schedule();
         FitToScreen(); // 다른 화면으로 옮겼을 수 있음
     }
 
@@ -304,6 +330,7 @@ public sealed class InfoWidgetController : IWidgetLayoutHost, IDisposable
         if (_disposed)
             return;
         _disposed = true;
+        _moveSave.Flush(); // 아직 쓰지 않은 이동
         _theme.AccentColorChanged -= OnAccentColorChanged;
         _platform.DesktopRestarted -= OnDesktopRestarted;
         if (_window is { } window)

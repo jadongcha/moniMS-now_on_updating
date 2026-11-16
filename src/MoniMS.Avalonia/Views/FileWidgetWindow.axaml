@@ -50,9 +50,11 @@
 
     <Window.Styles>
         <!-- 도구 모음 아이콘 버튼 (뒤로 / 앞으로 / 위로 / 새로 고침) -->
+        <!-- 앱 공용 Button 스타일의 오른쪽 여백(6)을 지운다 (WPF FwToolButton은 여백 없이 30×30) -->
         <Style Selector="Button.fw-tool">
             <Setter Property="Width" Value="30" />
             <Setter Property="Height" Value="30" />
+            <Setter Property="Margin" Value="0" />
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Padding" Value="0" />
@@ -83,7 +85,9 @@
         </Style>
 
         <!-- 평평한 버튼 (주소 표시줄 칸, 열 머리글, 폴더 추가) -->
+        <!-- 앱 공용 Button 스타일의 오른쪽 여백(6)은 지운다 (WPF FwFlatButton은 여백 없음) -->
         <Style Selector="Button.fw-flat">
+            <Setter Property="Margin" Value="0" />
             <Setter Property="MinWidth" Value="0" />
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Padding" Value="6,0" />
@@ -419,7 +423,8 @@
                         <DockPanel>
                             <!-- 확장자 칸은 ExtensionColumn 너비 (이름 칸이 나머지) -->
                             <Grid DockPanel.Dock="Top" Height="28" Margin="4,0" ColumnDefinitions="*,Auto">
-                                <Button Classes="fw-flat" Padding="8,0" HorizontalContentAlignment="Stretch"
+                                <!-- 칸을 꽉 채워야 정렬 글리프가 머리글 오른쪽 끝에 붙는다 (WPF와 같다) -->
+                                <Button Classes="fw-flat" Padding="8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                         Command="{Binding SortCommand}" CommandParameter="{x:Static files:FileSortColumn.Name}"
                                         ToolTip.Tip="{l:T File.Column.SortName}" AutomationProperties.Name="{l:T File.Column.Name}">
                                     <DockPanel>

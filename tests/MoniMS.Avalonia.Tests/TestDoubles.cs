@@ -273,6 +273,20 @@ internal sealed class FakeFallbackDecoder(DecodedPixels? result = null) : IFallb
     }
 }
 
+/// <summary>저장 횟수를 센다.</summary>
+internal sealed class CountingSettings(SettingsStore inner) : ISettingsStore
+{
+    public AppSettings Current => inner.Current;
+
+    public int Saves { get; private set; }
+
+    public void Save()
+    {
+        Saves++;
+        inner.Save();
+    }
+}
+
 /// <summary>로그를 목록에 모은다.</summary>
 internal sealed class ListLogger<T> : ILogger<T>
 {

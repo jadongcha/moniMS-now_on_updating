@@ -12,6 +12,8 @@ namespace MoniMS.Avalonia.Views;
 /// <remarks>
 /// 크기 조절은 OS에 맡기지 않고 포인터 이벤트로 직접 한다 (리눅스에서도 같은 코드).
 /// OS의 크기 조절은 화면 가장자리로 끌 때 반쪽 화면/최대화로 스냅된다 (WPF와 같은 이유).
+/// 이동은 OS에 맡기고(BeginMoveDrag) 창 위치가 바뀔 때마다 알린다. Windows에서 BeginMoveDrag는 끌기가 끝나기 전에
+/// 돌아오므로 그 시점의 위치는 옮기기 전 위치다. 리눅스도 끝난 시점을 알려 주지 않으므로 위치 변경으로 따라간다.
 /// </remarks>
 internal sealed class WidgetEditDrag : IDisposable
 {
@@ -37,10 +39,11 @@ internal sealed class WidgetEditDrag : IDisposable
     {
         _window = window;
         _resize = resize;
+        _window.PositionChanged += OnPositionChanged;
     }
 
-    /// <summary>이동이나 크기 조절을 마쳤을 때.</summary>
-    public event EventHandler? Finished;
+    /// <summary>편집 모드에서 창 위치가 바뀌었거나(끌어 옮기는 중, 스냅 반영) 크기 조절을 마쳤을 때.</summary>
+    public event EventHandler? Changed;
 
     /// <summary>끄면 진행 중인 크기 조절을 끝내고 커서를 지운다.</summary>
     public bool IsEditMode
@@ -75,9 +78,8 @@ internal sealed class WidgetEditDrag : IDisposable
             e.Handled = true;
             return;
         }
-        // Windows는 끌기가 끝나야 돌아온다 (리눅스에서 끝난 시점을 아는 방법은 Phase 4)
+        // 놓은 위치는 PositionChanged로 알린다 (Windows는 끌기가 끝나기 전에 돌아온다)
         _window.BeginMoveDrag(e);
-        Finished?.Invoke(this, EventArgs.Empty);
     }
 
     public void OnMoved(PointerEventArgs e)
@@ -107,12 +109,20 @@ internal sealed class WidgetEditDrag : IDisposable
     /// <summary>커서를 지우고 만든 커서를 해제한다.</summary>
     public void Dispose()
     {
+        _window.PositionChanged -= OnPositionChanged;
         _resizeEdge = null;
         EdgeCursor = null;
         _window.Cursor = null;
         foreach (var cursor in _cursors.Values)
             cursor.Dispose();
         _cursors.Clear();
+    }
+
+    /// <summary>편집 모드에서만: 사용자가 옮긴 것이다 (편집 모드가 아닐 때 옮기는 것은 컨트롤러뿐이다).</summary>
+    private void OnPositionChanged(object? sender, PixelPointEventArgs e)
+    {
+        if (_editMode)
+            Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>포인터 위치 (화면 픽셀).</summary>
@@ -139,7 +149,10 @@ internal sealed class WidgetEditDrag : IDisposable
     {
         var scale = _window.RenderScaling;
         var r = _resize(_resizeStartRect, edge, cursor.X - _resizeStartCursor.X, cursor.Y - _resizeStartCursor.Y, scale);
-        _window.Position = new PixelPoint(r.Left, r.Top);
+        // 오른쪽·아래 변을 끌 때는 위치가 그대로다 (같은 값을 다시 넣어 위치 변경 알림이 오지 않게)
+        var position = new PixelPoint(r.Left, r.Top);
+        if (_window.Position != position)
+            _window.Position = position;
         _window.Width = r.Width / scale;
         _window.Height = r.Height / scale;
     }
@@ -149,7 +162,7 @@ internal sealed class WidgetEditDrag : IDisposable
         if (_resizeEdge is null)
             return;
         _resizeEdge = null; // 캡처를 놓을 때 오는 PointerCaptureLost에서 다시 들어오지 않도록 먼저
-        Finished?.Invoke(this, EventArgs.Empty);
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>편집 모드에서 가장자리 위에 있으면 그 방향의 크기 조절 커서를 보인다.</summary>

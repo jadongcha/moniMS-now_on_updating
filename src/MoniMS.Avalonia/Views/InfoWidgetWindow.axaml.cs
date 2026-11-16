@@ -17,6 +17,7 @@ public partial class InfoWidgetWindow : Window
     public InfoWidgetWindow()
     {
         InitializeComponent();
+        PositionChanged += OnPositionChanged;
     }
 
     public InfoWidgetWindow(InfoWidgetViewModel vm) : this()
@@ -24,7 +25,7 @@ public partial class InfoWidgetWindow : Window
         DataContext = vm;
     }
 
-    /// <summary>사용자가 끌어서 위치를 바꿨을 때.</summary>
+    /// <summary>편집 모드에서 창 위치가 바뀌었을 때 (끄는 동안 여러 번, 스냅 반영).</summary>
     public event EventHandler? MovedByUser;
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -33,9 +34,15 @@ public partial class InfoWidgetWindow : Window
         if (DataContext is not InfoWidgetViewModel { IsEditMode: true }
             || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
             return;
-        // Windows는 끌기가 끝나야 돌아온다 (리눅스에서 끝난 시점을 아는 방법은 Phase 4)
+        // 놓은 위치는 PositionChanged로 알린다 (Windows는 끌기가 끝나기 전에 돌아오고, 리눅스는 끝난 시점을 알려 주지 않는다)
         BeginMoveDrag(e);
-        MovedByUser?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>편집 모드에서만: 사용자가 옮긴 것이다 (편집 모드가 아닐 때 옮기는 것은 컨트롤러뿐이다).</summary>
+    private void OnPositionChanged(object? sender, PixelPointEventArgs e)
+    {
+        if (DataContext is InfoWidgetViewModel { IsEditMode: true })
+            MovedByUser?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>null이나 빈 값이면 내장 JetBrains Mono.</summary>

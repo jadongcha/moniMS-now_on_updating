@@ -46,7 +46,7 @@ public partial class FileWidgetWindow : Window
         _drag = new WidgetEditDrag(this, (start, edge, dx, dy, scale) =>
             WidgetResize.FreeRect(start, edge, dx, dy,
                 (int)Math.Ceiling(FileWidgetLayout.MinWidth * scale), (int)Math.Ceiling(FileWidgetLayout.MinHeight * scale)));
-        _drag.Finished += (_, _) => MovedOrResized?.Invoke(this, EventArgs.Empty);
+        _drag.Changed += (_, _) => MovedOrResized?.Invoke(this, EventArgs.Empty);
         Closed += (_, _) => _drag.Dispose();
 
         FileList.SelectionChanged += (_, _) => UpdateSelectedCount();
@@ -92,7 +92,7 @@ public partial class FileWidgetWindow : Window
         Closed += (_, _) => vm.ItemsLoaded -= OnItemsLoaded;
     }
 
-    /// <summary>이동이나 크기 조절을 마쳤을 때 (편집 모드).</summary>
+    /// <summary>편집 모드에서 창이 옮겨졌거나(끄는 동안 여러 번) 크기 조절을 마쳤을 때.</summary>
     public event EventHandler? MovedOrResized;
 
     // ================= 모양 =================

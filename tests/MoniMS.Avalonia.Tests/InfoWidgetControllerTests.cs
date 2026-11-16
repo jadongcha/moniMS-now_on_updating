@@ -178,11 +178,14 @@ public sealed class InfoWidgetControllerTests : IDisposable
         c.Initialize();
         c.SetEditMode(true);
         var window = c.Window!;
-        window.Position = new PixelPoint(300, 200);
 
-        // 편집 모드에서 왼쪽 버튼으로 누르면 끌기가 끝난 뒤 위치를 저장한다 (화면 없는 창은 끌기가 바로 끝난다)
+        // 편집 모드에서 누르면 OS가 창을 옮긴다 (화면 없는 창은 움직이지 않으므로 위치를 직접 바꾼다).
+        // 누르기만으로는 아무것도 저장하지 않고, 위치가 바뀌면 그 위치를 저장한다.
         window.MouseDown(new Point(100, 100), MouseButton.Left);
         window.MouseUp(new Point(100, 100), MouseButton.Left);
+        Assert.Equal(100, c.Layout.Left);
+        window.Position = new PixelPoint(300, 200);
+        c.SetEditMode(false); // 기다리던 저장을 바로 한다
 
         var (left, top) = WidgetPlacement.ToDips(300, 200, Screens(window));
         Assert.Equal(left, c.Layout.Left);

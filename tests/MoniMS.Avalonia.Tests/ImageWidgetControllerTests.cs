@@ -254,18 +254,25 @@ public sealed class ImageWidgetControllerTests : IDisposable
         await Loaded(c);
         c.SetEditMode(true);
         var window = c.Window!;
-        window.Position = new PixelPoint(300, 200);
         window.Width = 400;
         window.Height = 200;
         window.UpdateLayout();
         var raised = 0;
         c.LayoutChanged += (_, _) => raised++;
 
-        // 편집 모드에서 안쪽을 누르면 끌어 옮긴다 (화면 없는 창은 끌기가 바로 끝난다)
-        window.MouseDown(new Point(200, 100), MouseButton.Left);
-        window.MouseUp(new Point(200, 100), MouseButton.Left);
-
+        // 편집 모드에서 OS가 창을 옮긴다 (화면 없는 창은 끌기로 움직이지 않으므로 위치를 직접 바꾼다).
+        // 레이아웃은 바로 따라가고, 설정 파일은 잠시 뒤 한 번 쓴다.
+        window.Position = new PixelPoint(300, 200);
         var (left, top) = WidgetPlacement.ToDips(300, 200, Screens(window));
+        Assert.Equal(left, c.Layout.Left);
+        Assert.Equal(0, raised);
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (raised == 0 && DateTime.UtcNow < deadline)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(5);
+        }
+
         var saved = Reload().ImageWidget;
         Assert.Equal(left, saved.Left);
         Assert.Equal(top, saved.Top);
@@ -302,17 +309,18 @@ public sealed class ImageWidgetControllerTests : IDisposable
         Assert.InRange(window.Position.X, 651, 653);
         Assert.InRange(window.Position.Y, 21, 23);
 
-        // 움직이지 않고 끌기만 끝낸다: 화면 없는 창은 BeginMoveDrag가 바로 끝나 MovedOrResized가 온다
+        // 편집 모드에서 OS가 창을 오른쪽 아래로 175 px(= 100 DIP) 옮기고 바로 편집 모드를 끈다: 창은 그 자리에 남는다
         c.SetEditMode(true);
-        window.UpdateLayout();
-        window.MouseDown(new Point(200, 100), MouseButton.Left);
-        window.MouseUp(new Point(200, 100), MouseButton.Left);
+        var dropped = new PixelPoint(expected.X + 175, expected.Y + 175);
+        window.Position = dropped;
+        c.SetEditMode(false);
+        Assert.Equal(dropped, window.Position);
 
         // 위치는 픽셀을 정수로 반올림하므로 DIP로 되돌리면 최대 0.5/1.75 DIP 어긋난다. 허용 오차는 1.0 DIP.
-        // 픽셀을 DIP로 잘못 저장하면 652 / 22처럼 1.75배로 크게 어긋나 잡힌다.
+        // 픽셀을 DIP로 잘못 저장하면 1.75배로 크게 어긋나 잡힌다.
         var saved = Reload().ImageWidget;
-        Assert.Equal(372.57, saved.Left, 1.0);
-        Assert.Equal(12.57, saved.Top, 1.0);
+        Assert.Equal(472.57, saved.Left, 1.0);
+        Assert.Equal(112.57, saved.Top, 1.0);
         // 창 크기는 DIP 그대로 (화면 없는 창의 배율은 1.0이라 Width/Height 그대로 비교할 수 있다)
         Assert.Equal(400, saved.Width, 1.0);
         Assert.Equal(200, saved.Height, 1.0);

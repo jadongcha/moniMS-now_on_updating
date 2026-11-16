@@ -49,6 +49,12 @@ public abstract class WidgetControllerBase<TWindow> : IDisposable where TWindow 
 
     protected bool IsInitialized { get; private set; }
 
+    /// <summary>
+    /// 컨트롤러가 창을 놓는 중. 편집 모드에서는 창이 위치 변경을 사용자의 이동으로 알리므로,
+    /// 이때 온 알림은 저장하지 않는다 (화면 밖으로 나가지 않게 당겨 놓은 위치로 저장된 값을 바꾸지 않도록).
+    /// </summary>
+    protected bool IsPlacing { get; private set; }
+
     /// <summary>테스트용: 창의 화면 정보 대신 쓸 화면 목록.</summary>
     internal Func<IReadOnlyList<ScreenArea>>? ScreensOverride { get; set; }
 
@@ -92,7 +98,15 @@ public abstract class WidgetControllerBase<TWindow> : IDisposable where TWindow 
         var primary = WidgetPlacement.Primary(screens);
         var (x, y) = WidgetPlacement.ToPixels(left, top, screens);
         var (cx, cy) = WidgetPlacement.Clamp(x, y, screens, (int)Math.Round(KeepVisible * primary.Scale));
-        window.Position = new PixelPoint(cx, cy);
+        IsPlacing = true;
+        try
+        {
+            window.Position = new PixelPoint(cx, cy);
+        }
+        finally
+        {
+            IsPlacing = false;
+        }
     }
 
     /// <summary>이벤트에서 부르는 작업은 예외를 밖으로 내지 않는다 (로그만 남긴다).</summary>

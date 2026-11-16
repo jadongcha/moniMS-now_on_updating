@@ -58,7 +58,7 @@ public partial class ImageWidgetWindow : Window
             var aspect = AspectRatio > 0 ? AspectRatio : (double)Math.Max(1, start.Width) / Math.Max(1, start.Height);
             return WidgetResize.Rect(start, edge, dx, dy, aspect, ImageWidgetLayout.MinSize * scale);
         });
-        _drag.Finished += (_, _) => MovedOrResized?.Invoke(this, EventArgs.Empty);
+        _drag.Changed += (_, _) => MovedOrResized?.Invoke(this, EventArgs.Empty);
         _timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(100) };
         _timer.Tick += (_, _) => NextFrame();
         // 크기 조절이 끝나고 잠시 뒤 프레임을 새 크기로 다시 맞춘다 (조절하는 동안은 실시간 보간)
@@ -83,7 +83,7 @@ public partial class ImageWidgetWindow : Window
         };
     }
 
-    /// <summary>이동이나 크기 조절을 마쳤을 때 (편집 모드).</summary>
+    /// <summary>편집 모드에서 창이 옮겨졌거나(끄는 동안 여러 번) 크기 조절을 마쳤을 때.</summary>
     public event EventHandler? MovedOrResized;
 
     /// <summary>이미지의 가로/세로 비율 (크기 조절 시 유지). 이미지가 없으면 0.</summary>

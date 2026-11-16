@@ -33,6 +33,12 @@ public sealed class ImageWidgetController : IImageWidgetHost, IDisposable
     private ImageWidgetWindow? _window;
     private WidgetWindowHost? _host;
 
+    /// <summary>끄는 동안 위치가 계속 바뀌므로 멈춘 뒤 한 번 저장한다.</summary>
+    private readonly DelayedSave _moveSave;
+
+    /// <summary>우리가 창을 놓는 중 (이때 온 위치 변경 알림은 사용자의 이동이 아니다).</summary>
+    private bool _placing;
+
     /// <summary>창에 보이고 있거나 불러오는 중인 이미지 경로.</summary>
     private string? _loadedPath;
     private int _loadVersion;
@@ -51,6 +57,7 @@ public sealed class ImageWidgetController : IImageWidgetHost, IDisposable
         _theme = theme;
         _platform = platform;
         _logger = logger;
+        _moveSave = new DelayedSave(SaveMove);
         // 둘 다 아무 스레드에서나 온다
         _platform.DesktopRestarted += OnDesktopRestarted;
         _platform.SessionLockChanged += OnSessionLockChanged;
@@ -151,6 +158,8 @@ public sealed class ImageWidgetController : IImageWidgetHost, IDisposable
 
     public void SetEditMode(bool enabled)
     {
+        if (!enabled)
+            _moveSave.Flush(); // 방금 옮긴 위치를 쓰고, 아래 ApplyToWindow도 그 위치에 놓는다
         IsEditMode = enabled;
         ApplyToWindow();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
@@ -237,7 +246,15 @@ public sealed class ImageWidgetController : IImageWidgetHost, IDisposable
         // 모니터 구성이 바뀌어 화면 밖으로 나가는 경우 방지
         var (x, y) = WidgetPlacement.ToPixels(layout.Left, layout.Top, screens);
         var (cx, cy) = WidgetPlacement.Clamp(x, y, screens, (int)Math.Round(KeepVisible * primary.Scale));
-        w.Position = new PixelPoint(cx, cy);
+        _placing = true;
+        try
+        {
+            w.Position = new PixelPoint(cx, cy);
+        }
+        finally
+        {
+            _placing = false;
+        }
 
         var accent = _theme.GetAccentColor();
         w.ApplyAppearance(layout.Opacity, layout.CornerRadius);
@@ -337,10 +354,13 @@ public sealed class ImageWidgetController : IImageWidgetHost, IDisposable
         }
     }
 
-    /// <summary>편집 모드에서 옮기거나 크기를 바꿨다: 설정 파일에는 WPF와 같은 DIP로 저장한다.</summary>
+    /// <summary>
+    /// 편집 모드에서 옮기거나(끄는 동안 여러 번) 크기를 바꿨다: 레이아웃은 바로 고치고(WPF와 같은 DIP),
+    /// 설정 파일은 멈춘 뒤 한 번 쓴다. 우리가 창을 놓는 중이면 무시한다.
+    /// </summary>
     private void OnMovedOrResized(object? sender, EventArgs e)
     {
-        if (_window is not { } window)
+        if (_placing || _window is not { } window)
             return;
         var (left, top) = WidgetPlacement.ToDips(window.Position.X, window.Position.Y, CurrentScreens());
         var l = Layout;
@@ -348,6 +368,12 @@ public sealed class ImageWidgetController : IImageWidgetHost, IDisposable
         l.Top = top;
         l.Width = Math.Max(ImageWidgetLayout.MinSize, window.Width);
         l.Height = Math.Max(ImageWidgetLayout.MinSize, window.Height);
+        _moveSave.Schedule();
+    }
+
+    /// <summary>옮긴 위치·크기를 설정 파일에 쓴다.</summary>
+    private void SaveMove()
+    {
         _settings.Save();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -425,6 +451,7 @@ public sealed class ImageWidgetController : IImageWidgetHost, IDisposable
         if (_disposed)
             return;
         _disposed = true;
+        _moveSave.Flush(); // 아직 쓰지 않은 이동
         _loadVersion++; // 불러오는 중이던 이미지는 버린다
         _platform.DesktopRestarted -= OnDesktopRestarted;
         _platform.SessionLockChanged -= OnSessionLockChanged;

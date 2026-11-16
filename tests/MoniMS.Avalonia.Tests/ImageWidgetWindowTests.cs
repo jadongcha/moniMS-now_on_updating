@@ -321,7 +321,7 @@ public sealed class ImageWidgetWindowTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Press_inside_in_edit_mode_moves_and_outside_edit_mode_does_nothing()
+    public void Moves_are_reported_from_position_changes_only_in_edit_mode()
     {
         var window = Create(200, 100);
         window.ShowImage(Png());
@@ -331,13 +331,17 @@ public sealed class ImageWidgetWindowTests : IDisposable
 
         window.MouseDown(new Point(100, 50), MouseButton.Left);
         window.MouseUp(new Point(100, 50), MouseButton.Left);
+        window.Position = new PixelPoint(250, 150); // 편집 모드가 아니면 옮기는 것은 컨트롤러뿐
         Assert.Equal(0, raised);
 
         window.SetEditMode(true, Colors.Red);
-        window.Position = new PixelPoint(300, 200);
-        // 화면 없는 창은 끌기가 바로 끝난다. 크기 조절이 아니므로 그 뒤 움직임은 크기를 바꾸지 않는다.
+        // 안쪽을 누르면 OS에 이동을 맡긴다. Windows는 끌기가 끝나기 전에 돌아오므로 누름만으로는 알리지 않는다.
         window.MouseDown(new Point(100, 50), MouseButton.Left);
+        Assert.Equal(0, raised);
+        // OS가 창을 옮길 때마다 알린다 (화면 없는 창은 움직이지 않으므로 위치를 직접 바꾼다)
+        window.Position = new PixelPoint(300, 200);
         Assert.Equal(1, raised);
+        // 크기 조절이 아니므로 그 뒤 포인터 움직임은 크기를 바꾸지 않는다
         window.MouseMove(new Point(150, 70));
         window.MouseUp(new Point(150, 70), MouseButton.Left);
 

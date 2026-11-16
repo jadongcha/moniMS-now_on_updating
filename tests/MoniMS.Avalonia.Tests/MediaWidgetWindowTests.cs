@@ -178,28 +178,32 @@ public sealed class MediaWidgetWindowTests : IDisposable
         c.Initialize();
         c.SetEditMode(true);
         var window = c.CurrentWindow!;
-        window.Position = new PixelPoint(300, 200);
         window.Width = 400;
         window.Height = 200;
         window.UpdateLayout();
         var raised = 0;
         c.LayoutChanged += (_, _) => raised++;
 
-        // 편집 모드에서 안쪽을 누르면 끌어 옮긴다 (화면 없는 창은 끌기가 바로 끝난다)
-        window.MouseDown(new Point(200, 100), MouseButton.Left);
-        window.MouseUp(new Point(200, 100), MouseButton.Left);
+        // 편집 모드에서 OS가 창을 옮긴다 (화면 없는 창은 끌기로 움직이지 않으므로 위치를 직접 바꾼다).
+        // 레이아웃은 바로 따라가고 설정 파일은 나중에 쓴다.
+        window.Position = new PixelPoint(300, 200);
 
         var (left, top) = WidgetPlacement.ToDips(300, 200, Screen());
         Assert.Equal(left, c.Layout.Left, 6);
         Assert.Equal(top, c.Layout.Top, 6);
         Assert.Equal(400, c.Layout.Width, 6);
         Assert.Equal(200, c.Layout.Height, 6);
+        Assert.Equal(0, raised);
+
+        // 편집 모드를 끄면 기다리던 저장을 바로 하고, 창은 옮긴 자리·크기 그대로
+        c.SetEditMode(false);
         var saved = Reload().MediaWidget;
         Assert.Equal(left, saved.Left, 6);
         Assert.Equal(top, saved.Top, 6);
         Assert.Equal(400, saved.Width, 6);
         Assert.Equal(200, saved.Height, 6);
-        Assert.Equal(1, raised);
+        Assert.Equal(new PixelPoint(300, 200), window.Position);
+        Assert.Equal(400, window.Width, 6);
     }
 
     [AvaloniaFact]

@@ -27,6 +27,9 @@ public sealed class MediaWidgetController : WidgetControllerBase<MediaWidgetWind
     private readonly MediaWidgetViewModel _vm;
     private readonly IPlatformCapabilities _capabilities;
 
+    /// <summary>끄는 동안 위치가 계속 바뀌므로 멈춘 뒤 한 번 저장한다.</summary>
+    private readonly DelayedSave _moveSave;
+
     public MediaWidgetController(ISettingsStore settings, IThemeService theme, MediaWidgetViewModel vm,
         IWidgetWindowPlatform platform, IPlatformCapabilities capabilities, ILogger<MediaWidgetController> logger)
         : base(platform, theme, WindowOptions, logger)
@@ -35,6 +38,7 @@ public sealed class MediaWidgetController : WidgetControllerBase<MediaWidgetWind
         _theme = theme;
         _vm = vm;
         _capabilities = capabilities;
+        _moveSave = new DelayedSave(SaveMove);
     }
 
     /// <summary>레이아웃이나 상태가 바뀔 때마다 (트레이 메뉴/설정 창 갱신용).</summary>
@@ -61,6 +65,8 @@ public sealed class MediaWidgetController : WidgetControllerBase<MediaWidgetWind
 
     public void SetEditMode(bool enabled)
     {
+        if (!enabled)
+            _moveSave.Flush(); // 방금 옮긴 위치를 쓰고, 아래 ApplyToWindow도 그 위치에 놓는다
         IsEditMode = enabled;
         ApplyToWindow();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
@@ -126,10 +132,13 @@ public sealed class MediaWidgetController : WidgetControllerBase<MediaWidgetWind
         _vm.SetActive(false);
     }
 
-    /// <summary>편집 모드에서 옮기거나 크기를 바꿨다: 설정 파일에는 WPF와 같은 DIP로 저장한다.</summary>
+    /// <summary>
+    /// 편집 모드에서 옮기거나(끄는 동안 여러 번) 크기를 바꿨다: 레이아웃은 바로 고치고(WPF와 같은 DIP),
+    /// 설정 파일은 멈춘 뒤 한 번 쓴다. 우리가 창을 놓는 중이면 무시한다.
+    /// </summary>
     private void OnMovedOrResized(object? sender, EventArgs e)
     {
-        if (Window is not { } window)
+        if (IsPlacing || Window is not { } window)
             return;
         var (left, top) = WidgetPlacement.ToDips(window.Position.X, window.Position.Y, CurrentScreens());
         var l = Layout;
@@ -137,12 +146,19 @@ public sealed class MediaWidgetController : WidgetControllerBase<MediaWidgetWind
         l.Top = top;
         l.Width = Math.Max(MediaWidgetLayout.MinWidth, window.Width);
         l.Height = Math.Max(MediaWidgetLayout.MinHeight, window.Height);
+        _moveSave.Schedule();
+    }
+
+    /// <summary>옮긴 위치·크기를 설정 파일에 쓴다.</summary>
+    private void SaveMove()
+    {
         _settings.Save();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public override void Dispose()
     {
+        _moveSave.Flush(); // 아직 쓰지 않은 이동
         base.Dispose();
         _vm.Dispose();
     }

@@ -1,5 +1,4 @@
 using Avalonia.Media;
-using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
 using MoniMS.Avalonia.ViewModels;
 using MoniMS.Avalonia.Views;
@@ -38,8 +37,11 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
     /// <summary>파일 동작 (열기·복사·삭제·이름 바꾸기 …). 창은 이 객체를 통해서만 파일을 건드린다.</summary>
     private readonly FileWidgetActions _actions;
 
-    /// <summary>폴더를 옮겨 다닐 때마다 설정 파일을 쓰지 않도록 잠깐 모았다가 한 번에 저장한다. 처음 쓸 때 만든다 (UI 스레드 밖에서 컨트롤러를 만드는 테스트가 있다).</summary>
-    private DispatcherTimer? _saveTimer;
+    /// <summary>폴더를 옮겨 다닐 때마다 설정 파일을 쓰지 않도록 잠깐 모았다가 한 번에 저장한다.</summary>
+    private readonly DelayedSave _viewSave;
+
+    /// <summary>끄는 동안 위치가 계속 바뀌므로 멈춘 뒤 한 번 저장한다.</summary>
+    private readonly DelayedSave _moveSave;
 
     private bool _disposed;
 
@@ -51,6 +53,8 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
         _theme = theme;
         _vm = vm;
         _actions = new FileWidgetActions(vm, shell, dialogs, this, capabilities, () => Host?.Handle ?? 0);
+        _viewSave = new DelayedSave(_settings.Save) { Delay = TimeSpan.FromSeconds(2) };
+        _moveSave = new DelayedSave(SaveMove);
         _vm.StateChanged += OnViewStateChanged;
     }
 
@@ -62,13 +66,17 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
     public bool IsEditMode { get; private set; }
 
     /// <summary>폴더 이동·정렬·열 너비를 저장하기까지 모으는 시간 (테스트에서 줄인다).</summary>
-    internal TimeSpan SaveDelay { get; set; } = TimeSpan.FromSeconds(2);
+    internal TimeSpan SaveDelay
+    {
+        get => _viewSave.Delay;
+        set => _viewSave.Delay = value;
+    }
 
     /// <summary>테스트용: 지금 창.</summary>
     internal FileWidgetWindow? CurrentWindow => Window;
 
     /// <summary>테스트용: 저장을 기다리는 중인지.</summary>
-    internal bool SavePending => _saveTimer?.IsEnabled == true;
+    internal bool SavePending => _viewSave.IsPending;
 
     public FileWidgetLayout GetCurrentLayout() => Layout.Clone();
 
@@ -104,6 +112,8 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
 
     public void SetEditMode(bool enabled)
     {
+        if (!enabled)
+            _moveSave.Flush(); // 방금 옮긴 위치를 쓰고, 아래 ApplyToWindow도 그 위치에 놓는다
         IsEditMode = enabled;
         ApplyToWindow();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
@@ -174,10 +184,13 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
         _vm.SetActive(false);
     }
 
-    /// <summary>편집 모드에서 옮기거나 크기를 바꿨다: 설정 파일에는 WPF와 같은 DIP로 저장한다.</summary>
+    /// <summary>
+    /// 편집 모드에서 옮기거나(끄는 동안 여러 번) 크기를 바꿨다: 레이아웃은 바로 고치고(WPF와 같은 DIP),
+    /// 설정 파일은 멈춘 뒤 한 번 쓴다. 우리가 창을 놓는 중이면 무시한다.
+    /// </summary>
     private void OnMovedOrResized(object? sender, EventArgs e)
     {
-        if (Window is not { } window)
+        if (IsPlacing || Window is not { } window)
             return;
         var (left, top) = WidgetPlacement.ToDips(window.Position.X, window.Position.Y, CurrentScreens());
         var l = Layout;
@@ -185,6 +198,12 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
         l.Top = top;
         l.Width = Math.Max(FileWidgetLayout.MinWidth, window.Width);
         l.Height = Math.Max(FileWidgetLayout.MinHeight, window.Height);
+        _moveSave.Schedule();
+    }
+
+    /// <summary>옮긴 위치·크기를 설정 파일에 쓴다.</summary>
+    private void SaveMove()
+    {
         _settings.Save();
         LayoutChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -197,23 +216,7 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
         l.SortBy = _vm.SortBy;
         l.SortDescending = _vm.SortDescending;
         l.ExtensionColumnWidth = _vm.ExtensionColumnWidth;
-        _saveTimer ??= CreateSaveTimer();
-        _saveTimer.Stop();
-        _saveTimer.Interval = SaveDelay;
-        _saveTimer.Start();
-    }
-
-    private DispatcherTimer CreateSaveTimer()
-    {
-        var timer = new DispatcherTimer(DispatcherPriority.Background);
-        timer.Tick += (_, _) => SaveNow();
-        return timer;
-    }
-
-    private void SaveNow()
-    {
-        _saveTimer?.Stop();
-        _settings.Save();
+        _viewSave.Schedule();
     }
 
     public override void Dispose()
@@ -221,8 +224,9 @@ public sealed class FileWidgetController : WidgetControllerBase<FileWidgetWindow
         if (_disposed)
             return;
         _disposed = true;
-        if (_saveTimer is { IsEnabled: true })
-            SaveNow(); // 아직 저장하지 않은 폴더 이동
+        // 아직 저장하지 않은 폴더 이동과 위젯 이동
+        _viewSave.Flush();
+        _moveSave.Flush();
         _vm.StateChanged -= OnViewStateChanged;
         base.Dispose();
         _vm.Dispose();
