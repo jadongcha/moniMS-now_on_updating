@@ -276,4 +276,9 @@ Are you sure you want to change it?</value></data>
   <data name="File.Menu.Refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="File.Menu.NewFolder" xml:space="preserve"><value>New folder</value></data>
   <data name="File.Menu.AddFolder" xml:space="preserve"><value>Add folder…</value></data>
+  <data name="Notify.PresetApplied.Title" xml:space="preserve"><value>Preset applied</value></data>
+  <data name="Notify.PresetApplied" xml:space="preserve"><value>Applied '{0}'.</value></data>
+  <data name="Notify.PresetIssues.Title" xml:space="preserve"><value>Applied '{0}' with issues</value></data>
+  <data name="Notify.Update.Title" xml:space="preserve"><value>Update available</value></data>
+  <data name="Notify.Update" xml:space="preserve"><value>MoniMS {0} is ready. Open Settings → General to update.</value></data>
 </root>

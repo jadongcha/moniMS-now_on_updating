@@ -273,6 +273,14 @@ internal sealed class FakeFallbackDecoder(DecodedPixels? result = null) : IFallb
     }
 }
 
+/// <summary>알림을 띄우는 대신 목록에 모은다.</summary>
+internal sealed class FakeNotifier : INotifier
+{
+    public List<(string Title, string Message, bool Warning)> Sent { get; } = [];
+
+    public void Notify(string title, string message, bool warning = false) => Sent.Add((title, message, warning));
+}
+
 /// <summary>저장 횟수를 센다.</summary>
 internal sealed class CountingSettings(SettingsStore inner) : ISettingsStore
 {

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using MoniMS.Avalonia.Services;
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Localization;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
 
@@ -30,11 +31,13 @@ public sealed class PresetApplierTests : IDisposable
         }
     }
 
-    private PresetApplier Create(FakeTheme theme)
+    private readonly FakeNotifier _notifier = new();
+
+    private PresetApplier Create(FakeTheme theme, FakeIcons? icons = null)
     {
-        var service = new PresetService(new FakeStore(_dir), new FakeWallpaper(), theme, new FakeIcons(),
+        var service = new PresetService(new FakeStore(_dir), new FakeWallpaper(), theme, icons ?? new FakeIcons(),
             new FakeWidget(), NullLogger<PresetService>.Instance);
-        return new PresetApplier(service, _settings, NullLogger<PresetApplier>.Instance);
+        return new PresetApplier(service, _settings, _notifier, NullLogger<PresetApplier>.Instance);
     }
 
     private static Preset ThemePreset() => new() { Theme = new ThemeSettings() };
@@ -74,6 +77,49 @@ public sealed class PresetApplierTests : IDisposable
         Assert.Equal(second.Id, _settings.Current.LastAppliedPresetId);
     }
 
+    [Fact]
+    public async Task Apply_notifies_success()
+    {
+        Localizer.Instance.Apply(AppLanguage.English);
+        var applier = Create(new FakeTheme());
+
+        await applier.ApplyAsync(new Preset { Name = "X", Theme = new ThemeSettings() });
+
+        var sent = Assert.Single(_notifier.Sent);
+        Assert.Equal(("Preset applied", "Applied 'X'.", false), sent);
+    }
+
+    [Fact]
+    public async Task Apply_with_warnings_notifies_each_warning_on_its_own_line()
+    {
+        Localizer.Instance.Apply(AppLanguage.English);
+        var applier = Create(new FakeTheme(), new FakeIcons { Result = new IconApplyResult(0, 2, true) });
+        var preset = new Preset { Name = "X", Icons = new DesktopIconLayout() };
+
+        await applier.ApplyAsync(preset);
+
+        var sent = Assert.Single(_notifier.Sent);
+        Assert.Equal("Applied 'X' with issues", sent.Title);
+        Assert.Equal(Localizer.Instance["Preset.AutoArrange"] + "\n" +Localizer.Instance.Format("Preset.MissingIcons", 2), sent.Message);
+        Assert.True(sent.Warning);
+    }
+
+    [Fact]
+    public async Task IsApplying_is_true_only_while_applying()
+    {
+        var theme = new FakeTheme { Gate = new ManualResetEventSlim() };
+        var applier = Create(theme);
+        Assert.False(applier.IsApplying);
+
+        var running = applier.ApplyAsync(ThemePreset());
+        Assert.True(theme.Entered.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        Assert.True(applier.IsApplying);
+        theme.Gate!.Set();
+        await running;
+
+        Assert.False(applier.IsApplying);
+    }
+
     private sealed class FakeTheme : IThemeService
     {
         public ManualResetEventSlim? Gate { get; init; }
@@ -105,7 +151,9 @@ public sealed class PresetApplierTests : IDisposable
     {
         public DesktopIconLayout Capture() => new();
 
-        public IconApplyResult Apply(DesktopIconLayout layout) => new(0, 0, false);
+        public IconApplyResult Result { get; init; } = new(0, 0, false);
+
+        public IconApplyResult Apply(DesktopIconLayout layout) => Result;
     }
 
     private sealed class FakeWidget : IWidgetLayoutHost

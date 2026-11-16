@@ -68,7 +68,7 @@ public sealed class ManagerWindowTests : IDisposable
         var service = new PresetService(_store, new FakeWallpaper(), _theme, new FakeIcons(), _widget, NullLogger<PresetService>.Instance,
             image, files, _mediaWidget);
         return new ManagerViewModel(
-            service, _widget, new PresetApplier(service, _settings, NullLogger<PresetApplier>.Instance), _settings,
+            service, _widget, new PresetApplier(service, _settings, new FakeNotifier(), NullLogger<PresetApplier>.Instance), _settings,
             new UpdateService(NullLogger<UpdateService>.Instance),
             new ImageWidgetViewModel(image, _dialogs, TestLoaders.Create(), 1920),
             _theme,
