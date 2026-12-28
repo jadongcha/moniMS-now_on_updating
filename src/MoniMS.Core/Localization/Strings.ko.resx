@@ -322,6 +322,9 @@
   <data name="Preview.Background" xml:space="preserve"><value>배경 {0}</value></data>
   <data name="Preview.AppVolume" xml:space="preserve"><value>앱 음량</value></data>
   <data name="Preview.SystemVolume" xml:space="preserve"><value>Windows 음량</value></data>
+  <data name="Preview.Box.Widget" xml:space="preserve"><value>위젯</value></data>
+  <data name="Preview.Box.Files" xml:space="preserve"><value>파일</value></data>
+  <data name="Preview.Box.Media" xml:space="preserve"><value>음악</value></data>
   <data name="WallpaperPosition.Center" xml:space="preserve"><value>가운데</value></data>
   <data name="WallpaperPosition.Tile" xml:space="preserve"><value>바둑판식</value></data>
   <data name="WallpaperPosition.Stretch" xml:space="preserve"><value>확대</value></data>

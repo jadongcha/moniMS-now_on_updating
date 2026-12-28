@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MoniMS.Avalonia.Imaging;
 using MoniMS.Avalonia.Services;
 using MoniMS.Core;
 using MoniMS.Core.Desktop;
@@ -96,6 +97,8 @@ public sealed partial class ManagerViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly IPlatformCapabilities _capabilities;
     private readonly Action<UiTheme> _applyTheme;
+    private readonly ImageLoader _imageLoader;
+    private readonly Func<PreviewScreen> _previewScreen;
     private bool _loadingWidget;
     private bool _syncingLanguage;
     private bool _updateStatusIdle = true;
@@ -104,6 +107,10 @@ public sealed partial class ManagerViewModel : ObservableObject
     private Velopack.UpdateInfo? _pendingUpdate;
 
     /// <param name="applyTheme">밝게/어둡게를 앱에 적용하는 동작 (앱에서는 <see cref="AppTheme.Apply"/>).</param>
+    /// <param name="imageLoader">프리셋 미리보기의 배경화면·사진 축소본을 읽는다.</param>
+    /// <param name="previewScreen">
+    /// 미리보기를 만들 때마다 부르는 현재 주 화면 (픽셀 크기, 배율). 모르면 0 → Core가 1920×1080, 배율 1로 계산한다.
+    /// </param>
     /// <param name="systemFonts">글꼴 목록. 없으면 화면 시스템에서 읽는다 (테스트에서는 직접 넘긴다).</param>
     /// <param name="startupRegistrationAllowed">
     /// 자동 실행 등록을 바꿔도 되는지. 없으면 설치 프로그램으로 설치됐는지(<see cref="UpdateService.IsSupported"/>)를 따른다.
@@ -113,9 +120,11 @@ public sealed partial class ManagerViewModel : ObservableObject
     public ManagerViewModel(PresetService presets, InfoWidgetController widget, PresetApplier applier, ISettingsStore settings,
         UpdateService updates, ImageWidgetViewModel image, IThemeService theme, FileWidgetSettingsViewModel files,
         MediaWidgetSettingsViewModel media, IStartupRegistration startup, IDialogService dialogs,
-        IPlatformCapabilities capabilities, Action<UiTheme> applyTheme, IEnumerable<string>? systemFonts = null,
-        bool? startupRegistrationAllowed = null)
+        IPlatformCapabilities capabilities, Action<UiTheme> applyTheme, ImageLoader imageLoader, Func<PreviewScreen> previewScreen,
+        IEnumerable<string>? systemFonts = null, bool? startupRegistrationAllowed = null)
     {
+        _imageLoader = imageLoader;
+        _previewScreen = previewScreen;
         Image = image;
         Files = files;
         Media = media;
@@ -223,6 +232,7 @@ public sealed partial class ManagerViewModel : ObservableObject
         GraphColor.RefreshLanguage();
         if (_updateStatusIdle)
             UpdateStatus = IdleUpdateStatus();
+        RebuildPreview(); // 요약 줄은 만들 때의 언어로 굳어 있다
     }
 
     // ================= 이 OS에서 보여 줄 항목 =================
@@ -237,11 +247,33 @@ public sealed partial class ManagerViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(OverwriteCommand), nameof(RenameCommand), nameof(DeleteCommand))]
-    [NotifyPropertyChangedFor(nameof(HasPreview))]
     private PresetItemViewModel? _selectedPreset;
 
-    /// <summary>프리셋을 골랐는지. false면 "현재 바탕화면 저장" 폼을 보여준다 (미리보기 자체는 세션 4).</summary>
-    public bool HasPreview => SelectedPreset is not null;
+    /// <summary>고른 프리셋의 미리보기 (선택이 없으면 null). 선택·언어가 바뀌면 새로 만든다.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreview))]
+    private PresetPreviewViewModel? _preview;
+
+    /// <summary>미리보기가 있는지. false면 "현재 바탕화면 저장" 폼을 보여준다.</summary>
+    public bool HasPreview => Preview is not null;
+
+    partial void OnSelectedPresetChanged(PresetItemViewModel? value) => RebuildPreview();
+
+    /// <summary>
+    /// 지금 선택으로 미리보기를 새로 만들고 그림 읽기를 시작한다 (기다리지 않는다).
+    /// 앞 미리보기의 읽기가 늦게 끝나도 그 결과는 앞 미리보기에만 들어가서 지금 미리보기에 닿지 않는다.
+    /// </summary>
+    private void RebuildPreview()
+    {
+        if (SelectedPreset?.Preset is not { } preset)
+        {
+            Preview = null;
+            return;
+        }
+        var layout = PresetPreviewLayout.Create(preset, _presets.GetDirectory(preset), _previewScreen(), _capabilities);
+        Preview = new PresetPreviewViewModel(layout, _imageLoader);
+        _ = Preview.LoadImagesAsync();
+    }
 
     /// <summary>선택을 풀어서 저장 폼으로 돌아감.</summary>
     [RelayCommand]

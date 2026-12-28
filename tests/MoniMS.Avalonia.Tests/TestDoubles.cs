@@ -290,6 +290,21 @@ internal sealed class FakeFallbackDecoder(DecodedPixels? result = null) : IFallb
     }
 }
 
+/// <summary>문(Gate)이 열릴 때까지 답하지 않는 대체 디코더 (읽기가 늦게 끝나는 경우를 흉내). 열리면 2×2 그림을 돌려준다.</summary>
+internal sealed class GatedFallbackDecoder : IFallbackImageDecoder, IDisposable
+{
+    public ManualResetEventSlim Gate { get; } = new(false);
+
+    public DecodedPixels? Decode(byte[] data, int maxSide)
+    {
+        // 테스트가 문을 열지 못하고 끝나도 영원히 기다리지 않는다
+        Gate.Wait(TimeSpan.FromSeconds(10));
+        return new DecodedPixels(2, 2, new byte[16]);
+    }
+
+    public void Dispose() => Gate.Dispose();
+}
+
 /// <summary>알림을 띄우는 대신 목록에 모은다.</summary>
 internal sealed class FakeNotifier : INotifier
 {

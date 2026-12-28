@@ -60,7 +60,7 @@ public class AppTests
         using var provider = services.BuildServiceProvider();
         try
         {
-            var vm = WindowService.CreateManagerViewModel(provider, 2560);
+            var vm = WindowService.CreateManagerViewModel(provider, 2560, () => new PreviewScreen(0, 0, 0));
 
             Assert.Equal(2560, vm.Image.MaxWidth);
             Assert.False(vm.ShowWallpaperOption);

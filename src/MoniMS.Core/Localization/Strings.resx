@@ -322,6 +322,9 @@ Are you sure you want to change it?</value></data>
   <data name="Preview.Background" xml:space="preserve"><value>bg {0}</value></data>
   <data name="Preview.AppVolume" xml:space="preserve"><value>app volume</value></data>
   <data name="Preview.SystemVolume" xml:space="preserve"><value>Windows volume</value></data>
+  <data name="Preview.Box.Widget" xml:space="preserve"><value>WIDGET</value></data>
+  <data name="Preview.Box.Files" xml:space="preserve"><value>FILES</value></data>
+  <data name="Preview.Box.Media" xml:space="preserve"><value>MEDIA</value></data>
   <data name="WallpaperPosition.Center" xml:space="preserve"><value>Center</value></data>
   <data name="WallpaperPosition.Tile" xml:space="preserve"><value>Tile</value></data>
   <data name="WallpaperPosition.Stretch" xml:space="preserve"><value>Stretch</value></data>

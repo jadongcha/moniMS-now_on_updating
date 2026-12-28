@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using MoniMS.Avalonia.ViewModels;
+using MoniMS.Core.Presets;
 
 namespace MoniMS.Avalonia.Views;
 
@@ -49,4 +50,12 @@ public partial class ManagerWindow : Window
         var right = all.Max(s => (s.Bounds.X + s.Bounds.Width) / s.Scaling);
         return right > left ? right - left : fallback;
     }
+
+    /// <summary>
+    /// 프리셋 미리보기용 주 화면 (Bounds의 픽셀 크기와 배율). 주 화면을 모르면 0 → Core가 1920×1080, 배율 1로 계산한다.
+    /// </summary>
+    public static PreviewScreen PreviewScreenOf(Screens? screens) =>
+        screens?.Primary is { } primary
+            ? new PreviewScreen(primary.Bounds.Width, primary.Bounds.Height, primary.Scaling)
+            : new PreviewScreen(0, 0, 0);
 }

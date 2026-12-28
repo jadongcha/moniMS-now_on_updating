@@ -4,12 +4,14 @@ using Avalonia.Automation;
 using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Logging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
+using MoniMS.Avalonia.Imaging;
 using MoniMS.Avalonia.Services;
 using MoniMS.Avalonia.ViewModels;
 using MoniMS.Avalonia.Views;
@@ -36,6 +38,7 @@ public sealed class ManagerWindowTests : IDisposable
     private readonly MediaWidgetController _mediaWidget;
     private readonly List<ManagerWindow> _windows = [];
     private FakeCapabilities _caps = new();
+    private ImageLoader _loader = TestLoaders.Create();
     private bool _installed = true;
 
     public ManagerWindowTests()
@@ -74,8 +77,8 @@ public sealed class ManagerWindowTests : IDisposable
             _theme,
             new FileWidgetSettingsViewModel(files, _dialogs),
             new MediaWidgetSettingsViewModel(_mediaWidget, _media, _theme),
-            new FakeStartup(), _dialogs, _caps, _ => { }, systemFonts: ["Alpha", "Beta"],
-            startupRegistrationAllowed: _installed);
+            new FakeStartup(), _dialogs, _caps, _ => { }, _loader, () => new PreviewScreen(0, 0, 0),
+            systemFonts: ["Alpha", "Beta"], startupRegistrationAllowed: _installed);
     }
 
     private ManagerWindow Open(ManagerViewModel vm)
@@ -288,23 +291,171 @@ public sealed class ManagerWindowTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void Selecting_a_preset_shows_summary_instead_of_save_form()
+    public void Selecting_a_preset_shows_the_preview_instead_of_save_form()
     {
         var vm = CreateViewModel();
         vm.NewPresetName = "Mine";
         vm.SaveNewCommand.Execute(null); // 저장하면 새 프리셋이 선택된다
         var window = Open(vm);
 
-        Assert.True(Shown(Named<Control>(window, "PresetSummary")));
+        Assert.True(Shown(Named<Control>(window, "PresetPreview")));
         Assert.False(Shown(Named<Control>(window, "SaveForm")));
-        Assert.Equal("Mine", Named<TextBlock>(window, "SummaryName").Text);
-        Assert.Equal(vm.Presets[0].PartsText, Named<TextBlock>(window, "SummaryParts").Text);
+        Assert.Equal("Mine", Named<TextBlock>(window, "PreviewName").Text);
+        Assert.Equal("Mine", vm.Preview!.Name);
+        // 요약 표: 줄마다 라벨과 값
+        var texts = PreviewTexts(window);
+        Assert.All(vm.Preview.Rows, r => Assert.Contains(r.Label, texts));
+        Assert.Contains(vm.Preview.Rows.Single(r => r.Label == "Saved").Value, texts);
 
         vm.NewPresetCommand.Execute(null);
         Settle(window);
 
-        Assert.False(Shown(Named<Control>(window, "PresetSummary")));
+        Assert.Null(vm.Preview);
+        Assert.False(Shown(Named<Control>(window, "PresetPreview")));
         Assert.True(Shown(Named<Control>(window, "SaveForm")));
+    }
+
+    private static List<string?> PreviewTexts(Window window) =>
+        Named<Control>(window, "PresetPreview").GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+
+    /// <summary>프리셋 폴더에 파일을 두고 저장소에 직접 넣는다 (캡처를 거치지 않는다).</summary>
+    private void AddPreset(string name, Action<Preset, string>? fill = null)
+    {
+        var preset = new Preset { Name = name };
+        fill?.Invoke(preset, _store.GetPresetDirectory(preset.Id));
+        _store.Items[preset.Id] = preset;
+    }
+
+    private static void WithWallpaper(Preset p, string file) =>
+        p.Wallpaper = new WallpaperSettings
+        {
+            Monitors = [new MonitorWallpaper { Index = 0, Width = 1920, Height = 1080, ImageFile = file }],
+        };
+
+    private static void Select(ManagerViewModel vm, string name) => vm.SelectedPreset = vm.Presets.Single(p => p.Name == name);
+
+    [AvaloniaFact]
+    public void Selecting_a_preset_renders_the_preview()
+    {
+        // 사진 파일이 지워지고 위치가 NaN인 사진 위젯 + 나머지 위젯·아이콘·테마도 모두 그린다 (Review Focus 5)
+        using var images = new TestImages();
+        AddPreset("Full", (p, dir) =>
+        {
+            File.Copy(images.Png(64, 36, SkiaSharp.SKColors.Teal), Path.Combine(dir, "w.png"));
+            WithWallpaper(p, "w.png");
+            p.Theme = new ThemeSettings { AccentColor = "#FF8800" };
+            p.Icons = new DesktopIconLayout
+            {
+                ScreenWidth = 1920, ScreenHeight = 1080, Icons = [new IconPosition { Name = "Recycle Bin", X = 10, Y = 10 }],
+            };
+            p.Widget = new WidgetLayout();
+            p.ImageWidget = new ImageWidgetLayout { ImagePath = "gone.png", ImageName = "gone.png", Width = 300, Height = 200 };
+            p.FileWidget = new FileWidgetLayout { Folders = [Path.Combine(dir, "docs")] };
+            p.MediaWidget = new MediaWidgetLayout { Visible = true };
+        });
+        var vm = CreateViewModel();
+        var window = Open(vm);
+
+        Select(vm, "Full");
+        Settle(window);
+        using var frame = window.CaptureRenderedFrame();
+
+        Assert.NotNull(frame);
+        var preview = vm.Preview!;
+        Assert.Equal("gone.png · 300×200 · image missing", preview.Rows.Single(r => r.Label == "Image").Value);
+        Assert.False(preview.HasImage);
+        Assert.True(preview.HasWidget && preview.HasFiles && preview.HasMedia);
+        Assert.Single(preview.Icons);
+        // 아이콘 칸은 Canvas 위 저장된 위치에 놓인다 (ContentPresenter의 Canvas.Left/Top 바인딩)
+        var icon = Named<Control>(window, "PresetPreview").GetVisualDescendants().OfType<ContentPresenter>()
+            .Single(c => c.Content is PreviewIcon);
+        Assert.Equal(10, Canvas.GetLeft(icon));
+        Assert.Equal(10, Canvas.GetTop(icon));
+        Assert.Equal("Recycle Bin", ToolTip.GetTip(icon.GetVisualDescendants().OfType<Border>().First()));
+        var texts = PreviewTexts(window);
+        Assert.Contains("WIDGET", texts);
+        Assert.Contains("FILES", texts);
+        Assert.Contains("MEDIA", texts);
+        Assert.Contains("#FF8800", texts);
+        Assert.Contains("Accent", texts);
+    }
+
+    [AvaloniaFact]
+    public async Task Changing_selection_replaces_the_preview()
+    {
+        // A의 배경화면은 SkiaSharp가 못 읽는 파일이라 대체 디코더로 간다. 디코더 문을 열 때까지 A는 끝나지 않는다.
+        using var images = new TestImages();
+        using var decoder = new GatedFallbackDecoder();
+        _loader = new ImageLoader(decoder, NullLogger<ImageLoader>.Instance);
+        AddPreset("A", (p, dir) =>
+        {
+            File.WriteAllBytes(Path.Combine(dir, "a.bin"), [1, 2, 3, 4]);
+            WithWallpaper(p, "a.bin");
+        });
+        AddPreset("B", (p, dir) =>
+        {
+            File.Copy(images.Png(8, 4, SkiaSharp.SKColors.Red), Path.Combine(dir, "b.png"));
+            WithWallpaper(p, "b.png");
+        });
+        var vm = CreateViewModel();
+        var window = Open(vm);
+        try
+        {
+            Select(vm, "A");
+            var a = vm.Preview!;
+            Select(vm, "B");
+            var b = vm.Preview!;
+            await b.LoadImagesAsync();
+            Assert.Equal(new PixelSize(8, 4), b.WallpaperImage!.PixelSize);
+            Assert.Null(a.WallpaperImage); // A는 아직 읽는 중
+
+            decoder.Gate.Set();
+            await a.LoadImagesAsync();
+            Settle(window);
+
+            Assert.NotNull(a.WallpaperImage); // A도 끝났지만
+            Assert.Same(b, vm.Preview); // 지금 미리보기는 B 그대로
+            Assert.Equal("B", vm.Preview!.Name);
+            Assert.Equal(new PixelSize(8, 4), vm.Preview.WallpaperImage!.PixelSize);
+            Assert.Equal("B", Named<TextBlock>(window, "PreviewName").Text);
+        }
+        finally
+        {
+            decoder.Gate.Set();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Language_change_rebuilds_the_preview()
+    {
+        AddPreset("Mine", (p, _) => WithWallpaper(p, "none.png"));
+        var vm = CreateViewModel();
+        var window = Open(vm);
+        try
+        {
+            Select(vm, "Mine");
+            Settle(window);
+            Assert.Equal("Wallpaper", vm.Preview!.Rows[0].Label);
+            var before = vm.Preview;
+
+            UseLanguage(window, AppLanguage.Korean);
+
+            Assert.NotSame(before, vm.Preview);
+            Assert.Equal("배경화면", vm.Preview!.Rows[0].Label);
+            Assert.EndsWith("사진 없음", vm.Preview.Rows[0].Value);
+            Assert.Equal("Mine", vm.SelectedPreset!.Name);
+            Assert.Contains("배경화면", PreviewTexts(window));
+        }
+        finally
+        {
+            Localizer.Instance.Apply(AppLanguage.English);
+        }
+    }
+
+    [Fact]
+    public void Preview_screen_without_screens_is_unknown()
+    {
+        Assert.Equal(new PreviewScreen(0, 0, 0), ManagerWindow.PreviewScreenOf(null));
     }
 
     [AvaloniaFact]

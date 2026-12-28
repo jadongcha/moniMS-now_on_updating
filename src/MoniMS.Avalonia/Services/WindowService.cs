@@ -26,7 +26,9 @@ public sealed class WindowService(IServiceProvider services)
             var manager = services.GetRequiredService<ManagerWindow>();
             // 사진 크기 슬라이더 최댓값에 화면 너비가 필요해서 창을 먼저 만들고 view model을 붙인다.
             // 창이 닫히면 창이 view model의 구독을 푼다 (ManagerWindow.OnClosed).
-            manager.DataContext = CreateManagerViewModel(services, ManagerWindow.VirtualScreenWidth(manager.Screens));
+            // 미리보기는 만들 때마다 지금의 주 화면을 읽는다 (해상도·배율이 바뀌어도 맞게).
+            manager.DataContext = CreateManagerViewModel(services, ManagerWindow.VirtualScreenWidth(manager.Screens),
+                () => ManagerWindow.PreviewScreenOf(manager.Screens));
             manager.Closed += (_, _) =>
             {
                 _manager = null;
@@ -42,9 +44,10 @@ public sealed class WindowService(IServiceProvider services)
 
     /// <summary>
     /// 설정 창 view model. 탭 view model은 창마다 새로 만든다 (닫힐 때 구독을 풀기 때문).
-    /// 테마 적용 동작과 화면 너비가 필요해서 DI에 등록하지 않고 여기서 만든다.
+    /// 테마 적용 동작과 화면 정보가 필요해서 DI에 등록하지 않고 여기서 만든다.
     /// </summary>
-    public static ManagerViewModel CreateManagerViewModel(IServiceProvider services, double screenWidth)
+    /// <param name="previewScreen">프리셋 미리보기용 현재 주 화면 (<see cref="ManagerWindow.PreviewScreenOf"/>).</param>
+    public static ManagerViewModel CreateManagerViewModel(IServiceProvider services, double screenWidth, Func<PreviewScreen> previewScreen)
     {
         var dialogs = services.GetRequiredService<IDialogService>();
         var theme = services.GetRequiredService<IThemeService>();
@@ -64,6 +67,8 @@ public sealed class WindowService(IServiceProvider services)
             services.GetRequiredService<IStartupRegistration>(),
             dialogs,
             services.GetRequiredService<IPlatformCapabilities>(),
-            AppTheme.Apply);
+            AppTheme.Apply,
+            services.GetRequiredService<ImageLoader>(),
+            previewScreen);
     }
 }

@@ -1,11 +1,12 @@
 <!-- 설정 창. WPF ManagerWindow.xaml의 배치를 탭별로 그대로 옮겼다.
-     다른 점: 문구는 모두 {l:T 키}, 프리셋 미리보기 대신 이름·저장 항목 요약, General 탭에 언어 선택,
+     다른 점: 문구는 모두 {l:T 키}, 미리보기의 사진은 ImageBrush 대신 Border 안의 Image, General 탭에 언어 선택,
      이 OS에서 안 되는 항목(배경화면·테마·아이콘·시작 프로그램)은 숨김, 파일 탭 폴더에 아이콘 없음. -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="using:MoniMS.Avalonia.Localization"
         xmlns:vm="using:MoniMS.Avalonia.ViewModels"
         xmlns:v="using:MoniMS.Avalonia.Views"
+        xmlns:core="using:MoniMS.Core.Presets"
         x:Class="MoniMS.Avalonia.Views.ManagerWindow"
         x:DataType="vm:ManagerViewModel"
         Title="{l:T Manager.Title}"
@@ -100,13 +101,104 @@
                         </UniformGrid>
                     </Grid>
 
-                    <!-- 프리셋을 선택하면 요약 (축소 바탕화면 미리보기는 세션 4) -->
-                    <Border Name="PresetSummary" Grid.Column="2" Classes="card" IsVisible="{Binding HasPreview}">
+                    <!-- 프리셋을 선택하면 미리보기 (WPF와 같은 Viewbox + Grid + Canvas 구조, 크기·색도 같다) -->
+                    <Border Name="PresetPreview" Grid.Column="2" Classes="card" IsVisible="{Binding HasPreview}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <StackPanel Margin="0,0,10,0" DataContext="{Binding SelectedPreset}" x:DataType="vm:PresetItemViewModel">
-                                <TextBlock Name="SummaryName" Text="{Binding Name}"
+                            <StackPanel Margin="0,0,10,0" DataContext="{Binding Preview}" x:DataType="vm:PresetPreviewViewModel">
+                                <TextBlock Name="PreviewName" Text="{Binding Name}"
                                            Classes="section-title" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Name="SummaryParts" Text="{Binding PartsText}" TextWrapping="Wrap" FontSize="12" />
+
+                                <!-- 축소 바탕화면: 배경화면 + 아이콘 위치 + 위젯 위치 -->
+                                <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource StrokeBrush}" ClipToBounds="True">
+                                    <Viewbox Stretch="Uniform">
+                                        <Grid Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}" ClipToBounds="True"
+                                              Background="{Binding DesktopBackground}">
+                                            <Image Source="{Binding WallpaperImage}" Stretch="{Binding WallpaperStretch}" />
+                                            <ItemsControl ItemsSource="{Binding Icons}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <Canvas />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.Styles>
+                                                    <Style Selector="ContentPresenter" x:DataType="core:PreviewIcon">
+                                                        <Setter Property="Canvas.Left" Value="{Binding X}" />
+                                                        <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                                                    </Style>
+                                                </ItemsControl.Styles>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="core:PreviewIcon">
+                                                        <Border Width="56" Height="56" Margin="18,6" CornerRadius="10"
+                                                                Background="#B3FFFFFF" BorderBrush="#66000000" BorderThickness="2"
+                                                                ToolTip.Tip="{Binding Name}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Canvas IsVisible="{Binding HasWidget}">
+                                                <Border Canvas.Left="{Binding WidgetLeft}" Canvas.Top="{Binding WidgetTop}"
+                                                        Width="{Binding WidgetWidth}" Height="{Binding WidgetHeight}"
+                                                        CornerRadius="20" Background="{Binding WidgetBrush}"
+                                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="6">
+                                                    <TextBlock Text="{l:T Preview.Box.Widget}" Foreground="White" FontSize="56" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                            </Canvas>
+                                            <!-- 사진 위젯: 저장된 위치·크기에 실제 사진 (ImageBrush 대신 모서리를 자르는 Border 안의 Image) -->
+                                            <Canvas IsVisible="{Binding HasImage}">
+                                                <Border Canvas.Left="{Binding ImageLeft}" Canvas.Top="{Binding ImageTop}"
+                                                        Width="{Binding ImageWidth}" Height="{Binding ImageHeight}"
+                                                        CornerRadius="{Binding ImageCornerRadius}" Opacity="{Binding ImageOpacity}"
+                                                        ClipToBounds="True">
+                                                    <Image Source="{Binding ImagePicture}" Stretch="Fill" />
+                                                </Border>
+                                            </Canvas>
+                                            <!-- 파일 위젯: 저장된 위치·크기 -->
+                                            <Canvas IsVisible="{Binding HasFiles}">
+                                                <Border Canvas.Left="{Binding FilesLeft}" Canvas.Top="{Binding FilesTop}"
+                                                        Width="{Binding FilesWidth}" Height="{Binding FilesHeight}"
+                                                        CornerRadius="16" Background="{Binding FilesBrush}"
+                                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="6">
+                                                    <TextBlock Text="{l:T Preview.Box.Files}" Foreground="White" FontSize="56" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                            </Canvas>
+                                            <!-- 음악 위젯: 저장된 위치·크기 -->
+                                            <Canvas IsVisible="{Binding HasMedia}">
+                                                <Border Canvas.Left="{Binding MediaLeft}" Canvas.Top="{Binding MediaTop}"
+                                                        Width="{Binding MediaWidth}" Height="{Binding MediaHeight}"
+                                                        CornerRadius="16" Background="{Binding MediaBrush}"
+                                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="6">
+                                                    <TextBlock Text="{l:T Preview.Box.Media}" Foreground="White" FontSize="56" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                            </Canvas>
+                                            <!-- 작업표시줄 자리 -->
+                                            <Border Height="48" VerticalAlignment="Bottom" Background="#99101216" />
+                                        </Grid>
+                                    </Viewbox>
+                                </Border>
+
+                                <!-- 강조색 (테마를 저장하지 않았거나 이 OS가 테마를 못 바꾸면 숨김) -->
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,4" IsVisible="{Binding ShowAccent}">
+                                    <TextBlock Text="{l:T Preview.Accent}" Classes="hint" Width="72" VerticalAlignment="Center" />
+                                    <Border Width="16" Height="16" CornerRadius="4" Margin="0,0,8,0" Background="{Binding AccentSwatch}"
+                                            BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                                            IsVisible="{Binding AccentSwatch, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Text="{Binding AccentText}" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <!-- 저장된 항목 요약 -->
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="core:PreviewRow">
+                                            <Grid Margin="0,3" ColumnDefinitions="72,*">
+                                                <TextBlock Text="{Binding Label}" Classes="hint" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="12" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
                                 <TextBlock Text="{l:T Presets.Summary.Hint}" Classes="hint" Margin="0,10,0,0" />
                             </StackPanel>
                         </ScrollViewer>

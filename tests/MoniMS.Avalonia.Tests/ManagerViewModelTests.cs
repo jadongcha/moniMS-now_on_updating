@@ -65,7 +65,8 @@ public sealed class ManagerViewModelTests : IDisposable
             _theme,
             new FileWidgetSettingsViewModel(files, _dialogs),
             new MediaWidgetSettingsViewModel(media, _media, _theme),
-            _startup, _dialogs, _caps, t => _appliedTheme = t, systemFonts: ["Alpha", "Beta"],
+            _startup, _dialogs, _caps, t => _appliedTheme = t, TestLoaders.Create(), () => new PreviewScreen(0, 0, 0),
+            systemFonts: ["Alpha", "Beta"],
             startupRegistrationAllowed: _installed);
         _created.Add(vm);
         return vm;
@@ -322,6 +323,7 @@ public sealed class ManagerViewModelTests : IDisposable
 
         Assert.Equal("Other", _store.Items.Values.Single().Name);
         Assert.Equal("Other", vm.Presets[0].Name);
+        Assert.Equal("Other", vm.Preview!.Name); // 미리보기도 새 이름으로 다시 만든다
     }
 
     [Fact]
@@ -511,10 +513,12 @@ public sealed class ManagerViewModelTests : IDisposable
     {
         var vm = CreateWithPreset();
         Assert.True(vm.HasPreview);
+        Assert.Equal(vm.SelectedPreset!.Name, vm.Preview!.Name);
 
         vm.NewPresetCommand.Execute(null);
 
         Assert.False(vm.HasPreview);
+        Assert.Null(vm.Preview);
     }
 
     /// <summary>모든 항목이 들어 있는 프리셋 하나를 저장소에 직접 넣는다 (다른 OS에서 만든 프리셋처럼).</summary>
