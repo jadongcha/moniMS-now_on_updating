@@ -533,3 +533,41 @@ internal sealed class FakeVolume : IAudioVolumeControl
         return true;
     }
 }
+
+/// <summary>화면에 아무것도 띄우지 않고 메뉴 공급자, 구독 수, 호출을 기록하는 가짜 트레이 아이콘.</summary>
+internal sealed class FakeTrayIcon : MoniMS.Core.Tray.ITrayIcon
+{
+    private EventHandler? _doubleClicked;
+
+    public Func<IReadOnlyList<MoniMS.Core.Tray.TrayMenuItem>>? MenuProvider { get; set; }
+
+    public int Subscribers { get; private set; }
+
+    public int Shows { get; private set; }
+
+    public int Disposes { get; private set; }
+
+    public List<(string Title, string Message, bool Warning)> Notified { get; } = [];
+
+    public event EventHandler? DoubleClicked
+    {
+        add
+        {
+            Subscribers++;
+            _doubleClicked += value;
+        }
+        remove
+        {
+            Subscribers--;
+            _doubleClicked -= value;
+        }
+    }
+
+    public void RaiseDoubleClicked() => _doubleClicked?.Invoke(this, EventArgs.Empty);
+
+    public void Show() => Shows++;
+
+    public void Notify(string title, string message, bool warning) => Notified.Add((title, message, warning));
+
+    public void Dispose() => Disposes++;
+}

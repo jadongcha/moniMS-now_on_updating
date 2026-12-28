@@ -12,6 +12,10 @@ using MoniMS.Core.Desktop;
 using MoniMS.Core.Media;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
+using MoniMS.Core.Tray;
+#if WINDOWS
+using MoniMS.Platform.Windows.Tray;
+#endif
 
 namespace MoniMS.Avalonia.Tests;
 
@@ -27,6 +31,11 @@ public class AppTests
 
         Assert.Contains(services, d => d.ServiceType == typeof(WindowService));
         Assert.Contains(services, d => d.ServiceType == typeof(ManagerWindow));
+        Assert.Contains(services, d => d.ServiceType == typeof(TrayService));
+        Assert.Contains(services, d => d.ServiceType == typeof(INotifier));
+        Assert.Contains(services, d => d.ServiceType == typeof(UpdateChecker));
+        Assert.Contains(services, d => d.ServiceType == typeof(AppExit));
+        Assert.Contains(services, d => d.ServiceType == typeof(ITrayIcon));
     }
 
     [AvaloniaFact]
@@ -58,11 +67,32 @@ public class AppTests
             Assert.Equal(1, media.Acquired);
             vm.Detach();
             Assert.Equal(1, media.Released);
+
+            // 트레이와 종료 흐름도 풀린다. Show는 부르지 않는다 (아이콘을 화면에 넣지 않는다).
+            // Windows 아이콘은 숨긴 창만 만들고, 공급자를 정리할 때 지운다.
+#if WINDOWS
+            Assert.IsType<WindowsTrayIcon>(provider.GetRequiredService<ITrayIcon>());
+#else
+            Assert.IsType<AvaloniaTrayIcon>(provider.GetRequiredService<ITrayIcon>());
+#endif
+            Assert.IsType<TrayNotifier>(provider.GetRequiredService<INotifier>());
+            Assert.NotNull(provider.GetRequiredService<TrayService>());
+            Assert.NotNull(provider.GetRequiredService<UpdateChecker>());
+            Assert.Same(provider.GetRequiredService<AppExit>(), provider.GetRequiredService<AppExit>());
         }
         finally
         {
             Directory.Delete(dir, recursive: true);
         }
+    }
+
+    [AvaloniaFact]
+    public void App_icon_is_read_from_the_resources()
+    {
+        var bytes = AppIcon.ReadBytes();
+
+        // .ico 머리: 예약 0, 형식 1(아이콘)
+        Assert.Equal(new byte[] { 0, 0, 1, 0 }, bytes[..4]);
     }
 
     [Fact]

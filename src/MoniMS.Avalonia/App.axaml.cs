@@ -15,6 +15,7 @@ public partial class App : Application
 {
     private ISingleInstance? _instance;
     private ServiceProvider? _services;
+    private TrayService? _tray;
     private ILogger<App>? _logger;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
@@ -50,7 +51,9 @@ public partial class App : Application
         };
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
             _logger?.LogCritical(e.ExceptionObject as Exception, "Unhandled exception");
-        desktop.Exit += (_, _) => Stop();
+        // 앱이 끝날 때 백그라운드 작업(업데이트 확인)을 멈춘다
+        var stopping = new CancellationTokenSource();
+        desktop.Exit += (_, _) => Stop(stopping);
 
         var settings = _services.GetRequiredService<ISettingsStore>().Current;
         Localizer.Instance.Apply(Localizer.Parse(settings.Language));
@@ -66,11 +69,25 @@ public partial class App : Application
         _services.GetRequiredService<MediaWidgetController>().Initialize();
         _services.GetRequiredService<FileWidgetController>().Initialize();
 
+        // 트레이 아이콘. Windows 아이콘은 숨긴 창을 만들므로 여기(UI 스레드)에서 처음 꺼낸다.
+        _tray = _services.GetRequiredService<TrayService>();
+        _tray.Show();
+
+        // 종료 요청은 AppExit 하나로 모은다 (트레이 Exit, 다른 실행의 종료 요청, 리눅스의 설정 창 닫기).
+        // 여러 번 불려도 Shutdown은 한 번만 부른다.
+        var exit = _services.GetRequiredService<AppExit>();
+        exit.Requested += (_, _) => desktop.Shutdown();
+
         var windows = _services.GetRequiredService<WindowService>();
         _instance.ActivateRequested += (_, _) => Dispatcher.UIThread.Post(windows.ShowManager);
-        _instance.ExitRequested += (_, _) => Dispatcher.UIThread.Post(() => desktop.Shutdown());
-        // 트레이가 생기기 전(세션 4)까지는 설정 창을 닫으면 앱이 끝난다
-        windows.ManagerClosed += (_, _) => desktop.Shutdown();
+        _instance.ExitRequested += (_, _) => Dispatcher.UIThread.Post(exit.Request);
+        // Windows는 설정 창을 닫아도 트레이에 남는다 (트레이 더블클릭, 메뉴, 다시 실행으로 다시 띄운다).
+        // 리눅스는 트레이가 없을 수 있고 두 번째 실행으로 설정 창을 띄우지 못해서 설정 창을 닫으면 끝낸다.
+        if (!OperatingSystem.IsWindows())
+            windows.ManagerClosed += (_, _) => exit.Request();
+
+        // 업데이트 확인은 기다리지 않는다. 예외는 UpdateChecker 안에서 로그로 끝나고, 앱이 끝나면 조용히 멈춘다.
+        _ = _services.GetRequiredService<UpdateChecker>().RunAsync(stopping.Token);
 
         _logger.LogInformation("MoniMS started");
         // --background(Windows 시작 시 실행)면 위젯만 띄운다. 다시 실행하면 설정 창이 뜬다.
@@ -78,11 +95,16 @@ public partial class App : Application
             windows.ShowManager();
     }
 
-    private void Stop()
+    private void Stop(CancellationTokenSource stopping)
     {
         _logger?.LogInformation("MoniMS stopped");
+        // 백그라운드 작업을 멈추고, 아이콘이 트레이에 남지 않도록 서비스보다 먼저 지운다
+        stopping.Cancel();
+        _tray?.Dispose();
+        _tray = null;
         _services?.Dispose();
         _services = null;
+        stopping.Dispose();
         _instance?.Dispose();
         _instance = null;
     }

@@ -16,7 +16,7 @@ public sealed class WindowService(IServiceProvider services)
 {
     private ManagerWindow? _manager;
 
-    /// <summary>설정 창이 닫혔을 때. 트레이가 생기기 전(세션 4)까지 App은 이때 앱을 끝낸다.</summary>
+    /// <summary>설정 창이 닫혔을 때. 리눅스는 이때 앱을 끝낸다 (Windows는 트레이에 남는다).</summary>
     public event EventHandler? ManagerClosed;
 
     public void ShowManager()

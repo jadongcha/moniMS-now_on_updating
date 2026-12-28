@@ -9,8 +9,10 @@ using MoniMS.Core;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
 using MoniMS.Core.SystemInfo;
+using MoniMS.Core.Tray;
 #if WINDOWS
 using MoniMS.Platform.Windows;
+using MoniMS.Platform.Windows.Tray;
 #else
 using MoniMS.Platform.Linux;
 #endif
@@ -33,8 +35,13 @@ public static class AppServices
         // OS별 구현
 #if WINDOWS
         services.AddWindowsPlatform();
+        // Avalonia 트레이에는 알림 풍선과 더블클릭이 없어서 Win32로 직접 만든다.
+        // 숨긴 창을 만들므로 UI 스레드에서 처음 꺼낸다 (App.Start). 공급자를 정리할 때 아이콘도 지운다.
+        services.AddSingleton<ITrayIcon>(sp =>
+            new WindowsTrayIcon(AppIcon.ReadBytes(), "MoniMS", sp.GetRequiredService<ILogger<WindowsTrayIcon>>()));
 #else
         services.AddLinuxPlatform();
+        services.AddSingleton<ITrayIcon, AvaloniaTrayIcon>();
 #endif
 
         // Core
@@ -62,8 +69,30 @@ public static class AppServices
         services.AddSingleton<IMediaWidgetHost>(sp => sp.GetRequiredService<MediaWidgetController>());
 
         // App
+        services.AddSingleton<AppExit>();
+        services.AddSingleton<INotifier, TrayNotifier>();
         services.AddSingleton<PresetApplier>();
         services.AddSingleton<UpdateService>();
+        services.AddSingleton(sp =>
+        {
+            var updates = sp.GetRequiredService<UpdateService>();
+            // 설치본일 때만 확인한다. 새 버전이 있으면 그 버전 문자열
+            return new UpdateChecker(
+                async _ => updates.IsSupported ? (await updates.CheckAsync())?.TargetFullRelease.Version.ToString() : null,
+                sp.GetRequiredService<INotifier>(), sp.GetRequiredService<ILogger<UpdateChecker>>());
+        });
+        services.AddSingleton(sp => TrayWidgets.From(sp.GetRequiredService<InfoWidgetController>(),
+            sp.GetRequiredService<ImageWidgetController>(), sp.GetRequiredService<FileWidgetController>(),
+            sp.GetRequiredService<MediaWidgetController>()));
+        services.AddSingleton(sp => new TrayMenuBuilder(
+            sp.GetRequiredService<PresetService>(), sp.GetRequiredService<PresetApplier>(),
+            sp.GetRequiredService<ISettingsStore>(), sp.GetRequiredService<TrayWidgets>(),
+            sp.GetRequiredService<IPlatformCapabilities>(), sp.GetRequiredService<INotifier>(),
+            // 메뉴를 누를 때 꺼낸다 (설정 창 서비스와 종료 요청은 만들 때 필요 없다)
+            showSettings: () => sp.GetRequiredService<WindowService>().ShowManager(),
+            exit: sp.GetRequiredService<AppExit>().Request,
+            sp.GetRequiredService<ILogger<TrayMenuBuilder>>()));
+        services.AddSingleton<TrayService>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<WindowService>();
         services.AddTransient<ManagerWindow>();

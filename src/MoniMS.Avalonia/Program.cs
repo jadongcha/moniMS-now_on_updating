@@ -26,7 +26,7 @@ public static class Program
         VelopackApp.Build().Run();
 #endif
 
-        // 위젯 창이 늘 떠 있으므로 마지막 창이 닫힐 때가 아니라 직접 끝낸다 (설정 창을 닫으면 App이 끝낸다)
+        // 위젯 창이 늘 떠 있으므로 마지막 창이 닫힐 때가 아니라 직접 끝낸다 (App의 AppExit: 트레이 Exit, 리눅스는 설정 창 닫기)
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
     }
 
