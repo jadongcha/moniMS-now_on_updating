@@ -38,6 +38,23 @@ internal sealed class FakeDialogs : IDialogService
 
     public Task<string?> AskTextAsync(string title, string label, string initial) => Task.FromResult(Text);
 
+    /// <summary>ShowErrorAsync로 받은 메시지.</summary>
+    public List<string> ErrorMessages { get; } = [];
+
+    /// <summary>설정하면 ShowErrorAsync가 이 작업이 끝날 때까지 닫히지 않는다 (오류 창이 열려 있는 동안을 흉내).</summary>
+    public TaskCompletionSource? ErrorGate { get; set; }
+
+    /// <summary>설정하면 ShowErrorAsync가 이 예외를 던진다.</summary>
+    public Exception? ErrorThrows { get; set; }
+
+    public Task ShowErrorAsync(string message)
+    {
+        ErrorMessages.Add(message);
+        if (ErrorThrows is { } ex)
+            throw ex;
+        return ErrorGate?.Task ?? Task.CompletedTask;
+    }
+
     public Task<string?> PickImageAsync() => Task.FromResult(Image);
 
     public Task<IReadOnlyList<string>> PickFoldersAsync() => Task.FromResult(Folders);

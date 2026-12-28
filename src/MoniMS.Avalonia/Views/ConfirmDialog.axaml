@@ -12,7 +12,7 @@
         <TextBlock x:Name="MessageText" TextWrapping="Wrap" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,16,0,0">
             <Button x:Name="YesButton" Classes="primary" Content="{l:T Common.Yes}" IsDefault="True" Click="OnYes" />
-            <Button Content="{l:T Common.No}" IsCancel="True" Click="OnNo" />
+            <Button x:Name="NoButton" Content="{l:T Common.No}" IsCancel="True" Click="OnNo" />
         </StackPanel>
     </StackPanel>
 </Window>

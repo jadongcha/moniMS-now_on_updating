@@ -45,8 +45,8 @@ public partial class App : Application
         _logger = _services.GetRequiredService<ILogger<App>>();
         Dispatcher.UIThread.UnhandledException += (_, e) =>
         {
-            // 화면 오류 하나로 앱이 끝나지 않게 한다 (WPF 앱과 같음)
-            _logger?.LogError(e.Exception, "UI exception");
+            // 화면 오류 하나로 앱이 끝나지 않게 한다 (WPF 앱과 같음). 로그와 오류 창은 UiErrorReporter가 맡는다
+            _services?.GetRequiredService<UiErrorReporter>().Report(e.Exception);
             e.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>

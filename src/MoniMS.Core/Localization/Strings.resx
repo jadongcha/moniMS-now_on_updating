@@ -296,4 +296,5 @@ Are you sure you want to change it?</value></data>
   <data name="Notify.PresetSaved.Title" xml:space="preserve"><value>Preset saved</value></data>
   <data name="Notify.PresetSaved" xml:space="preserve"><value>Saved as '{0}'. You can rename it in Settings.</value></data>
   <data name="Notify.Error.Title" xml:space="preserve"><value>Error</value></data>
+  <data name="Error.Unexpected" xml:space="preserve"><value>Something went wrong:&#10;{0}&#10;&#10;See the log folder for details.</value></data>
 </root>

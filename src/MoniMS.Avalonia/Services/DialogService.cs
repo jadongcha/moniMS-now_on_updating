@@ -14,11 +14,20 @@ public sealed class DialogService : IDialogService
     public async Task<bool> ConfirmAsync(string message, bool warning = false)
     {
         var dialog = new ConfirmDialog(message, warning);
-        return await ShowAsync<bool>(dialog);
+        return await ShowAsync(dialog, FindOwner(), () => dialog.Result);
     }
 
-    public Task<string?> AskTextAsync(string title, string label, string initial) =>
-        ShowAsync<string?>(new InputDialog(title, label, initial));
+    public async Task ShowErrorAsync(string message)
+    {
+        var dialog = new ConfirmDialog(message, warning: false, okOnly: true);
+        await ShowAsync(dialog, FindOwner(), () => dialog.Result);
+    }
+
+    public Task<string?> AskTextAsync(string title, string label, string initial)
+    {
+        var dialog = new InputDialog(title, label, initial);
+        return ShowAsync(dialog, FindOwner(), () => dialog.Result);
+    }
 
     public async Task<string?> PickImageAsync()
     {
@@ -50,16 +59,20 @@ public sealed class DialogService : IDialogService
         return folders.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
     }
 
-    /// <summary>창을 띄우고 닫힐 때 결과를 돌려준다. 띄울 소유 창이 없으면 따로 띄운다.</summary>
-    private static async Task<T?> ShowAsync<T>(Window dialog)
+    /// <summary>창을 띄우고 닫힐 때 결과를 돌려준다. 소유 창이 없으면 따로 띄우고, 닫힌 뒤 result()로 답을 읽는다.</summary>
+    internal static async Task<T?> ShowAsync<T>(Window dialog, Window? owner, Func<T?> result)
     {
-        if (FindOwner() is { } owner)
-            return await dialog.ShowDialog<T?>(owner);
+        if (owner is not null)
+        {
+            await dialog.ShowDialog(owner);
+            return result();
+        }
 
-        var tcs = new TaskCompletionSource<T?>();
-        dialog.Closed += (_, _) => tcs.TrySetResult(default);
+        var tcs = new TaskCompletionSource();
+        dialog.Closed += (_, _) => tcs.TrySetResult();
         dialog.Show();
-        return await tcs.Task;
+        await tcs.Task;
+        return result();
     }
 
     private static Window? FindOwner()

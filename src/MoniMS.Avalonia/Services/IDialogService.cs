@@ -6,6 +6,9 @@ public interface IDialogService
     /// <summary>예/아니요를 묻는다. warning이면 예 버튼을 위험 색으로 보여 준다.</summary>
     Task<bool> ConfirmAsync(string message, bool warning = false);
 
+    /// <summary>오류 메시지를 확인 단추 하나로 보여 준다.</summary>
+    Task ShowErrorAsync(string message);
+
     /// <summary>글자 한 줄을 묻는다. 취소하면 null.</summary>
     Task<string?> AskTextAsync(string title, string label, string initial);
 

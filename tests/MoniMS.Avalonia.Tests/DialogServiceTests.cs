@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using MoniMS.Avalonia.Views;
 using MoniMS.Avalonia.Services;
 
 namespace MoniMS.Avalonia.Tests;
@@ -42,5 +44,32 @@ public sealed class DialogServiceTests
             other.Close();
             main.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public async Task Ownerless_confirm_returns_the_clicked_answer()
+    {
+        var dialog = new ConfirmDialog("q", false);
+        var task = DialogService.ShowAsync<bool>(dialog, null, () => dialog.Result);
+        dialog.YesButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.True(await task);
+    }
+
+    [AvaloniaFact]
+    public async Task Ownerless_input_returns_the_text()
+    {
+        var dialog = new InputDialog("t", "p", "");
+        var task = DialogService.ShowAsync<string?>(dialog, null, () => dialog.Result);
+        dialog.Input.Text = "abc";
+        dialog.FindControl<Button>("OkButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal("abc", await task);
+    }
+
+    [AvaloniaFact]
+    public void OkOnly_dialog_hides_no()
+    {
+        var dialog = new ConfirmDialog("m", false, okOnly: true);
+        Assert.False(dialog.NoButton.IsVisible);
+        Assert.True(dialog.YesButton.IsVisible);
     }
 }

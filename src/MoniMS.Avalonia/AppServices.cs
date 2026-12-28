@@ -94,6 +94,7 @@ public static class AppServices
             sp.GetRequiredService<ILogger<TrayMenuBuilder>>()));
         services.AddSingleton<TrayService>();
         services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<UiErrorReporter>();
         services.AddSingleton<WindowService>();
         services.AddTransient<ManagerWindow>();
         return services;

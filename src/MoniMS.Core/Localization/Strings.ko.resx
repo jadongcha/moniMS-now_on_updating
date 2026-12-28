@@ -296,4 +296,5 @@
   <data name="Notify.PresetSaved.Title" xml:space="preserve"><value>프리셋 저장됨</value></data>
   <data name="Notify.PresetSaved" xml:space="preserve"><value>'{0}'(으)로 저장했습니다. 설정에서 이름을 바꿀 수 있습니다.</value></data>
   <data name="Notify.Error.Title" xml:space="preserve"><value>오류</value></data>
+  <data name="Error.Unexpected" xml:space="preserve"><value>문제가 생겼습니다:&#10;{0}&#10;&#10;자세한 내용은 로그 폴더를 보세요.</value></data>
 </root>

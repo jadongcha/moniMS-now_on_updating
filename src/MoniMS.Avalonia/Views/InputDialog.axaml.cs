@@ -22,8 +22,18 @@ public partial class InputDialog : Window
         };
     }
 
-    /// <summary>확인하면 입력한 글자, 닫거나 취소하면 null.</summary>
-    private void OnOk(object? sender, RoutedEventArgs e) => Close(Input.Text ?? "");
+    /// <summary>확인하면 입력한 글자, 닫거나 취소하면 null. 소유 창 없이 띄워도 읽을 수 있게 속성으로 둔다.</summary>
+    public string? Result { get; private set; }
 
-    private void OnCancel(object? sender, RoutedEventArgs e) => Close(null);
+    private void OnOk(object? sender, RoutedEventArgs e)
+    {
+        Result = Input.Text ?? "";
+        Close(Result);
+    }
+
+    private void OnCancel(object? sender, RoutedEventArgs e)
+    {
+        Result = null;
+        Close(null);
+    }
 }
