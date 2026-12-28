@@ -297,4 +297,35 @@ Are you sure you want to change it?</value></data>
   <data name="Notify.PresetSaved" xml:space="preserve"><value>Saved as '{0}'. You can rename it in Settings.</value></data>
   <data name="Notify.Error.Title" xml:space="preserve"><value>Error</value></data>
   <data name="Error.Unexpected" xml:space="preserve"><value>Something went wrong:&#10;{0}&#10;&#10;See the log folder for details.</value></data>
+  <data name="Preview.Wallpaper" xml:space="preserve"><value>Wallpaper</value></data>
+  <data name="Preview.Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Preview.Icons" xml:space="preserve"><value>Icons</value></data>
+  <data name="Preview.Widget" xml:space="preserve"><value>Widget</value></data>
+  <data name="Preview.Sections" xml:space="preserve"><value>Sections</value></data>
+  <data name="Preview.Image" xml:space="preserve"><value>Image</value></data>
+  <data name="Preview.Files" xml:space="preserve"><value>Files</value></data>
+  <data name="Preview.Media" xml:space="preserve"><value>Media</value></data>
+  <data name="Preview.Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Preview.Accent" xml:space="preserve"><value>Accent</value></data>
+  <data name="Preview.NotSaved" xml:space="preserve"><value>not saved</value></data>
+  <data name="Preview.Hidden" xml:space="preserve"><value>hidden</value></data>
+  <data name="Preview.ImageMissing" xml:space="preserve"><value>image missing</value></data>
+  <data name="Preview.None" xml:space="preserve"><value>none</value></data>
+  <data name="Preview.NoFolders" xml:space="preserve"><value>no folders</value></data>
+  <data name="Preview.Monitors" xml:space="preserve"><value>{0} monitor(s)</value></data>
+  <data name="Preview.ThemeValue" xml:space="preserve"><value>apps {0} · system {1}</value></data>
+  <data name="Preview.Light" xml:space="preserve"><value>light</value></data>
+  <data name="Preview.Dark" xml:space="preserve"><value>dark</value></data>
+  <data name="Preview.Transparency" xml:space="preserve"><value>transparency</value></data>
+  <data name="Preview.AccentAuto" xml:space="preserve"><value>auto (from wallpaper)</value></data>
+  <data name="Preview.IconCount" xml:space="preserve"><value>{0} positions</value></data>
+  <data name="Preview.Background" xml:space="preserve"><value>bg {0}</value></data>
+  <data name="Preview.AppVolume" xml:space="preserve"><value>app volume</value></data>
+  <data name="Preview.SystemVolume" xml:space="preserve"><value>Windows volume</value></data>
+  <data name="WallpaperPosition.Center" xml:space="preserve"><value>Center</value></data>
+  <data name="WallpaperPosition.Tile" xml:space="preserve"><value>Tile</value></data>
+  <data name="WallpaperPosition.Stretch" xml:space="preserve"><value>Stretch</value></data>
+  <data name="WallpaperPosition.Fit" xml:space="preserve"><value>Fit</value></data>
+  <data name="WallpaperPosition.Fill" xml:space="preserve"><value>Fill</value></data>
+  <data name="WallpaperPosition.Span" xml:space="preserve"><value>Span</value></data>
 </root>
