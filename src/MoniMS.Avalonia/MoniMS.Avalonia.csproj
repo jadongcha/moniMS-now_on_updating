@@ -7,7 +7,7 @@
     <AssemblyName>MoniMS.Avalonia</AssemblyName>
     <RootNamespace>MoniMS.Avalonia</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>..\MoniMS.App\Assets\moniMS.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\moniMS.ico</ApplicationIcon>
     <!-- Avalonia 12의 기본값. XAML마다 x:DataType이 필요하다 -->
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <!-- 배포(dotnet publish -r win-x64) 때 미리 컴파일해 둔다 (WPF 앱과 같음) -->
@@ -39,11 +39,10 @@
     <ProjectReference Include="..\MoniMS.Platform.Linux\MoniMS.Platform.Linux.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- 글꼴과 아이콘은 WPF 앱의 파일을 그대로 쓴다. 교체 때 이 프로젝트로 옮긴다 -->
     <!-- JetBrains Mono (SIL Open Font License 1.1, Assets/Fonts/JetBrainsMono-OFL.txt) -->
-    <AvaloniaResource Include="..\MoniMS.App\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" />
-    <AvaloniaResource Include="..\MoniMS.App\Assets\moniMS.ico" Link="Assets\moniMS.ico" />
-    <None Include="..\MoniMS.App\Assets\Fonts\JetBrainsMono-OFL.txt" Link="Assets\Fonts\JetBrainsMono-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+    <AvaloniaResource Include="Assets\moniMS.ico" />
+    <None Include="Assets\Fonts\JetBrainsMono-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="MoniMS.Avalonia.Tests" />
