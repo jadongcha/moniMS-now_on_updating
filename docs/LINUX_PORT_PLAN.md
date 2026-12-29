@@ -126,7 +126,8 @@ WSL2에서 확인한 것: OS, 커널, CPU 이름, CPU 사용률(`/proc/stat` 직
 | 1 | 앱 뼈대, DI, 창 인터페이스, 언어, 테마, 설정 창 |
 | 2 | 정보 위젯, 사진 위젯, GIF |
 | 3 | 음악 위젯, 파일 위젯 |
-| 4 | 트레이, 프리셋 미리보기, 업데이트, 교체, WPF 삭제, 문서, CI, `release.yml` |
+| 4a | 트레이, 알림, 화면 오류 창, 프리셋 미리보기, 큰 그림 상한, 세션 3에서 넘긴 작은 수정 |
+| 4b | 새 앱으로 `MoniMS.App`·`MoniMS.exe` 교체, WPF 삭제, `MoniMS.Diagnose`를 `--diagnose`로 합치기, CI·`release.yml`, 0.5.3에서 설치 파일 업데이트 시험, 문서·CHANGELOG |
 
 **세션 1 완료** (커밋 범위: `6318bc9` 이후 세션 1 커밋 전부, 최종 검토 수정 포함)
 - Core 언어 기능과 리소스
@@ -301,6 +302,48 @@ Phase 6으로 넘길 것
 - 리눅스 아이콘 글꼴 (Segoe 글꼴 없음)
 - 리눅스 파일 동작 (열기, 복사·이동·삭제, 클립보드, 끌어 놓기, 관련 메뉴)과 `IFileShell` 구현
 - X11에서 `PositionChanged`로 편집 모드 이동을 저장할 수 있는지
+
+**세션 4a 완료** (설계: [세션 4a 설계](superpowers/specs/2026-11-16-phase3-session4a-tray-preview-design.md), 계획: [세션 4a 계획](superpowers/plans/2026-11-16-phase3-session4a-tray-preview.md), 커밋 `a23065a`부터 `9901cac`까지)
+- Core: 트레이 약속(`ITrayIcon`, `TrayMenuItem`), 프리셋 항목 지원 여부(`PresetPartsSupport`), 프리셋 미리보기 계산(`PresetPreviewLayout`). 화면 없이 계산하고 테스트한다
+- Platform.Windows: `WindowsTrayIcon` (`Shell_NotifyIcon` 버전 4, 숨긴 창과 정적 `WndProc`, `TaskbarCreated`로 탐색기 재시작 뒤 다시 넣기, 메뉴는 `TrackPopupMenuEx`, 메뉴 글자의 `&` 이스케이프)
+- 새 앱: `TrayMenuBuilder`(WPF와 같은 순서·체크·사용 불가), `TrayService`, 리눅스용 `AvaloniaTrayIcon`, `INotifier`/`TrayNotifier`, `PresetApplier`, 백그라운드 업데이트 확인 `UpdateChecker`(15초·2분·10분·30분), 업데이트 재시작 전에 트레이 아이콘 지우기, 하나만 뜨는 화면 오류 창 `UiErrorReporter`, 소유 창 없는 대화상자의 결과 유지
+- 종료 흐름: Windows에서는 설정 창을 닫아도 트레이에서 계속 돈다. 리눅스는 설정 창을 닫으면 끝난다 (트레이가 확실하지 않음). 끝낼 때는 `AppExit` 한 곳에서 한 번만, 트레이 아이콘을 먼저 지운다
+- 프리셋 미리보기: WPF처럼 축소 바탕화면(배경화면, 바탕 색, 아이콘, 위젯 4개, 작업 표시줄 자리) + 강조색 + 요약 표. 그림은 UI 스레드 밖에서 읽고, 파일이 없거나 깨졌으면 "사진 없음"
+- 해석하면서 줄일 수 없는 그림(PNG·BMP 등)이 1억 화소를 넘으면 거절한다 (`ImageLoader.MaxDecodePixels`). JPEG·WebP는 처음부터 작게 읽는다
+- 세션 3에서 넘긴 수정: 메뉴가 열린 뒤 누른 Shift도 "Show more options"가 읽는다, `DragEnter`도 `DragOver`처럼 처리, 왼쪽·위 가장자리 크기 조절은 놓을 때 한 번만 저장
+- 테스트: 언어를 바꾸는 테스트가 UI 스레드가 아닌 곳에서 바꾸면, 앞 테스트의 아직 수거되지 않은 창 바인딩이 다른 스레드에서 갱신되어 가끔 한꺼번에 실패했다 (리눅스에서 13개). 테스트 도우미 `TestLanguage`가 headless UI 스레드에서 바꾼다
+
+WPF와 일부러 다르게 한 점
+- 트레이 메뉴는 Win32 메뉴라 라이트 모양만 있다
+- 미리보기 강조색 줄은 이 OS가 테마 색을 못 바꾸면(리눅스) 숨긴다
+- 1억 화소를 넘는 PNG·BMP는 열 수 없다 (WPF는 줄이면서 열었다. 사용자와 합의)
+
+실제 앱 확인 (Windows 11, 2880×1800 175%, 한국어, Debug 빌드)
+- 트레이 메뉴의 순서·체크·사용 가능 상태가 WPF와 같다
+- 사용자가 직접 확인: 아이콘에 마우스를 올리면 "MoniMS", 위젯 보이기·숨기기, 프리셋 저장 알림, 프리셋 적용 알림, 알림 뒤에도 안내 문구가 남음, 위젯 편집 켜고 끄기, 더블클릭으로 설정 창, 끝내기 → 아이콘이 사라지고 프로세스가 끝남
+- 설정 창을 닫아도 계속 돌고, 다시 실행하면 새 프로세스는 바로 끝나고 기존 앱의 설정 창이 뜬다
+- 탐색기를 다시 시작하면 트레이 아이콘이 다시 들어가고("Taskbar was recreated") 위젯 4개가 한 번씩 다시 만들어지며 메뉴도 열린다
+- 프리셋 3개의 미리보기가 배경화면, 아이콘, 위젯 칸, 사진(GIF 포함), 강조색, 요약 표까지 그려진다
+- 시험 뒤 `settings.json`을 백업과 같게 되돌리고, 시험으로 저장한 프리셋은 치웠고, 설치된 앱을 `--background`로 다시 켰다
+
+테스트 (모두 통과)
+- Windows (`9901cac`): Core 241, Platform.Windows 127, Platform.Linux 134, Avalonia 477. 솔루션 빌드 경고 0개
+- WSL2 (`9901cac`): 새 앱 빌드 경고 0개. Core 241, Linux 134, Avalonia 477 (Avalonia는 8번 연속 통과)
+
+**미검증**
+- 파일 위젯 메뉴가 열린 뒤 Shift를 누르고 "Show more options"를 누를 때 확장 항목이 나오는지 (사용자가 차이를 구분하기 어려웠다. headless 테스트로만 확인)
+- 프리셋 미리보기를 WPF 0.5.3 캡처와 나란히 비교 (0.5.3 캡처가 없어 새 앱 화면만 봤다)
+- 로그인 직후 `--background` 자동 실행에서 트레이 우클릭 메뉴 (`NIM_ADD`가 늦게 성공하는 경우 대비 코드만 넣었다)
+- 화면 오류 창과 업데이트 알림의 실제 모습 (테스트로만 확인. 업데이트 알림은 4b 설치 파일 시험에서 본다)
+- WSL 창 확인: 사용자와 상의해 건너뛰었다 (세션 3에 PC가 멈춘 일 때문). 리눅스 트레이(SNI, D-Bus 메뉴의 `_`)는 Phase 4~5 가상 머신에서 본다
+
+세션 4b로 넘길 것
+- `ConfirmAsync`·`AskTextAsync`는 아직 아무 보이는 창(위젯일 수 있음)을 소유 창으로 고른다. 트레이에서 시작하는 확인 창이 생기면 오류 창처럼 설정 창만 소유 창으로 쓴다
+- 프리셋 적용·이름 바꾸기·덮어쓰기 뒤 목록을 다시 읽을 때 미리보기가 두 번 만들어져 그림이 잠깐 깜박인다
+- GIF의 논리 화면이 아주 크면 합성용 캔버스가 원래 크기로 만들어진다 (상한 밖, 이전부터 있던 것)
+- `DialogServiceTests.OkOnly_dialog_hides_no`가 대화상자를 닫지 않는다
+- 세션 3에서 넘긴 것 중 남은 것: 도구 모음 단추 폭 2 DIP, `.resx` 줄 끝 시험(`.gitattributes`), `Info`·`Image` 컨트롤러를 `WidgetControllerBase`로 옮길지
+- 작은 정리 거리는 `.superpowers/sdd/2026-11-16-phase3-session4a-tray-preview/progress.md`의 "minor (deferred)"에 있다 (트레이 Win32 호출 로그, `NIN_KEYSELECT`, DPI 변경 뒤 아이콘 크기, `Stop` 두 번 호출 대비 등)
 
 ### Phase 4. 리눅스 위젯 창 (바탕화면 고정·클릭 통과)
 - [ ] X11: 창 타입 DESKTOP 또는 BELOW + sticky + skip taskbar/pager, XShape로 입력 영역 비우기(편집 모드에서는 되돌림)

@@ -64,7 +64,9 @@ MoniMS.sln
 │  ├─ IPlatformCapabilities   지금 OS에서 되는 기능
 │  ├─ SystemInfo/             SystemMonitor(측정 주기), 소스 인터페이스(ISystemSources), 네트워크, 디스크
 │  ├─ Presets/                프리셋 모델, JSON 저장소, PresetService (캡처/적용),
-│  │                          위젯 4종 레이아웃 모델, WidgetSizing(화면 비율), ImageStore(사진 보관)
+│  │                          위젯 4종 레이아웃 모델, WidgetSizing(화면 비율), ImageStore(사진 보관),
+│  │                          PresetPartsSupport(OS별 저장 가능 항목), PresetPreviewLayout(미리보기 계산)
+│  ├─ Tray/                   트레이 약속: ITrayIcon(아이콘·메뉴·알림), TrayMenuItem
 │  ├─ Desktop/                배경화면·테마·아이콘 인터페이스(IDesktopServices), 색상 유틸
 │  ├─ Settings/               앱 설정, 자동 실행 인터페이스
 │  ├─ Files/                  파일 위젯: 폴더 읽기·정렬·이름 규칙, 끌어 놓기/붙여넣기 규칙, 이름 비교 인터페이스와 기본 구현,
@@ -75,6 +77,7 @@ MoniMS.sln
 │  ├─ SystemInfo/             CPU·GPU(성능 카운터), 메모리, OS·하드웨어 정보(레지스트리)
 │  ├─ Desktop/                배경화면(COM), 테마(레지스트리), 아이콘 배치(ListView)
 │  ├─ Settings/               자동 실행 등록 (Run 키)
+│  ├─ Tray/                   WindowsTrayIcon (Shell_NotifyIcon 버전 4, 숨긴 창, Win32 메뉴, 탐색기 재시작 뒤 다시 넣기)
 │  ├─ Files/                  파일 탐색기 순서 비교 (StrCmpLogicalW), WindowsFileShell(열기·복사·삭제·클립보드·메뉴), WindowsFileIconSource
 │  ├─ Media/                  미디어 세션 감시·조작(MediaSessions), 앱 ID → 앱 이름·프로세스(MediaApps),
 │  │                          앱별·전체 음량(AudioVolume, Core Audio)
@@ -99,11 +102,14 @@ MoniMS.sln
 │  ├─ Controls/OutlinedText   외곽선 글자
 │  ├─ Logging/FileLogger      파일 로그
 │  └─ Themes/                 공통 스타일(Styles.xaml), 설정 창 색상(Light.xaml, Dark.xaml)
-├─ src/MoniMS.Avalonia        새 Avalonia 앱 (공존 중 실행 파일은 MoniMS.Avalonia.exe). 지금은 설정 창과 위젯 4종까지 (트레이·미리보기는 세션 4)
-│  ├─ Services/               WidgetControllerBase(위젯 창 만들기·닫기 공통), DelayedSave(끝난 뒤 저장),
+├─ src/MoniMS.Avalonia        새 Avalonia 앱 (공존 중 실행 파일은 MoniMS.Avalonia.exe). 설정 창, 위젯 4종, 트레이, 프리셋 미리보기 (교체는 세션 4b)
+│  ├─ Services/               TrayService·TrayMenuBuilder(트레이 메뉴, WPF와 같은 순서), AvaloniaTrayIcon(리눅스 트레이),
+│  │                          INotifier·TrayNotifier(알림 풍선), PresetApplier(적용과 알림), UpdateChecker(백그라운드 업데이트 확인),
+│  │                          AppExit(끝내기를 한 곳에서), UiErrorReporter(화면 오류 창 하나만),
+│  │                          WidgetControllerBase(위젯 창 만들기·닫기 공통), DelayedSave(끝난 뒤 저장),
 │  │                          FileWidgetActions(열기·복사·붙여넣기·이름 바꾸기·새 폴더·삭제), FileMenuBuilder(오른쪽 단추 메뉴),
 │  │                          FileIconCache(확장자별 아이콘 캐시), 위젯별 컨트롤러
-│  ├─ ViewModels/             MediaWidgetViewModel, FileWidgetViewModel, FileItemViewModel …
+│  ├─ ViewModels/             MediaWidgetViewModel, FileWidgetViewModel, FileItemViewModel, PresetPreviewViewModel(미리보기 그림 읽기) …
 │  └─ Views/                  WidgetEditDrag(편집 모드 끌기·크기 조절), MediaWidgetWindow,
 │                             FileWidgetWindow (.axaml.cs + Input·Menu·Drop 세 개로 나눈 partial)
 ├─ tests/MoniMS.Core.Tests    xUnit 단위 테스트 (OS 무관, net10.0)
