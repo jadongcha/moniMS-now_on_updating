@@ -171,6 +171,33 @@ public sealed class PresetPreviewLayoutTests : IDisposable
     }
 
     [Fact]
+    public void Unreadable_images_are_marked_missing_like_missing_files()
+    {
+        // 파일은 있지만 읽지 못했을 때(깨졌거나 너무 큼): WPF처럼 그림을 빼고 줄에 "image missing"을 붙인다
+        File.WriteAllBytes(Path.Combine(_dir, "w.png"), [1]);
+        File.WriteAllBytes(Path.Combine(_dir, "a.png"), [1]);
+        var p = Empty();
+        p.Wallpaper = new WallpaperSettings { Position = WallpaperPosition.Fit, Monitors = [Monitor(1920, 1080, file: "w.png")] };
+        p.ImageWidget = new ImageWidgetLayout { ImagePath = "a.png", ImageName = "a.png", Left = 10, Top = 20, Width = 100, Height = 50 };
+        var l = Create(p);
+        Assert.Equal("1 monitor(s) · Fit", Row(l, "Wallpaper"));
+        Assert.Equal("a.png · 100×50", Row(l, "Image"));
+
+        var picture = l.WithMissingImages(wallpaper: false, picture: true);
+        Assert.Null(picture.Image);
+        Assert.Equal(l.WallpaperFile, picture.WallpaperFile);
+        Assert.Equal("a.png · 100×50 · image missing", Row(picture, "Image"));
+        Assert.Equal("1 monitor(s) · Fit", Row(picture, "Wallpaper"));
+        Assert.Equal("a.png · 100×50", Row(l, "Image")); // 원본은 그대로
+
+        var both = picture.WithMissingImages(wallpaper: true, picture: true);
+        Assert.Null(both.WallpaperFile);
+        Assert.Equal("1 monitor(s) · Fit · image missing", Row(both, "Wallpaper"));
+        Assert.Equal("a.png · 100×50 · image missing", Row(both, "Image")); // 두 번 붙지 않는다
+        Assert.Equal(l.Rows.Count, both.Rows.Count);
+    }
+
+    [Fact]
     public void Existing_picture_file_is_drawn_with_its_full_path()
     {
         File.WriteAllBytes(Path.Combine(_dir, "a.png"), [1]);

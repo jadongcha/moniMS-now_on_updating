@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using MoniMS.Avalonia.ViewModels;
+using MoniMS.Core.Localization;
 using MoniMS.Core.Presets;
 using SkiaSharp;
 
@@ -69,16 +70,25 @@ public sealed class PresetPreviewViewModelTests : IDisposable
     public async Task Missing_files_leave_images_empty()
     {
         // 레이아웃을 만든 뒤 파일이 지워진 경우와 깨진 파일
+        Localizer.Instance.Apply(AppLanguage.English);
         var layout = Layout(WithPictures());
         File.Delete(layout.WallpaperFile!);
         File.WriteAllBytes(layout.Image!.File, [1, 2, 3]);
         var vm = new PresetPreviewViewModel(layout, TestLoaders.Create());
+        Assert.True(vm.HasImage); // 읽기 전에는 자리를 그린다
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
 
         await vm.LoadImagesAsync();
 
         Assert.Null(vm.WallpaperImage);
         Assert.Null(vm.ImagePicture);
-        Assert.True(vm.HasImage); // 자리는 그대로 그린다
+        // WPF처럼 읽지 못한 그림은 없는 파일과 같다: 사진 칸을 그리지 않고 줄에 "image missing"
+        Assert.False(vm.HasImage);
+        Assert.Equal("1 monitor(s) · Fill · image missing", vm.Rows.Single(r => r.Label == "Wallpaper").Value);
+        Assert.Equal("p.png · 300×200 · image missing", vm.Rows.Single(r => r.Label == "Image").Value);
+        Assert.Contains(nameof(vm.Rows), changed);
+        Assert.Contains(nameof(vm.HasImage), changed);
     }
 
     [AvaloniaFact]

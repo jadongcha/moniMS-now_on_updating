@@ -456,6 +456,20 @@ public sealed class ManagerWindowTests : IDisposable
     public void Preview_screen_without_screens_is_unknown()
     {
         Assert.Equal(new PreviewScreen(0, 0, 0), ManagerWindow.PreviewScreenOf(null));
+        Assert.Equal(new PreviewScreen(0, 0, 0), ManagerWindow.PreviewScreenOf<PreviewScreen>(null, [], s => s));
+        Assert.Equal(new PreviewScreen(0, 0, 0), ManagerWindow.PreviewScreenOf<PreviewScreen>(null, null, s => s));
+    }
+
+    [Fact]
+    public void Preview_screen_uses_the_primary_then_the_first_screen()
+    {
+        // Avalonia Screen은 테스트에서 만들 수 없어서 화면 자리에 PreviewScreen을 넣는다
+        var first = new PreviewScreen(2560, 1440, 1.5);
+        var primary = new PreviewScreen(1920, 1080, 1);
+
+        Assert.Same(primary, ManagerWindow.PreviewScreenOf(primary, [first, primary], s => s));
+        // 리눅스 일부 환경은 주 화면을 알려 주지 않는다 → 첫 화면
+        Assert.Same(first, ManagerWindow.PreviewScreenOf<PreviewScreen>(null, [first, primary], s => s));
     }
 
     [AvaloniaFact]

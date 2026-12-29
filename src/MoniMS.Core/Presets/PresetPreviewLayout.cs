@@ -35,6 +35,12 @@ public sealed record PresetPreviewLayout(
     private const double FallbackHeight = 1080;
     private const string DefaultFontName = "JetBrains Mono";
 
+    /// <summary>배경화면 줄의 위치. 그릴 파일이 있을 때만 (없으면 -1).</summary>
+    private int WallpaperRow { get; init; } = -1;
+
+    /// <summary>사진 줄의 위치. 그릴 사진이 있을 때만 (없으면 -1).</summary>
+    private int ImageRow { get; init; } = -1;
+
     public static PresetPreviewLayout Create(Preset preset, string presetDirectory, PreviewScreen screen, IPlatformCapabilities capabilities)
     {
         var loc = Localizer.Instance;
@@ -64,6 +70,7 @@ public sealed record PresetPreviewLayout(
         var dpiScale = width / (screenW / scaling);
 
         var rows = new List<PreviewRow>();
+        int wallpaperRow = -1, imageRow = -1;
         var notSaved = loc["Preview.NotSaved"];
         var hidden = loc["Preview.Hidden"];
 
@@ -86,6 +93,8 @@ public sealed record PresetPreviewLayout(
                     WallpaperPosition.Center or WallpaperPosition.Tile => PreviewStretch.None,
                     _ => PreviewStretch.UniformToFill,
                 };
+                if (wallpaperFile is not null)
+                    wallpaperRow = rows.Count;
                 rows.Add(new PreviewRow(loc["Preview.Wallpaper"],
                     $"{loc.Format("Preview.Monitors", wp.Monitors.Count)} · {loc["WallpaperPosition." + wp.Position]}"
                     + (wallpaperFile is null && file is not null ? " · " + loc["Preview.ImageMissing"] : "")));
@@ -182,6 +191,8 @@ public sealed record PresetPreviewLayout(
                     picture = new PreviewPicture(new PreviewRect(il2, it, iw, ih), full, p.CornerRadius * dpiScale, p.Opacity);
                 }
             }
+            if (picture is not null)
+                imageRow = rows.Count;
             rows.Add(new PreviewRow(loc["Preview.Image"], p.ImagePath is null ? loc["Preview.None"]
                 : !p.Visible ? $"{p.ImageName} · {hidden}"
                 : $"{p.ImageName} · {p.Width:0}×{p.Height:0}" + (picture is null ? " · " + loc["Preview.ImageMissing"] : "")));
@@ -255,7 +266,38 @@ public sealed record PresetPreviewLayout(
         rows.Add(new PreviewRow(loc["Preview.Saved"], preset.UpdatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
 
         return new PresetPreviewLayout(preset.Name, width, height, wallpaperFile, stretch, background,
-            icons, widgetBox, picture, filesBox, mediaBox, accent, accentText, rows, capabilities.SupportsThemeColors);
+            icons, widgetBox, picture, filesBox, mediaBox, accent, accentText, rows, capabilities.SupportsThemeColors)
+        {
+            WallpaperRow = wallpaperRow,
+            ImageRow = imageRow,
+        };
+    }
+
+    /// <summary>
+    /// 파일은 있었지만 그림을 읽지 못했을 때(깨졌거나 너무 큼)의 레이아웃. 그 그림을 빼고 줄에 " · image missing"을 붙인다.
+    /// WPF는 읽기에 실패하면 파일이 없을 때와 똑같이 보였다 (사진 칸을 그리지 않음). 이미 뺀 그림은 다시 붙이지 않는다.
+    /// </summary>
+    public PresetPreviewLayout WithMissingImages(bool wallpaper, bool picture)
+    {
+        wallpaper &= WallpaperFile is not null && WallpaperRow >= 0;
+        picture &= Image is not null && ImageRow >= 0;
+        if (!wallpaper && !picture)
+            return this;
+
+        var suffix = " · " + Localizer.Instance["Preview.ImageMissing"];
+        var rows = Rows.ToList();
+        if (wallpaper)
+            rows[WallpaperRow] = rows[WallpaperRow] with { Value = rows[WallpaperRow].Value + suffix };
+        if (picture)
+            rows[ImageRow] = rows[ImageRow] with { Value = rows[ImageRow].Value + suffix };
+        return this with
+        {
+            WallpaperFile = wallpaper ? null : WallpaperFile,
+            WallpaperRow = wallpaper ? -1 : WallpaperRow,
+            Image = picture ? null : Image,
+            ImageRow = picture ? -1 : ImageRow,
+            Rows = rows,
+        };
     }
 
     private static Rgb? ParseColor(string? hex)

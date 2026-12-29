@@ -15,13 +15,14 @@ namespace MoniMS.Avalonia.ViewModels;
 /// 여기서는 브러시와 그림으로 바꾼다. 캔버스 좌표 = 기준 화면의 실제 픽셀 (Viewbox가 화면 크기에 맞게 줄인다).
 /// 배경화면·사진은 만든 직후에는 비어 있고 <see cref="LoadImagesAsync"/>가 백그라운드에서 읽어 채운다.
 /// 선택이 바뀌면 설정 창이 새 미리보기를 만들므로, 늦게 끝난 옛 미리보기의 그림은 지금 미리보기에 닿지 않는다.
+/// 그림을 읽지 못하면(깨졌거나 너무 큼) WPF처럼 없는 파일과 같게 보인다: 사진 칸을 지우고 줄에 "image missing".
 /// </summary>
 public sealed partial class PresetPreviewViewModel : ObservableObject
 {
     private const int WallpaperThumbnailSide = 640;
     private const int PictureThumbnailSide = 480;
 
-    private readonly PresetPreviewLayout _layout;
+    private PresetPreviewLayout _layout; // 그림을 읽지 못하면 바뀐다 (UI 스레드에서만)
     private readonly ImageLoader _loader;
     private Task? _loading;
 
@@ -62,7 +63,7 @@ public sealed partial class PresetPreviewViewModel : ObservableObject
     public double WidgetHeight => _layout.Widget?.Rect.Height ?? 0;
     public IBrush WidgetBrush { get; }
 
-    // ----- 사진 위젯: 그림이 오기 전에도 자리는 그린다 -----
+    // ----- 사진 위젯: 그림이 오기 전에도 자리는 그린다 (읽지 못하면 지운다) -----
     public bool HasImage => _layout.Image is not null;
     public double ImageLeft => _layout.Image?.Rect.Left ?? 0;
     public double ImageTop => _layout.Image?.Rect.Top ?? 0;
@@ -102,7 +103,7 @@ public sealed partial class PresetPreviewViewModel : ObservableObject
 
     /// <summary>
     /// 배경화면(640 px)과 사진(480 px)을 백그라운드에서 읽어 UI 스레드에서 채운다. 여러 번 불러도 한 번만 읽는다.
-    /// 파일이 없거나 깨졌으면 그림 없이 둔다 (ImageLoader가 경고 로그를 남기고 null을 돌려준다).
+    /// 파일이 없거나 깨졌으면 그림 없이 두고 그 줄에 "image missing"을 붙인다 (ImageLoader가 경고 로그를 남기고 null을 돌려준다).
     /// </summary>
     public Task LoadImagesAsync() => _loading ??= LoadCoreAsync();
 
@@ -124,6 +125,14 @@ public sealed partial class PresetPreviewViewModel : ObservableObject
         {
             WallpaperImage = wallpaper;
             ImagePicture = picture;
+            var missingWallpaper = wallpaperFile is not null && wallpaper is null;
+            var missingPicture = pictureFile is not null && picture is null;
+            if (!missingWallpaper && !missingPicture)
+                return;
+            _layout = _layout.WithMissingImages(missingWallpaper, missingPicture);
+            OnPropertyChanged(nameof(Rows));
+            if (missingPicture)
+                OnPropertyChanged(nameof(HasImage));
         }
     }
 
