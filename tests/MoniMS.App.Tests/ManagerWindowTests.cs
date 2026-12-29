@@ -426,6 +426,42 @@ public sealed class ManagerWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Renaming_keeps_the_preview_until_the_new_one_is_ready()
+    {
+        // 목록을 다시 읽을 때 미리보기가 사라졌다가(목록이 선택을 지움) 빈 그림으로 다시 그려지면 깜박인다
+        using var images = new TestImages();
+        AddPreset("A", (p, dir) =>
+        {
+            File.Copy(images.Png(8, 4, SkiaSharp.SKColors.Red), Path.Combine(dir, "a.png"));
+            WithWallpaper(p, "a.png");
+        });
+        var vm = CreateViewModel();
+        var window = Open(vm);
+        Select(vm, "A");
+        await vm.Preview!.LoadImagesAsync();
+        var shown = new List<PresetPreviewViewModel?>();
+        var readyWhenShown = new List<bool>();
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(ManagerViewModel.Preview))
+                return;
+            shown.Add(vm.Preview);
+            readyWhenShown.Add(vm.Preview?.WallpaperImage is not null);
+        };
+
+        _dialogs.Text = "A2";
+        await vm.RenameCommand.ExecuteAsync(null);
+        await vm.PreviewReady;
+        Settle(window);
+
+        Assert.DoesNotContain(null, shown);
+        Assert.Single(shown);
+        Assert.All(readyWhenShown, Assert.True);
+        Assert.Equal("A2", vm.Preview!.Name);
+        Assert.Equal("A2", Named<TextBlock>(window, "PreviewName").Text);
+    }
+
+    [AvaloniaFact]
     public void Language_change_rebuilds_the_preview()
     {
         AddPreset("Mine", (p, _) => WithWallpaper(p, "none.png"));

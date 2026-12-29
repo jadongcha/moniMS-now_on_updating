@@ -232,7 +232,7 @@ public sealed partial class ManagerViewModel : ObservableObject
         GraphColor.RefreshLanguage();
         if (_updateStatusIdle)
             UpdateStatus = IdleUpdateStatus();
-        RebuildPreview(); // 요약 줄은 만들 때의 언어로 굳어 있다
+        RebuildPreview(keepCurrentUntilLoaded: true); // 요약 줄은 만들 때의 언어로 굳어 있다
     }
 
     // ================= 이 OS에서 보여 줄 항목 =================
@@ -257,22 +257,64 @@ public sealed partial class ManagerViewModel : ObservableObject
     /// <summary>미리보기가 있는지. false면 "현재 바탕화면 저장" 폼을 보여준다.</summary>
     public bool HasPreview => Preview is not null;
 
-    partial void OnSelectedPresetChanged(PresetItemViewModel? value) => RebuildPreview();
+    /// <summary>목록을 다시 읽는 중 (목록이 비면서 화면이 선택을 지워도 미리보기를 지우지 않는다).</summary>
+    private bool _reloadingPresets;
+
+    /// <summary>그림을 다 읽으면 지금 미리보기와 바꿔 끼울 미리보기. 그 사이 선택이 바뀌면 버린다.</summary>
+    private PresetPreviewViewModel? _pendingPreview;
+
+    /// <summary>마지막으로 시작한 미리보기 준비가 끝나는 작업 (테스트가 기다린다).</summary>
+    internal Task PreviewReady { get; private set; } = Task.CompletedTask;
+
+    partial void OnSelectedPresetChanged(PresetItemViewModel? value)
+    {
+        if (!_reloadingPresets)
+            RebuildPreview();
+    }
 
     /// <summary>
     /// 지금 선택으로 미리보기를 새로 만들고 그림 읽기를 시작한다 (기다리지 않는다).
     /// 앞 미리보기의 읽기가 늦게 끝나도 그 결과는 앞 미리보기에만 들어가서 지금 미리보기에 닿지 않는다.
+    /// <paramref name="keepCurrentUntilLoaded"/>면 같은 화면을 다시 그리는 경우라(목록 다시 읽기, 언어 변경)
+    /// 지금 미리보기를 그대로 두고, 새 미리보기의 그림을 다 읽은 뒤 바꿔 끼운다 (빈 그림으로 깜박이지 않게).
     /// </summary>
-    private void RebuildPreview()
+    private void RebuildPreview(bool keepCurrentUntilLoaded = false)
     {
+        _pendingPreview = null;
         if (SelectedPreset?.Preset is not { } preset)
         {
             Preview = null;
+            PreviewReady = Task.CompletedTask;
             return;
         }
         var layout = PresetPreviewLayout.Create(preset, _presets.GetDirectory(preset), _previewScreen(), _capabilities);
-        Preview = new PresetPreviewViewModel(layout, _imageLoader);
-        _ = Preview.LoadImagesAsync();
+        var next = new PresetPreviewViewModel(layout, _imageLoader);
+        var loading = next.LoadImagesAsync();
+        if (!keepCurrentUntilLoaded || Preview is null || loading.IsCompleted)
+        {
+            Preview = next;
+            PreviewReady = loading;
+            return;
+        }
+        _pendingPreview = next;
+        PreviewReady = SwapWhenLoadedAsync(next, loading);
+    }
+
+    private async Task SwapWhenLoadedAsync(PresetPreviewViewModel next, Task loading)
+    {
+        try
+        {
+            await loading;
+        }
+        catch (Exception)
+        {
+            // 읽기 실패는 미리보기가 "사진 없음"으로 보여 준다. 바꿔 끼우기는 그대로 한다
+        }
+        if (ReferenceEquals(_pendingPreview, next))
+        {
+            _pendingPreview = null;
+            Preview = next;
+        }
     }
 
     /// <summary>선택을 풀어서 저장 폼으로 돌아감.</summary>
@@ -302,10 +344,19 @@ public sealed partial class ManagerViewModel : ObservableObject
     private void ReloadPresets(string? selectId = null)
     {
         selectId ??= SelectedPreset?.Preset.Id;
-        Presets.Clear();
-        foreach (var p in _presets.GetAll())
-            Presets.Add(new PresetItemViewModel(p, p.Id == _settings.Current.LastAppliedPresetId));
-        SelectedPreset = Presets.FirstOrDefault(p => p.Preset.Id == selectId);
+        _reloadingPresets = true;
+        try
+        {
+            Presets.Clear();
+            foreach (var p in _presets.GetAll())
+                Presets.Add(new PresetItemViewModel(p, p.Id == _settings.Current.LastAppliedPresetId));
+            SelectedPreset = Presets.FirstOrDefault(p => p.Preset.Id == selectId);
+        }
+        finally
+        {
+            _reloadingPresets = false;
+        }
+        RebuildPreview(keepCurrentUntilLoaded: true);
     }
 
     [RelayCommand]
