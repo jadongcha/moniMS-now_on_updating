@@ -390,8 +390,13 @@ internal sealed class FakeSystemMonitor(StaticSystemInfo? info = null) : ISystem
         SnapshotUpdated?.Invoke(this, snapshot);
     }
 
+    /// <summary>설정하면 Start가 이 예외를 던진다 (시스템 정보를 못 읽은 경우).</summary>
+    public Exception? StartThrows { get; set; }
+
     public void Start()
     {
+        if (StartThrows is { } ex)
+            throw ex;
     }
 
     public void Stop()

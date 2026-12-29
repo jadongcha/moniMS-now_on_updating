@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using MoniMS.Core.SystemInfo;
 #if WINDOWS
@@ -45,7 +46,7 @@ public static class DiagnoseCommand
 
     /// <summary>
     /// 두 번째 스냅샷으로 보고서를 쓴다. CPU 사용률은 두 번 읽은 차이로 계산해서 첫 값은 늘 0이기 때문이다.
-    /// 시간 안에 두 번째 값이 오지 않으면 오류를 쓰고 1을 돌려준다.
+    /// 시간 안에 두 번째 값이 오지 않거나 값을 읽다 실패하면 오류를 한 줄 쓰고 1을 돌려준다.
     /// </summary>
     public static async Task<int> RunAsync(ISystemMonitor monitor, TextWriter output, TextWriter error, TimeSpan timeout)
     {
@@ -67,7 +68,14 @@ public static class DiagnoseCommand
         }
         catch (TimeoutException)
         {
-            await error.WriteLineAsync("Timed out: system info could not be read within 5 seconds.").ConfigureAwait(false);
+            var seconds = timeout.TotalSeconds.ToString("0.##", CultureInfo.InvariantCulture);
+            await error.WriteLineAsync($"Timed out: system info could not be read within {seconds} seconds.").ConfigureAwait(false);
+            return 1;
+        }
+        catch (Exception ex)
+        {
+            // 진단 도구라 스택 추적 대신 한 줄로 알린다 (자세한 원인이 필요하면 앱 로그를 본다)
+            await error.WriteLineAsync($"Diagnose failed: {ex.Message}").ConfigureAwait(false);
             return 1;
         }
         finally

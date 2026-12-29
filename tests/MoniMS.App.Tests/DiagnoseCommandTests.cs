@@ -52,6 +52,31 @@ public sealed class DiagnoseCommandTests
     }
 
     [Fact]
+    public async Task Timeout_message_names_the_timeout()
+    {
+        var error = new StringWriter();
+
+        var code = await DiagnoseCommand.RunAsync(new FakeSystemMonitor(), new StringWriter(), error, TimeSpan.FromMilliseconds(1500));
+
+        Assert.Equal(1, code);
+        Assert.Contains("within 1.5 seconds", error.ToString());
+    }
+
+    [Fact]
+    public async Task Read_failure_writes_one_line_and_exit_code_1()
+    {
+        var monitor = new FakeSystemMonitor { StartThrows = new InvalidOperationException("sensor broke") };
+        var output = new StringWriter();
+        var error = new StringWriter();
+
+        var code = await DiagnoseCommand.RunAsync(monitor, output, error, TimeSpan.FromSeconds(5));
+
+        Assert.Equal(1, code);
+        Assert.Empty(output.ToString());
+        Assert.Equal("Diagnose failed: sensor broke" + Environment.NewLine, error.ToString());
+    }
+
+    [Fact]
     public void Program_handles_diagnose_before_starting_the_app()
     {
         // 진단은 실행 중인 MoniMS를 넘겨받거나 설정 창을 띄우지 않아야 한다:
