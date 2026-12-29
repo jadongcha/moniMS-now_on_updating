@@ -97,7 +97,7 @@ public sealed class ManagerViewModelTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -118,7 +118,7 @@ public sealed class ManagerViewModelTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -152,7 +152,7 @@ public sealed class ManagerViewModelTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -170,7 +170,7 @@ public sealed class ManagerViewModelTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -192,7 +192,7 @@ public sealed class ManagerViewModelTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -396,7 +396,7 @@ public sealed class ManagerViewModelTests : IDisposable
 
             vm.Detach();
             _widget.Update(l => l.Visible = false);
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
             _media.Sessions = [new MoniMS.Core.Media.MediaSessionInfo("1", "Foobar", true, "", "")];
             _media.Raise();
 
@@ -409,7 +409,7 @@ public sealed class ManagerViewModelTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -455,7 +455,7 @@ public sealed class ManagerViewModelTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -499,12 +499,12 @@ public sealed class ManagerViewModelTests : IDisposable
             Assert.Equal("Korean", Reload().Language);
 
             // 다음 언어 변경 때 선택이 다시 채워진다
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
             Assert.Equal(AppLanguage.English, vm.SelectedLanguage.Value);
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 

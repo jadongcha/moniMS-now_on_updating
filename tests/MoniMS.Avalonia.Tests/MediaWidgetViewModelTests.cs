@@ -300,14 +300,14 @@ public sealed class MediaWidgetViewModelTests : IDisposable
         using var vm = Create();
         try
         {
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
             Assert.Equal(Localizer.Instance["Media.Widget.Empty.Title"], vm.Title);
             Assert.NotEqual("Nothing playing", vm.Title);
             Assert.Equal(Localizer.Instance["Media.Widget.Play"], vm.PlayPauseToolTip);
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
         Assert.Equal("Nothing playing", vm.Title);
     }

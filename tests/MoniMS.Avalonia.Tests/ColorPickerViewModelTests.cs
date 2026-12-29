@@ -61,7 +61,7 @@ public class ColorPickerViewModelTests
             Assert.Equal("Windows accent", vm.Text);
             Assert.Equal("Choose graph color", vm.ChooseText);
 
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
             vm.RefreshLanguage();
 
             Assert.Equal("Windows 강조색", vm.Text);
@@ -69,7 +69,7 @@ public class ColorPickerViewModelTests
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 }

@@ -23,13 +23,13 @@ public class LocalizationBindingTests
         var text = Bound("Common.Yes");
         try
         {
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
 
             Assert.Equal("예", text.Text);
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -41,12 +41,12 @@ public class LocalizationBindingTests
         try
         {
             Assert.Equal("MoniMS Settings", window.Title);
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
             Assert.Equal("MoniMS 설정", window.Title);
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 

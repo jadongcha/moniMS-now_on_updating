@@ -238,7 +238,7 @@ public sealed class FileWidgetActionsTests : IDisposable
         await vm.PendingLoad!;
         try
         {
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
 
             await actions.NewFolderAsync();
 
@@ -246,7 +246,7 @@ public sealed class FileWidgetActionsTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 

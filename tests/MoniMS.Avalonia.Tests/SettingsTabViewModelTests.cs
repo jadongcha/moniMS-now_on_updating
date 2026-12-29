@@ -49,7 +49,7 @@ public sealed class SettingsTabViewModelTests : IDisposable
             Assert.Equal("• Spotify: playing · Song – Artist\n• Chrome: paused", vm.PlayersText);
             Assert.Equal(["The app that's playing", "Windows volume"], vm.VolumeTargets);
 
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
 
             Assert.Equal("• Spotify: 재생 중 · Song – Artist\n• Chrome: 일시 정지", vm.PlayersText);
             Assert.Equal(["재생 중인 앱", "Windows 음량"], vm.VolumeTargets);
@@ -64,7 +64,7 @@ public sealed class SettingsTabViewModelTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
             vm.Detach();
         }
     }
@@ -79,14 +79,14 @@ public sealed class SettingsTabViewModelTests : IDisposable
         {
             Assert.Equal(1, vm.VolumeTargetIndex);
 
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
 
             Assert.Equal(1, vm.VolumeTargetIndex);
             Assert.Equal(MediaVolumeTarget.System, controller.Layout.VolumeTarget);
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
             vm.Detach();
         }
     }
@@ -188,13 +188,13 @@ public sealed class SettingsTabViewModelTests : IDisposable
             var folder = vm.Folders.Single();
             await folder.Checked;
 
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
 
             Assert.Equal(missing + "\n(사용할 수 없음)", folder.ToolTip);
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
             vm.Detach();
         }
     }

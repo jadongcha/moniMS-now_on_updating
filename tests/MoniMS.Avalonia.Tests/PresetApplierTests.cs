@@ -80,7 +80,7 @@ public sealed class PresetApplierTests : IDisposable
     [Fact]
     public async Task Apply_notifies_success()
     {
-        Localizer.Instance.Apply(AppLanguage.English);
+        TestLanguage.Apply(AppLanguage.English);
         var applier = Create(new FakeTheme());
 
         await applier.ApplyAsync(new Preset { Name = "X", Theme = new ThemeSettings() });
@@ -92,7 +92,7 @@ public sealed class PresetApplierTests : IDisposable
     [Fact]
     public async Task Apply_with_warnings_notifies_each_warning_on_its_own_line()
     {
-        Localizer.Instance.Apply(AppLanguage.English);
+        TestLanguage.Apply(AppLanguage.English);
         var applier = Create(new FakeTheme(), new FakeIcons { Result = new IconApplyResult(0, 2, true) });
         var preset = new Preset { Name = "X", Icons = new DesktopIconLayout() };
 

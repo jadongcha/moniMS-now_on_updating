@@ -142,7 +142,7 @@ public class InfoWidgetViewModelTests
         var cpu = Gauge(WidgetSection.Cpu);
         try
         {
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
             network.Update(Snapshot(network: null), info);
             cpu.Update(Snapshot(), info);
 
@@ -151,7 +151,7 @@ public class InfoWidgetViewModelTests
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 

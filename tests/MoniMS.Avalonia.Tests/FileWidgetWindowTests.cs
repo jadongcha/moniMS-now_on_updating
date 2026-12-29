@@ -693,7 +693,7 @@ public sealed class FileWidgetWindowTests : IDisposable
 
         try
         {
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
             Dispatcher.UIThread.RunJobs();
 
             Assert.Contains("폴더 추가", Texts());
@@ -703,7 +703,7 @@ public sealed class FileWidgetWindowTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 

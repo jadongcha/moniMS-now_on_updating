@@ -112,7 +112,7 @@ public sealed class ManagerWindowTests : IDisposable
 
     private static void UseLanguage(Window window, AppLanguage language)
     {
-        Localizer.Instance.Apply(language);
+        TestLanguage.Apply(language);
         Settle(window);
     }
 
@@ -152,7 +152,7 @@ public sealed class ManagerWindowTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -176,7 +176,7 @@ public sealed class ManagerWindowTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -264,7 +264,7 @@ public sealed class ManagerWindowTests : IDisposable
         {
             foreach (var language in new[] { AppLanguage.English, AppLanguage.Korean })
             {
-                Localizer.Instance.Apply(language);
+                TestLanguage.Apply(language);
                 var confirm = new ConfirmDialog("Delete 'Mine'?", warning: true);
                 var input = new InputDialog("Rename", "New name:", "Mine");
                 foreach (var dialog in new Window[] { confirm, input })
@@ -286,7 +286,7 @@ public sealed class ManagerWindowTests : IDisposable
         finally
         {
             Logger.Sink = previous;
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -448,7 +448,7 @@ public sealed class ManagerWindowTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -526,7 +526,7 @@ public sealed class ManagerWindowTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -550,7 +550,7 @@ public sealed class ManagerWindowTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -586,14 +586,14 @@ public sealed class ManagerWindowTests : IDisposable
         try
         {
             window.Close();
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
 
             Assert.Equal(released + 1, _media.Released);
             Assert.Equal("System", vm.Languages[0].DisplayName); // 언어 변경을 더 이상 따라가지 않는다
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -628,7 +628,7 @@ public sealed class ManagerWindowTests : IDisposable
         finally
         {
             Logger.Sink = previous;
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -760,7 +760,7 @@ public sealed class ManagerWindowTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 
@@ -779,7 +779,7 @@ public sealed class ManagerWindowTests : IDisposable
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
     }
 

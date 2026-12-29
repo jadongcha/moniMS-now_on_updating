@@ -316,14 +316,14 @@ public sealed class FileWidgetViewModelTests : IDisposable
         await Loaded(vm);
         try
         {
-            Localizer.Instance.Apply(AppLanguage.Korean);
+            TestLanguage.Apply(AppLanguage.Korean);
 
             Assert.Equal("이 폴더는 비어 있습니다.", vm.Message);
             Assert.Equal("항목 0개", vm.StatusText);
         }
         finally
         {
-            Localizer.Instance.Apply(AppLanguage.English);
+            TestLanguage.Apply(AppLanguage.English);
         }
         Assert.Equal("This folder is empty.", vm.Message);
     }

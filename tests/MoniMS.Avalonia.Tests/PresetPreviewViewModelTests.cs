@@ -70,7 +70,7 @@ public sealed class PresetPreviewViewModelTests : IDisposable
     public async Task Missing_files_leave_images_empty()
     {
         // 레이아웃을 만든 뒤 파일이 지워진 경우와 깨진 파일
-        Localizer.Instance.Apply(AppLanguage.English);
+        TestLanguage.Apply(AppLanguage.English);
         var layout = Layout(WithPictures());
         File.Delete(layout.WallpaperFile!);
         File.WriteAllBytes(layout.Image!.File, [1, 2, 3]);

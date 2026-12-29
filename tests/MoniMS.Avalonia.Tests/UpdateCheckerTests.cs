@@ -9,7 +9,7 @@ public sealed class UpdateCheckerTests
     private readonly FakeNotifier _notifier = new();
     private readonly List<TimeSpan> _waited = [];
 
-    public UpdateCheckerTests() => Localizer.Instance.Apply(AppLanguage.English);
+    public UpdateCheckerTests() => TestLanguage.Apply(AppLanguage.English);
 
     /// <summary>기다린 시간만 기록하고 바로 끝나는 가짜 지연.</summary>
     private Task Delay(TimeSpan time, CancellationToken cancellation)

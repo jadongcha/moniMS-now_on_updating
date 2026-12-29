@@ -24,14 +24,14 @@ public sealed class TrayMenuBuilderTests : IDisposable
     public TrayMenuBuilderTests()
     {
         Directory.CreateDirectory(_dir);
-        Localizer.Instance.Apply(AppLanguage.English);
+        TestLanguage.Apply(AppLanguage.English);
         _store = new MemoryPresetStore(_dir);
         _settings = new SettingsStore(Path.Combine(_dir, "settings.json"));
     }
 
     public void Dispose()
     {
-        Localizer.Instance.Apply(AppLanguage.English);
+        TestLanguage.Apply(AppLanguage.English);
         try
         {
             Directory.Delete(_dir, recursive: true);
@@ -272,7 +272,7 @@ public sealed class TrayMenuBuilderTests : IDisposable
     public void Rebuilds_text_after_a_language_change()
     {
         var builder = Create();
-        Localizer.Instance.Apply(AppLanguage.Korean);
+        TestLanguage.Apply(AppLanguage.Korean);
 
         var menu = builder.Build();
 
