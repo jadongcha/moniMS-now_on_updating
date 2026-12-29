@@ -15,12 +15,16 @@ internal static class TestLanguage
 {
     public static void Apply(AppLanguage language, CultureInfo? systemCulture = null)
     {
-        // 세션을 먼저 띄워야 Dispatcher.UIThread가 headless 스레드에 묶인다
-        var session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(TestLanguage).Assembly);
-        if (Dispatcher.UIThread.CheckAccess())
+        // [AvaloniaFact] 안이면 이미 headless UI 스레드다 (Avalonia 동기화 컨텍스트가 걸려 있다).
+        // Dispatcher.UIThread.CheckAccess()로 묻지 않는다: 테스트마다 디스패처를 새로 만드는 격리 방식이라
+        // UI 스레드가 아닌 곳에서 물으면 그 스레드에 새 디스패처가 생겨 true가 나온다.
+        if (SynchronizationContext.Current is AvaloniaSynchronizationContext)
+        {
             Localizer.Instance.Apply(language, systemCulture);
-        else
-            session.Dispatch(() => Localizer.Instance.Apply(language, systemCulture), CancellationToken.None)
-                .GetAwaiter().GetResult();
+            return;
+        }
+        HeadlessUnitTestSession.GetOrStartForAssembly(typeof(TestLanguage).Assembly)
+            .Dispatch(() => Localizer.Instance.Apply(language, systemCulture), CancellationToken.None)
+            .GetAwaiter().GetResult();
     }
 }
