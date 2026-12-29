@@ -62,5 +62,5 @@ public partial class ManagerWindow : Window
     /// <summary>주 화면 → 첫 화면 → 0 순서로 고른다 (테스트용 internal: Avalonia Screen은 직접 만들 수 없다).</summary>
     internal static PreviewScreen PreviewScreenOf<T>(T? primary, IReadOnlyList<T>? all, Func<T, PreviewScreen> measure)
         where T : class =>
-        (primary ?? all?.FirstOrDefault()) is { } screen ? measure(screen) : new PreviewScreen(0, 0, 0);
+        (primary ?? (all is { Count: > 0 } ? all[0] : null)) is { } screen ? measure(screen) : new PreviewScreen(0, 0, 0);
 }
