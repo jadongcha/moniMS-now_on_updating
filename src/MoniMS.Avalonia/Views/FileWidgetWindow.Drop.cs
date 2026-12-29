@@ -29,6 +29,8 @@ public partial class FileWidgetWindow
     {
         foreach (var list in new[] { SidebarList, FileList })
         {
+            // 자식 요소 위로 넘어갈 때도 들어오기가 오므로 같은 처리기로 강조를 유지한다 (안 하면 깜박인다)
+            list.AddHandler(DragDrop.DragEnterEvent, OnDragOver);
             list.AddHandler(DragDrop.DragOverEvent, OnDragOver);
             list.AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
             list.AddHandler(DragDrop.DropEvent, OnDrop);

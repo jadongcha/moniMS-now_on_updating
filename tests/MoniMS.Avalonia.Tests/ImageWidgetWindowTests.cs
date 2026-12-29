@@ -304,6 +304,32 @@ public sealed class ImageWidgetWindowTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Left_edge_resize_reports_change_only_on_release()
+    {
+        var window = Create(200, 100);
+        window.ShowImage(Png());
+        window.Show();
+        window.SetEditMode(true, Colors.Red);
+        window.Position = new PixelPoint(300, 200);
+        var start = window.Position;
+        var raised = 0;
+        window.MovedOrResized += (_, _) => raised++;
+
+        // 왼쪽 가장자리(10 DIP 안)에서 누르고 왼쪽으로 두 번 끌기: 위치도 바뀌지만 크기 조절 중이라 알리지 않는다
+        window.MouseDown(new Point(2, 50), MouseButton.Left);
+        window.MouseMove(new Point(-18, 50));
+        window.MouseMove(new Point(-38, 50));
+
+        Assert.True(window.Position.X < start.X); // 전제: 왼쪽 변을 끌면 창이 왼쪽으로 옮겨진다
+        Assert.True(window.Width > 200);
+        Assert.Equal(0, raised);
+
+        window.MouseUp(new Point(-38, 50), MouseButton.Left);
+
+        Assert.Equal(1, raised); // 놓을 때 한 번만 저장한다
+    }
+
+    [AvaloniaFact]
     public void Resize_does_not_go_below_the_minimum()
     {
         var window = Create(200, 100);

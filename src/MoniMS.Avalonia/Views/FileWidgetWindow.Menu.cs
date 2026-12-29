@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -113,8 +114,21 @@ public partial class FileWidgetWindow
             menu.Placement = PlacementMode.Bottom;
             menu.HorizontalOffset = 24;
         }
+        TrackModifiers(menu);
         _openMenu = menu;
         menu.Open(target);
+    }
+
+    /// <summary>
+    /// 메뉴는 창이 아닌 자기 팝업에 떠서 창의 수정 키 처리기가 메뉴 안의 키·포인터를 보지 못한다.
+    /// 메뉴가 열린 뒤 누르거나 뗀 Shift도 "Show more options"가 읽도록 메뉴에서도 기억한다.
+    /// </summary>
+    private void TrackModifiers(ContextMenu menu)
+    {
+        menu.AddHandler(PointerPressedEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
+        menu.AddHandler(PointerReleasedEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
+        menu.AddHandler(KeyDownEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
+        menu.AddHandler(KeyUpEvent, (_, e) => _modifiers = e.KeyModifiers, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     // ================= FileMenuEntry → MenuItem =================

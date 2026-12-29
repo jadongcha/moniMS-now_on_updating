@@ -118,10 +118,13 @@ internal sealed class WidgetEditDrag : IDisposable
         _cursors.Clear();
     }
 
-    /// <summary>편집 모드에서만: 사용자가 옮긴 것이다 (편집 모드가 아닐 때 옮기는 것은 컨트롤러뿐이다).</summary>
+    /// <summary>
+    /// 편집 모드에서만: 사용자가 옮긴 것이다 (편집 모드가 아닐 때 옮기는 것은 컨트롤러뿐이다).
+    /// 왼쪽·위 변을 끌어 크기를 바꾸는 중에도 위치가 바뀌지만, 그때는 놓을 때(EndResize) 한 번만 알린다.
+    /// </summary>
     private void OnPositionChanged(object? sender, PixelPointEventArgs e)
     {
-        if (_editMode)
+        if (_editMode && _resizeEdge is null)
             Changed?.Invoke(this, EventArgs.Empty);
     }
 

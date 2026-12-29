@@ -321,6 +321,37 @@ public sealed class FileWidgetMenuTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Show_more_options_reads_shift_pressed_inside_the_menu()
+    {
+        var a = File_("a.txt");
+        var window = await Ready(Create());
+
+        // Shift 없이 연 뒤, 열린 메뉴 안에서 Shift를 누르고 "Show more options"
+        RightClick(window, CenterOf(Rows(window)[0], window));
+        var more = window.CurrentMenu!.Items.OfType<MenuItem>().Single(m => m.Header?.ToString() == L("ShowMore"));
+        // 전제: 키보드 초점은 열린 메뉴 안에 있다 (키가 메뉴로 간다). 메뉴의 팝업은 창의 이벤트 경로에 들지 않는다.
+        Assert.True(window.CurrentMenu.IsKeyboardFocusWithin);
+        window.KeyPressQwerty(PhysicalKey.ShiftLeft, RawInputModifiers.Shift);
+        more.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+        await WaitFor(() => _shell.Calls.Count > 0, "the extended os menu");
+
+        Assert.StartsWith($"ItemsMenu {a} at ", _shell.Calls[0]);
+        Assert.EndsWith(" extended", _shell.Calls[0]);
+
+        // 다시 열고, 메뉴 안에서 Shift를 눌렀다 뗀 뒤라면 확장 메뉴가 아니다
+        RightClick(window, CenterOf(Rows(window)[0], window));
+        more = window.CurrentMenu!.Items.OfType<MenuItem>().Single(m => m.Header?.ToString() == L("ShowMore"));
+        Assert.True(window.CurrentMenu.IsKeyboardFocusWithin);
+        window.KeyPressQwerty(PhysicalKey.ShiftLeft, RawInputModifiers.Shift);
+        window.KeyReleaseQwerty(PhysicalKey.ShiftLeft, RawInputModifiers.None);
+        more.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+        await WaitFor(() => _shell.Calls.Count > 1, "the plain os menu");
+
+        Assert.StartsWith($"ItemsMenu {a} at ", _shell.Calls[1]);
+        Assert.DoesNotContain("extended", _shell.Calls[1]);
+    }
+
+    [AvaloniaFact]
     public async Task Os_rename_verb_starts_the_inline_rename()
     {
         File_("a.txt");

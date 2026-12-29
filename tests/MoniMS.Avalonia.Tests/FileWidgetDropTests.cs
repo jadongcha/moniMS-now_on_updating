@@ -299,6 +299,32 @@ public sealed class FileWidgetDropTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task DragEnter_highlights_like_DragOver()
+    {
+        var src = File_("a.txt", "elsewhere");
+        var sub = Folder("sub");
+        var window = await Ready();
+        var row = Rows(ListOf(window)).Single(r => ((FileItemViewModel)r.DataContext!).Path == sub);
+        var point = CenterOf(row, window);
+        var data = await DataOf(window, src);
+        // 목록이 정한 효과를 창에서 읽는다 (목록 처리기 뒤에 불린다)
+        DragDropEffects? enter = null, over = null;
+        window.AddHandler(DragDrop.DragEnterEvent, (_, e) => enter = e.DragEffects,
+            global::Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+        window.AddHandler(DragDrop.DragOverEvent, (_, e) => over = e.DragEffects,
+            global::Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
+
+        // 들어오기만 해도 (자식 요소 위를 지날 때도 들어오기가 온다) 그 줄을 강조한다
+        window.DragDrop(point, RawDragEventType.DragEnter, data, DragDropEffects.Copy | DragDropEffects.Move, RawInputModifiers.None);
+        Assert.True(((FileItemViewModel)row.DataContext!).IsDropTarget);
+
+        window.DragDrop(point, RawDragEventType.DragOver, data, DragDropEffects.Copy | DragDropEffects.Move, RawInputModifiers.None);
+        Assert.True(((FileItemViewModel)row.DataContext!).IsDropTarget);
+        Assert.Equal(DragDropEffects.Move, over);
+        Assert.Equal(over, enter);
+    }
+
+    [AvaloniaFact]
     public async Task Leaving_clears_the_highlight()
     {
         var src = File_("a.txt", "elsewhere");
