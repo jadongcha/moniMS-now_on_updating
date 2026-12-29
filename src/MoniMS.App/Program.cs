@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using MoniMS.App.Services;
 using Velopack;
 #if WINDOWS
 using MoniMS.Platform.Windows.Settings;
@@ -25,6 +26,13 @@ public static class Program
 #else
         VelopackApp.Build().Run();
 #endif
+
+        // 진단: 앱을 띄우지 않고(단일 실행 확인도 하지 않고) 값만 출력하고 끝낸다. 실행 중인 MoniMS는 그대로 둔다
+        if (DiagnoseCommand.IsRequested(args))
+        {
+            Environment.ExitCode = DiagnoseCommand.Run();
+            return;
+        }
 
         // 위젯 창이 늘 떠 있으므로 마지막 창이 닫힐 때가 아니라 직접 끝낸다 (App의 AppExit: 트레이 Exit, 리눅스는 설정 창 닫기)
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
