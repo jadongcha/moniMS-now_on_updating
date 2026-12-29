@@ -23,12 +23,13 @@ public sealed record PreviewRow(string Label, string Value);
 /// <summary>
 /// 선택한 프리셋의 미리보기 계산: 축소된 바탕화면(배경화면 + 아이콘 위치 + 위젯 위치)과 저장된 항목 요약.
 /// 화면 없이 계산만 한다. 좌표는 캔버스(기준 화면의 실제 픽셀) 기준이고, 그리는 쪽이 화면 크기에 맞게 줄인다.
+/// <see cref="ShowAccent"/>: 강조색 줄을 보일지. WPF처럼 테마를 저장하지 않았어도 라벨은 보이고, 이 OS가 테마를 못 바꿀 때만 숨긴다.
 /// </summary>
 public sealed record PresetPreviewLayout(
     string Name, double CanvasWidth, double CanvasHeight,
     string? WallpaperFile, PreviewStretch WallpaperStretch, Rgb Background,
     IReadOnlyList<PreviewIcon> Icons, PreviewBox? Widget, PreviewPicture? Image, PreviewBox? Files, PreviewBox? Media,
-    Rgb? Accent, string AccentText, IReadOnlyList<PreviewRow> Rows)
+    Rgb? Accent, string AccentText, IReadOnlyList<PreviewRow> Rows, bool ShowAccent)
 {
     private const double FallbackWidth = 1920;
     private const double FallbackHeight = 1080;
@@ -254,7 +255,7 @@ public sealed record PresetPreviewLayout(
         rows.Add(new PreviewRow(loc["Preview.Saved"], preset.UpdatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
 
         return new PresetPreviewLayout(preset.Name, width, height, wallpaperFile, stretch, background,
-            icons, widgetBox, picture, filesBox, mediaBox, accent, accentText, rows);
+            icons, widgetBox, picture, filesBox, mediaBox, accent, accentText, rows, capabilities.SupportsThemeColors);
     }
 
     private static Rgb? ParseColor(string? hex)

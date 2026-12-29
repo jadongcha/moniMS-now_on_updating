@@ -94,7 +94,20 @@ public sealed class PresetPreviewViewModelTests : IDisposable
         Assert.False(vm.HasFiles);
         Assert.False(vm.HasMedia);
         Assert.Null(vm.AccentSwatch);
-        Assert.False(vm.ShowAccent); // 테마를 저장하지 않았으면 강조색 줄을 숨긴다
+        // WPF처럼 테마를 저장하지 않았어도 강조색 줄(라벨)은 보이고 칸·글자만 비어 있다
+        Assert.True(vm.ShowAccent);
+        Assert.Equal("", vm.AccentText);
+    }
+
+    [AvaloniaFact]
+    public void Accent_row_is_hidden_when_the_os_cannot_change_theme_colors()
+    {
+        var preset = new Preset { Name = "Theme", Theme = new ThemeSettings { AccentColor = "#ff8800" } };
+        var layout = PresetPreviewLayout.Create(preset, _images.Directory, NoScreen, new FakeCapabilities { SupportsThemeColors = false });
+        var vm = new PresetPreviewViewModel(layout, TestLoaders.Create());
+
+        Assert.False(vm.ShowAccent);
+        Assert.Null(vm.AccentSwatch);
     }
 
     [AvaloniaFact]

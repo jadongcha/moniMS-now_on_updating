@@ -121,7 +121,8 @@
                                                     </ItemsPanelTemplate>
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.Styles>
-                                                    <Style Selector="ContentPresenter" x:DataType="core:PreviewIcon">
+                                                    <!-- 항목 컨테이너(ItemsControl의 바로 아래 ContentPresenter)에만 위치를 준다 -->
+                                                    <Style Selector="ItemsControl > ContentPresenter" x:DataType="core:PreviewIcon">
                                                         <Setter Property="Canvas.Left" Value="{Binding X}" />
                                                         <Setter Property="Canvas.Top" Value="{Binding Y}" />
                                                     </Style>
@@ -178,7 +179,7 @@
                                     </Viewbox>
                                 </Border>
 
-                                <!-- 강조색 (테마를 저장하지 않았거나 이 OS가 테마를 못 바꾸면 숨김) -->
+                                <!-- 강조색: WPF처럼 라벨은 늘 보이고 칸은 색이 있을 때만 (이 OS가 테마를 못 바꾸면 줄 전체를 숨김) -->
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,4" IsVisible="{Binding ShowAccent}">
                                     <TextBlock Text="{l:T Preview.Accent}" Classes="hint" Width="72" VerticalAlignment="Center" />
                                     <Border Width="16" Height="16" CornerRadius="4" Margin="0,0,8,0" Background="{Binding AccentSwatch}"

@@ -95,8 +95,8 @@ public sealed partial class PresetPreviewViewModel : ObservableObject
     public IBrush? AccentSwatch { get; }
     public string AccentText => _layout.AccentText;
 
-    /// <summary>강조색 줄을 보일지. 테마를 저장하지 않았거나 이 OS가 테마를 못 바꾸면 숨긴다.</summary>
-    public bool ShowAccent => AccentSwatch is not null || AccentText.Length > 0;
+    /// <summary>강조색 줄을 보일지. WPF처럼 테마를 저장하지 않았어도 라벨은 보이고, 이 OS가 테마를 못 바꿀 때만 숨긴다.</summary>
+    public bool ShowAccent => _layout.ShowAccent;
 
     public IReadOnlyList<PreviewRow> Rows => _layout.Rows;
 

@@ -205,6 +205,9 @@ public sealed class PresetPreviewLayoutTests : IDisposable
             Assert.Equal("not saved", Row(l, label));
         Assert.Equal("2026-03-04 05:06", Row(l, "Saved"));
         Assert.Null(l.Accent);
+        // WPF처럼 테마를 저장하지 않았어도 강조색 줄(라벨)은 보인다
+        Assert.True(l.ShowAccent);
+        Assert.Equal("", l.AccentText);
     }
 
     [Fact]
@@ -228,6 +231,7 @@ public sealed class PresetPreviewLayoutTests : IDisposable
         Assert.Null(l.WallpaperFile);
         Assert.Equal(Rgb.Parse("#000000"), l.Background);
         Assert.Null(l.Accent);
+        Assert.False(l.ShowAccent); // 테마를 못 바꾸는 OS에서는 강조색 줄도 숨긴다
     }
 
     [Fact]
