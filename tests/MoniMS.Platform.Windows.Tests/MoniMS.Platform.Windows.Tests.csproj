@@ -19,7 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- 트레이 아이콘 테스트가 앱 아이콘 바이트를 읽는다 -->
-    <None Include="..\..\src\MoniMS.Avalonia\Assets\moniMS.ico" Link="Assets\moniMS.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\MoniMS.App\Assets\moniMS.ico" Link="Assets\moniMS.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\MoniMS.Platform.Windows\MoniMS.Platform.Windows.csproj" />

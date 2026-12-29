@@ -21,9 +21,9 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MoniMS.Platform.Linux.Tests
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MoniMS.Diagnose", "src\MoniMS.Diagnose\MoniMS.Diagnose.csproj", "{40411E12-1B07-4532-9336-5626D280EA14}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MoniMS.Avalonia", "src\MoniMS.Avalonia\MoniMS.Avalonia.csproj", "{B8F0FFEF-3451-4529-8278-884643CA7F7A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MoniMS.App", "src\MoniMS.App\MoniMS.App.csproj", "{B8F0FFEF-3451-4529-8278-884643CA7F7A}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MoniMS.Avalonia.Tests", "tests\MoniMS.Avalonia.Tests\MoniMS.Avalonia.Tests.csproj", "{17B90A0F-9BA9-45D3-B2CB-5A78625B0837}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MoniMS.App.Tests", "tests\MoniMS.App.Tests\MoniMS.App.Tests.csproj", "{17B90A0F-9BA9-45D3-B2CB-5A78625B0837}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
