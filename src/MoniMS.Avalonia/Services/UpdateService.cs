@@ -13,10 +13,17 @@ public sealed class UpdateService
 {
     private readonly ILogger<UpdateService> _logger;
     private readonly UpdateManager? _manager;
+    private readonly Action? _beforeRestart;
 
-    public UpdateService(ILogger<UpdateService> logger)
+    /// <param name="beforeRestart">
+    /// 재시작 직전에 부르는 정리 (앱에서는 트레이 아이콘 지우기). Velopack이 프로세스를 바로 끝내서
+    /// Avalonia의 Exit 처리가 돌지 않으므로 여기서 먼저 한다 (WPF ManagerViewModel이 트레이를 먼저 지운 것과 같음).
+    /// </param>
+    public UpdateService(ILogger<UpdateService> logger, Action? beforeRestart = null)
     {
         _logger = logger;
+        _beforeRestart = beforeRestart;
+        Restart = update => _manager!.ApplyUpdatesAndRestart(update.TargetFullRelease);
         RepositoryUrl = typeof(UpdateService).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .FirstOrDefault(a => a.Key == "RepositoryUrl")?.Value;
 
@@ -55,7 +62,26 @@ public sealed class UpdateService
     public Task DownloadAsync(UpdateInfo update, Action<int>? progress = null) =>
         _manager!.DownloadUpdatesAsync(update, progress);
 
-    /// <summary>앱을 즉시 종료하고 업데이트를 적용한 뒤 다시 실행한다.</summary>
-    public void ApplyAndRestart(UpdateInfo update) =>
-        _manager!.ApplyUpdatesAndRestart(update.TargetFullRelease);
+    /// <summary>실제 재시작 (Velopack). 테스트에서 가짜로 바꾼다.</summary>
+    internal Action<UpdateInfo> Restart { get; init; }
+
+    /// <summary>재시작 전 정리를 한 뒤 앱을 즉시 종료하고 업데이트를 적용해 다시 실행한다.</summary>
+    public void ApplyAndRestart(UpdateInfo update)
+    {
+        RunBeforeRestart();
+        Restart(update);
+    }
+
+    /// <summary>재시작 전 정리. 실패해도 업데이트는 끝까지 하도록 로그만 남긴다 (테스트용 internal).</summary>
+    internal void RunBeforeRestart()
+    {
+        try
+        {
+            _beforeRestart?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Cleaning up before the update restart failed");
+        }
+    }
 }

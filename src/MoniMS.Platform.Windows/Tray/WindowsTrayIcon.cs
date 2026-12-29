@@ -86,12 +86,20 @@ public sealed unsafe class WindowsTrayIcon : ITrayIcon
             return;
         }
 
-        var data = NewData(NIF_INFO);
+        var data = NewNotifyData(title, message, warning);
+        if (!Shell_NotifyIcon(NIM_MODIFY, in data))
+            _logger.LogWarning("Showing the tray notification failed: {Title}", title);
+    }
+
+    /// <summary>알림 풍선용 NIM_MODIFY 데이터 (테스트용 internal).</summary>
+    internal NOTIFYICONDATAW NewNotifyData(string title, string message, bool warning)
+    {
+        // NOTIFYICON_VERSION_4에서는 NIF_SHOWTIP을 빼고 고치면 기본 툴팁이 꺼진다
+        var data = NewData(NIF_INFO | NIF_SHOWTIP);
         Copy(data.szInfoTitle, InfoTitleMax + 1, Truncate(title, InfoTitleMax));
         Copy(data.szInfo, InfoMax + 1, Truncate(message, InfoMax));
         data.dwInfoFlags = warning ? NIIF_WARNING : NIIF_INFO;
-        if (!Shell_NotifyIcon(NIM_MODIFY, in data))
-            _logger.LogWarning("Showing the tray notification failed: {Title}", title);
+        return data;
     }
 
     public void Dispose()
@@ -397,10 +405,9 @@ public sealed unsafe class WindowsTrayIcon : ITrayIcon
         data.hIcon = _icon;
         Copy(data.szTip, TipMax + 1, _tooltip);
         if (!Shell_NotifyIcon(NIM_ADD, in data))
-        {
             _logger.LogWarning("Adding the tray icon failed; it will be added again when the taskbar is recreated");
-            return;
-        }
+        // NIM_ADD가 실패를 알려도 실제로는 아이콘이 들어갔을 수 있다 (탐색기가 늦게 답한 경우).
+        // 버전을 정하지 않으면 오른쪽 클릭 메뉴가 동작하지 않으므로 늘 시도한다. 아이콘이 없으면 실패할 뿐이다.
         data.uVersion = NOTIFYICON_VERSION_4;
         if (!Shell_NotifyIcon(NIM_SETVERSION, in data))
             _logger.LogWarning("Setting the tray icon version failed");

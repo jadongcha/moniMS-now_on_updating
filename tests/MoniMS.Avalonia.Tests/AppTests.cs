@@ -45,18 +45,8 @@ public class AppTests
         var dir = Path.Combine(Path.GetTempPath(), "moniMS-di-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         var media = new FakeMedia();
-        var services = new ServiceCollection().AddMoniMSApp();
-        services.RemoveAll<ILoggerProvider>(); // 실제 데이터 폴더에 로그 파일을 만들지 않는다
-        services.AddSingleton<ISettingsStore>(new SettingsStore(Path.Combine(dir, "settings.json")));
-        services.AddSingleton<IPresetStore>(new MemoryPresetStore(Path.Combine(dir, "presets")));
-        services.AddSingleton(new ImageStore(Path.Combine(dir, "images")));
-        services.AddSingleton<IWallpaperService>(new FakeWallpaper());
-        services.AddSingleton<IThemeService>(new FakeTheme());
-        services.AddSingleton<IDesktopIconService>(new FakeIcons());
+        var services = TestAppServices(dir);
         services.AddSingleton<IMediaSessionSource>(media);
-        services.AddSingleton<IStartupRegistration>(new FakeStartup());
-        services.AddSingleton<IPlatformCapabilities>(new FakeCapabilities(all: false));
-        services.AddSingleton<IDialogService>(new FakeDialogs());
         using var provider = services.BuildServiceProvider();
         try
         {
@@ -84,6 +74,50 @@ public class AppTests
         {
             Directory.Delete(dir, recursive: true);
         }
+    }
+
+    [AvaloniaFact]
+    public void Update_restart_removes_the_tray_icon_first()
+    {
+        // Velopack 재시작은 Avalonia Exit 없이 프로세스를 끝내므로 등록된 정리가 트레이 아이콘을 지워야 한다
+        var dir = Path.Combine(Path.GetTempPath(), "moniMS-di-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var tray = new FakeTrayIcon();
+        var services = TestAppServices(dir);
+        services.AddSingleton<IMediaSessionSource>(new FakeMedia());
+        services.AddSingleton<ITrayIcon>(tray);
+        using var provider = services.BuildServiceProvider();
+        try
+        {
+            provider.GetRequiredService<TrayService>().Show();
+
+            provider.GetRequiredService<UpdateService>().RunBeforeRestart();
+
+            Assert.Equal(1, tray.Disposes);
+            Assert.Null(tray.MenuProvider);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    /// <summary>앱 등록을 그대로 쓰되, 파일·OS를 건드리는 서비스만 임시 폴더와 가짜로 바꾼다.</summary>
+    private static ServiceCollection TestAppServices(string dir)
+    {
+        var services = new ServiceCollection();
+        services.AddMoniMSApp();
+        services.RemoveAll<ILoggerProvider>(); // 실제 데이터 폴더에 로그 파일을 만들지 않는다
+        services.AddSingleton<ISettingsStore>(new SettingsStore(Path.Combine(dir, "settings.json")));
+        services.AddSingleton<IPresetStore>(new MemoryPresetStore(Path.Combine(dir, "presets")));
+        services.AddSingleton(new ImageStore(Path.Combine(dir, "images")));
+        services.AddSingleton<IWallpaperService>(new FakeWallpaper());
+        services.AddSingleton<IThemeService>(new FakeTheme());
+        services.AddSingleton<IDesktopIconService>(new FakeIcons());
+        services.AddSingleton<IStartupRegistration>(new FakeStartup());
+        services.AddSingleton<IPlatformCapabilities>(new FakeCapabilities(all: false));
+        services.AddSingleton<IDialogService>(new FakeDialogs());
+        return services;
     }
 
     [AvaloniaFact]

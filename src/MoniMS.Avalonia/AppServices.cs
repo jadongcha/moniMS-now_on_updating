@@ -72,7 +72,10 @@ public static class AppServices
         services.AddSingleton<AppExit>();
         services.AddSingleton<INotifier, TrayNotifier>();
         services.AddSingleton<PresetApplier>();
-        services.AddSingleton<UpdateService>();
+        // 업데이트 재시작은 Avalonia Exit 없이 프로세스를 끝내므로 트레이 아이콘을 먼저 지운다 (누를 때 꺼낸다).
+        // TrayService.Dispose는 두 번 불러도 괜찮다. 재시작은 설정 창 명령(UI 스레드)에서 부른다.
+        services.AddSingleton(sp => new UpdateService(sp.GetRequiredService<ILogger<UpdateService>>(),
+            beforeRestart: () => sp.GetRequiredService<TrayService>().Dispose()));
         services.AddSingleton(sp =>
         {
             var updates = sp.GetRequiredService<UpdateService>();

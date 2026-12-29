@@ -27,6 +27,8 @@ public sealed class UpdateChecker(
             {
                 await _delay(Delays[attempt], cancellation);
                 var version = await check(cancellation);
+                // 확인을 기다리는 동안 앱이 끝나기 시작했으면 알림을 띄우지 않는다 (아래 조용한 취소로 간다)
+                cancellation.ThrowIfCancellationRequested();
                 if (version is not null)
                 {
                     notifier.Notify(Localizer.Instance["Notify.Update.Title"],

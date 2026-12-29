@@ -29,6 +29,34 @@ public class WindowsTrayIconTests
     }
 
     [Fact]
+    public void Truncate_does_not_split_a_surrogate_pair()
+    {
+        // 62글자 + 이모지(서로게이트 쌍 2글자): 63에서 자르면 앞 반쪽만 남으므로 그것도 뺀다
+        var text = new string('a', 62) + "😀" + "b";
+
+        var cut = WindowsTrayIcon.Truncate(text, 63);
+
+        Assert.Equal(new string('a', 62), cut);
+        Assert.False(char.IsHighSurrogate(cut[^1]));
+        Assert.Equal(new string('a', 62) + "😀", WindowsTrayIcon.Truncate(text, 64));
+    }
+
+    [Fact]
+    public unsafe void Notification_data_keeps_the_tooltip()
+    {
+        // NOTIFYICON_VERSION_4에서 NIF_SHOWTIP 없이 NIM_MODIFY하면 기본 툴팁이 꺼진다. 실제 풍선은 띄우지 않는다.
+        using var tray = new WindowsTrayIcon(IcoBytes(), "MoniMS");
+
+        var data = tray.NewNotifyData("Title", "Message", warning: true);
+
+        Assert.Equal(TrayNative.NIF_INFO | TrayNative.NIF_SHOWTIP, data.uFlags);
+        Assert.Equal(TrayNative.NIIF_WARNING, data.dwInfoFlags);
+        Assert.Equal("Title", new string(data.szInfoTitle));
+        Assert.Equal("Message", new string(data.szInfo));
+        Assert.Equal(TrayNative.NIIF_INFO, tray.NewNotifyData("T", "M", warning: false).dwInfoFlags);
+    }
+
+    [Fact]
     public void BuildMenu_maps_ids_to_actions_including_submenus()
     {
         var called = new List<string>();

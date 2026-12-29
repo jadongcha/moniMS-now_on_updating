@@ -82,4 +82,22 @@ public sealed class UpdateCheckerTests
         Assert.Empty(_notifier.Sent);
         Assert.Equal(0, logger.Warnings);
     }
+
+    [Fact]
+    public async Task Does_not_notify_when_cancelled_during_the_check()
+    {
+        // 확인을 기다리는 중 앱이 끝나기 시작했으면 새 버전을 찾았어도 알림을 띄우지 않는다
+        using var cts = new CancellationTokenSource();
+        var logger = new ListLogger<UpdateChecker>();
+        var checker = new UpdateChecker(_ =>
+        {
+            cts.Cancel();
+            return Task.FromResult<string?>("9.9.9");
+        }, _notifier, logger, Delay);
+
+        await checker.RunAsync(cts.Token);
+
+        Assert.Empty(_notifier.Sent);
+        Assert.Equal(0, logger.Warnings);
+    }
 }
