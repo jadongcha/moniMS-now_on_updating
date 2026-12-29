@@ -1,14 +1,14 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
+using MoniMS.Core.Localization;
 using MoniMS.Core.Presets;
 using MoniMS.Core.SystemInfo;
 
 namespace MoniMS.App.ViewModels;
 
-/// <summary>위젯의 한 구역. 구역마다 DataTemplate(WidgetWindow.xaml)이 따로 있다.</summary>
+/// <summary>위젯의 한 구역. 구역마다 DataTemplate이 따로 있다.</summary>
 public abstract class SectionViewModel : ObservableObject
 {
     protected SectionViewModel(WidgetSection kind) => Kind = kind;
@@ -21,7 +21,7 @@ public abstract class SectionViewModel : ObservableObject
     {
         WidgetSection.System => new SystemSectionViewModel(info),
         WidgetSection.Cpu => new GaugeSectionViewModel(kind, "CPU", (s, i) =>
-            (s.CpuPercent, $"{i.LogicalProcessors} threads"), s => s.CpuTemperature),
+            (s.CpuPercent, Localizer.Instance.Format("Widget.Threads", i.LogicalProcessors)), s => s.CpuTemperature),
         WidgetSection.Memory => new GaugeSectionViewModel(kind, "RAM", (s, _) =>
             (s.MemoryPercent, $"{Format.Bytes(s.MemoryUsedBytes)} / {Format.Bytes(s.MemoryTotalBytes)}")),
         WidgetSection.Gpu => new GaugeSectionViewModel(kind, "GPU", (s, i) =>
@@ -34,15 +34,16 @@ public abstract class SectionViewModel : ObservableObject
 
     private static string GpuDetail(SystemSnapshot s, StaticSystemInfo info)
     {
-        // 내장 GPU: 작업 관리자의 "공유 GPU 메모리"처럼 시스템 메모리의 절반까지 쓸 수 있다
+        var l = Localizer.Instance;
+        // 내장 GPU: 작업 관리자의 공유 GPU 메모리처럼 시스템 메모리의 절반까지 쓸 수 있다
         if (s.GpuMemoryShared && s.GpuMemoryUsedBytes is { } shared)
-            return $"Shared memory {Format.Bytes(shared)} / {Format.Bytes(info.TotalMemoryBytes / 2)}";
+            return l.Format("Widget.SharedMemory", Format.Bytes(shared), Format.Bytes(info.TotalMemoryBytes / 2));
         var total = info.Gpus.Select(g => g.DedicatedMemoryBytes).DefaultIfEmpty(0UL).Max();
         if (s.GpuMemoryUsedBytes is { } used && total > 0)
-            return $"VRAM {Format.Bytes(used)} / {Format.Bytes(total)}";
+            return l.Format("Widget.Vram", Format.Bytes(used), Format.Bytes(total));
         if (s.GpuMemoryUsedBytes is { } u)
-            return $"VRAM {Format.Bytes(u)}";
-        return s.GpuPercent is null ? "unavailable" : "";
+            return l.Format("Widget.VramUsed", Format.Bytes(u));
+        return s.GpuPercent is null ? l["Widget.Unavailable"] : "";
     }
 }
 
@@ -98,8 +99,10 @@ public sealed partial class GaugeSectionViewModel : SectionViewModel
     [ObservableProperty] private string? _temperatureText;
 
     [ObservableProperty] private double _fraction;
-    [ObservableProperty] private PointCollection _linePoints = [];
-    [ObservableProperty] private PointCollection _areaPoints = [];
+
+    // Polyline/Polygon.Points가 받는 형식. 값이 바뀐 것을 알리려고 갱신마다 새 목록을 만든다
+    [ObservableProperty] private IList<Point> _linePoints = new List<Point>();
+    [ObservableProperty] private IList<Point> _areaPoints = new List<Point>();
 
     public override void Update(SystemSnapshot snapshot, StaticSystemInfo info)
     {
@@ -121,18 +124,16 @@ public sealed partial class GaugeSectionViewModel : SectionViewModel
         BuildGraph();
     }
 
-    /// <summary>캔버스 좌표계: 가로 0~59, 세로 0~100 (Viewbox가 실제 크기로 늘린다).</summary>
+    /// <summary>그래프 좌표계: 가로 0~59, 세로 0~100 (Viewbox가 실제 크기로 늘린다).</summary>
     private void BuildGraph()
     {
         var values = _history.ToArray();
         var offset = HistoryLength - values.Length; // 오른쪽 정렬
-        var line = new PointCollection(values.Length);
+        var line = new List<Point>(values.Length);
         for (var i = 0; i < values.Length; i++)
             line.Add(new Point(offset + i, 100 - values[i]));
 
-        var area = new PointCollection(line) { new Point(HistoryLength - 1, 100), new Point(offset, 100) };
-        line.Freeze();
-        area.Freeze();
+        var area = new List<Point>(line) { new(HistoryLength - 1, 100), new(offset, 100) };
         LinePoints = line;
         AreaPoints = area;
     }
@@ -177,23 +178,24 @@ public sealed partial class NetworkSectionViewModel : SectionViewModel
     {
     }
 
-    [ObservableProperty] private string _ip = "offline";
+    [ObservableProperty] private string _ip = Localizer.Instance["Widget.Offline"];
     [ObservableProperty] private string _adapter = "";
     [ObservableProperty] private string _download = "-";
     [ObservableProperty] private string _upload = "-";
 
     public override void Update(SystemSnapshot snapshot, StaticSystemInfo info)
     {
+        var l = Localizer.Instance;
         var n = snapshot.Network;
         if (n is null)
         {
-            Ip = "offline";
+            Ip = l["Widget.Offline"];
             Adapter = "";
             Download = Upload = "-";
             return;
         }
-        Ip = n.LocalIPv4 ?? "no IPv4";
-        Adapter = n.Gateway is null ? n.AdapterName : $"{n.AdapterName} · GW {n.Gateway}";
+        Ip = n.LocalIPv4 ?? l["Widget.NoIpv4"];
+        Adapter = n.Gateway is null ? n.AdapterName : l.Format("Widget.Gateway", n.AdapterName, n.Gateway);
         Download = Format.Speed(n.DownloadBytesPerSec);
         Upload = Format.Speed(n.UploadBytesPerSec);
     }

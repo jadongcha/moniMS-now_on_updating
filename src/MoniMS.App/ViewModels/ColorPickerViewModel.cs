@@ -1,11 +1,13 @@
-using System.Windows.Media;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Localization;
 
 namespace MoniMS.App.ViewModels;
 
 /// <summary>색 표의 한 칸.</summary>
-public sealed record ColorSwatch(string Hex, Brush Brush);
+public sealed record ColorSwatch(string Hex, IBrush Brush);
 
 /// <summary>
 /// 색 고르기: 드롭다운처럼 생긴 버튼을 누르면 색 표가 펼쳐지고, "Windows 강조색 따라가기"를 고를 수 있다.
@@ -19,28 +21,31 @@ public sealed partial class ColorPickerViewModel : ObservableObject
         .Select(c => new ColorSwatch(c.ToString(), Frozen(c)))
         .ToList();
 
+    private readonly string _nameKey;
     private readonly Func<Rgb> _windowsAccent;
     private readonly Action<string?> _changed;
     private string? _color;
     private bool _syncing;
 
-    /// <param name="name">무엇의 색인지 (화면 읽기 프로그램용, 예: "graph color").</param>
+    /// <param name="nameKey">무엇의 색인지 알려 주는 리소스 키 (화면 읽기 프로그램용, 예: "Color.Name.Graph").</param>
     /// <param name="windowsAccent">지금 Windows 강조색.</param>
     /// <param name="changed">사용자가 색을 바꿨을 때 (null = Windows 강조색).</param>
-    public ColorPickerViewModel(string name, Func<Rgb> windowsAccent, Action<string?> changed)
+    public ColorPickerViewModel(string nameKey, Func<Rgb> windowsAccent, Action<string?> changed)
     {
-        Name = name;
+        _nameKey = nameKey;
         _windowsAccent = windowsAccent;
         _changed = changed;
         Load(null);
     }
 
-    public string Name { get; }
+    public string Name => Localizer.Instance[_nameKey];
 
-    public string ChooseText => $"Choose {Name}";
+    public string ChooseText => Localizer.Instance.Format("Color.Choose", Name);
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "XAML 바인딩은 인스턴스 속성이 필요하다")]
     public IReadOnlyList<ColorSwatch> ColorSwatches => Palette;
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "XAML 바인딩은 인스턴스 속성이 필요하다")]
     public int ColorColumns => ColorUtil.PickerColumns;
 
     /// <summary>고른 색 (#RRGGBB). null이면 Windows 강조색.</summary>
@@ -55,13 +60,21 @@ public sealed partial class ColorPickerViewModel : ObservableObject
     [ObservableProperty] private bool _isOpen;
 
     /// <summary>지금 쓰이는 색 (미리보기 칸).</summary>
-    public Brush PreviewBrush => Frozen(Current());
+    public IBrush PreviewBrush => Frozen(Current());
 
     /// <summary>버튼 글자: 표의 색이면 코드, 표에 없는 색이면 Custom, 강조색이면 Windows accent.</summary>
     public string Text =>
-        UseWindowsAccent ? "Windows accent"
-        : SelectedSwatch is null ? $"Custom · {Current()}"
+        UseWindowsAccent ? Localizer.Instance["Color.WindowsAccent"]
+        : SelectedSwatch is null ? Localizer.Instance.Format("Color.Custom", Current().ToString())
         : Current().ToString();
+
+    /// <summary>언어가 바뀌었을 때 문구를 다시 읽게 한다 (이 객체를 가진 view model이 부른다).</summary>
+    public void RefreshLanguage()
+    {
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(ChooseText));
+        OnPropertyChanged(nameof(Text));
+    }
 
     /// <summary>설정에서 읽은 값을 보여 준다 (알리지 않음).</summary>
     public void Load(string? hex)
@@ -113,10 +126,6 @@ public sealed partial class ColorPickerViewModel : ObservableObject
         return t.Length == 6 && t.All(Uri.IsHexDigit);
     }
 
-    private static SolidColorBrush Frozen(Rgb c)
-    {
-        var brush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(c.R, c.G, c.B));
-        brush.Freeze();
-        return brush;
-    }
+    private static ImmutableSolidColorBrush Frozen(Rgb c) =>
+        new(global::Avalonia.Media.Color.FromRgb(c.R, c.G, c.B));
 }

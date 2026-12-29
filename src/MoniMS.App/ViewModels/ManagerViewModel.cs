@@ -1,13 +1,15 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
-using System.Windows;
-using System.Windows.Media;
+using Avalonia.Media;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MoniMS.App.Imaging;
 using MoniMS.App.Services;
 using MoniMS.Core;
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Localization;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
 
@@ -29,14 +31,15 @@ public sealed partial class PresetItemViewModel : ObservableObject
     {
         get
         {
+            var loc = Localizer.Instance;
             var parts = new List<string>();
-            if (Preset.Wallpaper is not null) parts.Add("Wallpaper");
-            if (Preset.Theme is not null) parts.Add("Theme");
-            if (Preset.Icons is not null) parts.Add("Icon layout");
-            if (Preset.Widget is not null) parts.Add("Widget");
-            if (Preset.ImageWidget is not null) parts.Add("Image widget");
-            if (Preset.FileWidget is not null) parts.Add("File widget");
-            if (Preset.MediaWidget is not null) parts.Add("Media widget");
+            if (Preset.Wallpaper is not null) parts.Add(loc["Preset.Part.Wallpaper"]);
+            if (Preset.Theme is not null) parts.Add(loc["Preset.Part.Theme"]);
+            if (Preset.Icons is not null) parts.Add(loc["Preset.Part.IconLayout"]);
+            if (Preset.Widget is not null) parts.Add(loc["Preset.Part.Widget"]);
+            if (Preset.ImageWidget is not null) parts.Add(loc["Preset.Part.ImageWidget"]);
+            if (Preset.FileWidget is not null) parts.Add(loc["Preset.Part.FileWidget"]);
+            if (Preset.MediaWidget is not null) parts.Add(loc["Preset.Part.MediaWidget"]);
             return string.Join(" · ", parts);
         }
     }
@@ -45,67 +48,116 @@ public sealed partial class PresetItemViewModel : ObservableObject
     public string UpdatedText => Preset.UpdatedAt.Year == DateTimeOffset.Now.Year
         ? Preset.UpdatedAt.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture)
         : Preset.UpdatedAt.ToString("yy-MM-dd", CultureInfo.InvariantCulture);
+
+    /// <summary>언어가 바뀌었을 때 문구를 다시 읽게 한다.</summary>
+    public void RefreshLanguage() => OnPropertyChanged(nameof(PartsText));
 }
 
-public sealed partial class SectionToggleViewModel(WidgetSection kind, string displayName, bool isEnabled) : ObservableObject
+public sealed partial class SectionToggleViewModel(WidgetSection kind, bool isEnabled) : ObservableObject
 {
     public WidgetSection Kind { get; } = kind;
-    public string DisplayName { get; } = displayName;
+
+    /// <summary>현재 언어의 구역 이름 (리소스 키 Section.종류).</summary>
+    public string DisplayName => Localizer.Instance["Section." + Kind];
 
     [ObservableProperty] private bool _isEnabled = isEnabled;
+
+    /// <summary>언어가 바뀌었을 때 문구를 다시 읽게 한다.</summary>
+    public void RefreshLanguage() => OnPropertyChanged(nameof(DisplayName));
 }
+
+/// <summary>
+/// 글꼴 목록의 한 칸. 내장 글꼴은 <see cref="Family"/>가 null이고 이름은 리소스(Font.BuiltIn)에서 읽어 번역된다.
+/// 그래서 언어를 바꿔도 표시 이름이 글꼴 이름으로 저장되지 않는다.
+/// </summary>
+public sealed partial class FontChoice(string? family) : ObservableObject
+{
+    /// <summary>저장할 글꼴 이름. null = 내장 글꼴 (JetBrains Mono).</summary>
+    public string? Family { get; } = family;
+
+    public string DisplayName => Family ?? Localizer.Instance["Font.BuiltIn"];
+
+    /// <summary>콤보 상자의 글자 검색이 표시 이름으로 찾게 한다.</summary>
+    public override string ToString() => DisplayName;
+
+    /// <summary>언어가 바뀌었을 때 문구를 다시 읽게 한다.</summary>
+    public void RefreshLanguage() => OnPropertyChanged(nameof(DisplayName));
+}
+
+/// <summary>언어 선택 목록의 한 칸. 표시 이름은 항상 그 언어로 쓴다 (System만 지금 언어의 "시스템/System").</summary>
+public sealed record LanguageOption(AppLanguage Value, string DisplayName);
 
 public sealed partial class ManagerViewModel : ObservableObject
 {
-    private static readonly Dictionary<WidgetSection, string> SectionNames = new()
-    {
-        [WidgetSection.System] = "System info (OS · CPU · GPU · RAM · board)",
-        [WidgetSection.Cpu] = "CPU usage",
-        [WidgetSection.Memory] = "Memory usage",
-        [WidgetSection.Gpu] = "GPU usage",
-        [WidgetSection.Disk] = "Drives",
-        [WidgetSection.Network] = "Network (IP · speed)",
-        [WidgetSection.Uptime] = "Uptime · clock",
-    };
-
     private readonly PresetService _presets;
-    private readonly WidgetController _widget;
-    private readonly TrayIconService _tray;
+    private readonly InfoWidgetController _widget;
+    private readonly PresetApplier _applier;
     private readonly ISettingsStore _settings;
     private readonly IStartupRegistration _startup;
+    private readonly IDialogService _dialogs;
+    private readonly IPlatformCapabilities _capabilities;
+    private readonly Action<UiTheme> _applyTheme;
+    private readonly ImageLoader _imageLoader;
+    private readonly Func<PreviewScreen> _previewScreen;
     private bool _loadingWidget;
+    private bool _syncingLanguage;
+    private bool _updateStatusIdle = true;
 
     private readonly UpdateService _updates;
     private Velopack.UpdateInfo? _pendingUpdate;
 
-    public ManagerViewModel(PresetService presets, WidgetController widget, TrayIconService tray, ISettingsStore settings,
+    /// <param name="applyTheme">밝게/어둡게를 앱에 적용하는 동작 (앱에서는 <see cref="AppTheme.Apply"/>).</param>
+    /// <param name="imageLoader">프리셋 미리보기의 배경화면·사진 축소본을 읽는다.</param>
+    /// <param name="previewScreen">
+    /// 미리보기를 만들 때마다 부르는 현재 주 화면 (픽셀 크기, 배율). 모르면 0 → Core가 1920×1080, 배율 1로 계산한다.
+    /// </param>
+    /// <param name="systemFonts">글꼴 목록. 없으면 화면 시스템에서 읽는다 (테스트에서는 직접 넘긴다).</param>
+    /// <param name="startupRegistrationAllowed">
+    /// 자동 실행 등록을 바꿔도 되는지. 없으면 설치 프로그램으로 설치됐는지(<see cref="UpdateService.IsSupported"/>)를 따른다.
+    /// 공존 기간에는 개발용 새 앱이 설치된 앱의 등록(같은 Run 값)을 빼앗지 않게 설치된 경우에만 허용한다.
+    /// 교체(세션 4) 뒤에는 이 제한을 다시 볼 수 있다.
+    /// </param>
+    public ManagerViewModel(PresetService presets, InfoWidgetController widget, PresetApplier applier, ISettingsStore settings,
         UpdateService updates, ImageWidgetViewModel image, IThemeService theme, FileWidgetSettingsViewModel files,
-        MediaWidgetSettingsViewModel media, IStartupRegistration startup)
+        MediaWidgetSettingsViewModel media, IStartupRegistration startup, IDialogService dialogs,
+        IPlatformCapabilities capabilities, Action<UiTheme> applyTheme, ImageLoader imageLoader, Func<PreviewScreen> previewScreen,
+        IEnumerable<string>? systemFonts = null, bool? startupRegistrationAllowed = null)
     {
+        _imageLoader = imageLoader;
+        _previewScreen = previewScreen;
         Image = image;
         Files = files;
         Media = media;
+        StartupOptionEnabled = startupRegistrationAllowed ?? updates.IsSupported;
+        Media.IsSupported = capabilities.SupportsMediaSessions;
         _updates = updates;
-        _updateStatus = updates.IsSupported
-            ? "Updates are downloaded from GitHub Releases."
-            : "Automatic updates work when MoniMS is installed with the setup program.";
+        _updateStatus = IdleUpdateStatus();
         _presets = presets;
         _widget = widget;
-        _tray = tray;
+        _applier = applier;
         _settings = settings;
         _startup = startup;
+        _dialogs = dialogs;
+        _capabilities = capabilities;
+        _applyTheme = applyTheme;
         _startWithWindows = startup.IsEnabled;
         _isDarkMode = settings.Current.UiTheme == UiTheme.Dark;
-        GraphColor = new ColorPickerViewModel("graph color", theme.GetAccentColor, _ => PushWidget());
+        FontChoices = [BuiltInFont, .. (systemFonts ?? ReadSystemFonts()).Distinct().Order().Select(f => new FontChoice(f))];
+        _languages = BuildLanguages();
+        var saved = Localizer.Parse(settings.Current.Language);
+        _selectedLanguage = _languages.First(l => l.Value == saved);
+        GraphColor = new ColorPickerViewModel("Color.Name.Graph", theme.GetAccentColor, _ => PushWidget());
         ReloadPresets();
         LoadWidget();
         _widget.LayoutChanged += OnWidgetLayoutChanged;
+        Localizer.Instance.LanguageChanged += OnLanguageChanged;
     }
 
     /// <summary>창이 닫힐 때 호출 (이벤트 구독 해제).</summary>
     public void Detach()
     {
         _widget.LayoutChanged -= OnWidgetLayoutChanged;
+        Localizer.Instance.LanguageChanged -= OnLanguageChanged;
         Image.Detach();
         Files.Detach();
         Media.Detach();
@@ -131,6 +183,65 @@ public sealed partial class ManagerViewModel : ObservableObject
     /// <summary>"Media widget" 탭.</summary>
     public MediaWidgetSettingsViewModel Media { get; }
 
+    // ================= 언어 =================
+    /// <summary>System, English, 한국어. 언어가 바뀌면 새 목록으로 바뀐다 (System의 이름이 지금 언어를 따라서).</summary>
+    [ObservableProperty] private IReadOnlyList<LanguageOption> _languages;
+
+    /// <summary>고른 언어. 바꾸면 바로 적용하고 저장한다.</summary>
+    [ObservableProperty] private LanguageOption _selectedLanguage;
+
+    private static IReadOnlyList<LanguageOption> BuildLanguages()
+    {
+        var loc = Localizer.Instance;
+        return
+        [
+            new(AppLanguage.System, loc["Language.System"]),
+            new(AppLanguage.English, loc["Language.English"]),
+            new(AppLanguage.Korean, loc["Language.Korean"]),
+        ];
+    }
+
+    partial void OnSelectedLanguageChanged(LanguageOption value)
+    {
+        // 콤보 상자는 목록(ItemsSource)이 바뀌는 동안 null을 넣을 수 있다. 다음 언어 변경 때 다시 채워진다.
+        if (_syncingLanguage || value is null)
+            return;
+        Localizer.Instance.Apply(value.Value);
+        _settings.Current.Language = value.Value.ToString();
+        _settings.Save();
+    }
+
+    /// <summary>
+    /// 언어가 바뀌었을 때: 값이 굳어 있는 문구를 다시 만든다. 입력 중인 이름·선택·이미 표시된 Status는 그대로 둔다
+    /// (Status는 다음 동작 때 새 언어로 바뀐다).
+    /// </summary>
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        // 지금 적용된 언어로 선택을 다시 맞춘다 (선택이 잠깐 null이었어도 된다)
+        _syncingLanguage = true;
+        var current = Localizer.Instance.Language;
+        Languages = BuildLanguages();
+        SelectedLanguage = Languages.First(l => l.Value == current);
+        _syncingLanguage = false;
+
+        foreach (var item in Presets)
+            item.RefreshLanguage();
+        foreach (var section in Sections)
+            section.RefreshLanguage();
+        BuiltInFont.RefreshLanguage();
+        GraphColor.RefreshLanguage();
+        if (_updateStatusIdle)
+            UpdateStatus = IdleUpdateStatus();
+        RebuildPreview(); // 요약 줄은 만들 때의 언어로 굳어 있다
+    }
+
+    // ================= 이 OS에서 보여 줄 항목 =================
+    public bool ShowWallpaperOption => _capabilities.SupportsWallpaper;
+    public bool ShowThemeOption => _capabilities.SupportsThemeColors;
+    public bool ShowIconsOption => _capabilities.SupportsDesktopIcons;
+    public bool ShowStartupOption => _capabilities.SupportsStartupRegistration;
+    public bool ShowMediaOption => _capabilities.SupportsMediaSessions;
+
     // ================= 프리셋 =================
     public ObservableCollection<PresetItemViewModel> Presets { get; } = [];
 
@@ -138,12 +249,30 @@ public sealed partial class ManagerViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(OverwriteCommand), nameof(RenameCommand), nameof(DeleteCommand))]
     private PresetItemViewModel? _selectedPreset;
 
-    /// <summary>오른쪽 패널의 미리보기. null이면 "현재 바탕화면 저장" 폼을 보여준다.</summary>
-    [ObservableProperty] private PresetPreviewViewModel? _preview;
+    /// <summary>고른 프리셋의 미리보기 (선택이 없으면 null). 선택·언어가 바뀌면 새로 만든다.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreview))]
+    private PresetPreviewViewModel? _preview;
 
-    partial void OnSelectedPresetChanged(PresetItemViewModel? value)
+    /// <summary>미리보기가 있는지. false면 "현재 바탕화면 저장" 폼을 보여준다.</summary>
+    public bool HasPreview => Preview is not null;
+
+    partial void OnSelectedPresetChanged(PresetItemViewModel? value) => RebuildPreview();
+
+    /// <summary>
+    /// 지금 선택으로 미리보기를 새로 만들고 그림 읽기를 시작한다 (기다리지 않는다).
+    /// 앞 미리보기의 읽기가 늦게 끝나도 그 결과는 앞 미리보기에만 들어가서 지금 미리보기에 닿지 않는다.
+    /// </summary>
+    private void RebuildPreview()
     {
-        Preview = value is null ? null : PresetPreviewViewModel.Create(value.Preset, _presets.GetDirectory(value.Preset));
+        if (SelectedPreset?.Preset is not { } preset)
+        {
+            Preview = null;
+            return;
+        }
+        var layout = PresetPreviewLayout.Create(preset, _presets.GetDirectory(preset), _previewScreen(), _capabilities);
+        Preview = new PresetPreviewViewModel(layout, _imageLoader);
+        _ = Preview.LoadImagesAsync();
     }
 
     /// <summary>선택을 풀어서 저장 폼으로 돌아감.</summary>
@@ -160,11 +289,15 @@ public sealed partial class ManagerViewModel : ObservableObject
     [ObservableProperty] private bool _includeMediaWidget = true;
     [ObservableProperty] private string _status = "";
 
+    /// <summary>이 OS에서 되는 항목 (안 되는 항목은 저장하지도, 덮어쓰지도 않는다).</summary>
+    private PresetParts SupportedParts => PresetPartsSupport.For(_capabilities);
+
+    /// <summary>체크된 항목 중 이 OS에서 되는 것만. 안 되는 항목은 체크가 켜져 있어도 저장하지 않는다.</summary>
     private PresetParts SelectedParts =>
-        (IncludeWallpaper ? PresetParts.Wallpaper : 0) | (IncludeTheme ? PresetParts.Theme : 0)
+        ((IncludeWallpaper ? PresetParts.Wallpaper : 0) | (IncludeTheme ? PresetParts.Theme : 0)
         | (IncludeIcons ? PresetParts.Icons : 0) | (IncludeWidget ? PresetParts.Widget : 0)
         | (IncludeImageWidget ? PresetParts.ImageWidget : 0) | (IncludeFileWidget ? PresetParts.FileWidget : 0)
-        | (IncludeMediaWidget ? PresetParts.MediaWidget : 0);
+        | (IncludeMediaWidget ? PresetParts.MediaWidget : 0)) & SupportedParts;
 
     private void ReloadPresets(string? selectId = null)
     {
@@ -178,18 +311,22 @@ public sealed partial class ManagerViewModel : ObservableObject
     [RelayCommand]
     private void SaveNew()
     {
-        if (SelectedParts == PresetParts.None)
+        var loc = Localizer.Instance;
+        var parts = SelectedParts;
+        if (parts == PresetParts.None)
         {
-            Status = "Select at least one item to save.";
+            Status = loc["Preset.Status.SelectAtLeastOne"];
             return;
         }
-        var name = string.IsNullOrWhiteSpace(NewPresetName) ? $"Preset {DateTime.Now:MM-dd HH:mm}" : NewPresetName.Trim();
-        var preset = Run(() => _presets.Capture(name, SelectedParts));
+        var name = string.IsNullOrWhiteSpace(NewPresetName)
+            ? loc.Format("Preset.DefaultName", DateTime.Now.ToString("MM-dd HH:mm", CultureInfo.InvariantCulture))
+            : NewPresetName.Trim();
+        var preset = Run(() => _presets.Capture(name, parts));
         if (preset is null)
             return;
         NewPresetName = "";
         ReloadPresets(preset.Id);
-        Status = $"Saved '{name}'";
+        Status = loc.Format("Preset.Status.Saved", name);
     }
 
     private bool HasSelection() => SelectedPreset is not null;
@@ -198,44 +335,48 @@ public sealed partial class ManagerViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private async Task ApplyAsync()
     {
+        var loc = Localizer.Instance;
         var preset = SelectedPreset!.Preset;
-        Status = $"Applying '{preset.Name}'...";
+        Status = loc.Format("Preset.Status.Applying", preset.Name);
         try
         {
-            if (!await _tray.ApplyPresetAsync(preset))
+            if (!await _applier.ApplyAsync(preset))
             {
-                Status = "Another preset is still being applied.";
+                Status = loc["Preset.Status.Busy"];
                 return;
             }
         }
         catch (Exception ex)
         {
-            Status = "Error: " + ex.Message;
+            Status = loc.Format("Preset.Status.Error", ex.Message);
             return;
         }
         LoadWidget();
         ReloadPresets();
-        Status = $"Applied '{preset.Name}'";
+        Status = loc.Format("Preset.Status.Applied", preset.Name);
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void Overwrite()
+    private async Task OverwriteAsync()
     {
         var preset = SelectedPreset!.Preset;
-        if (MessageBox.Show($"Overwrite '{preset.Name}' with the current desktop?", "MoniMS",
-                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (!await _dialogs.ConfirmAsync(Localizer.Instance.Format("Preset.Overwrite.Confirm", preset.Name)))
             return;
         // 프리셋에 원래 들어 있던 항목만 덮어쓴다 (예전 프리셋은 그 뒤에 생긴 위젯도 더해서)
-        Run(() => _presets.Overwrite(preset));
+        // 이 OS에서 안 되는 항목은 빼서, 다른 OS에서 만든 프리셋의 그 항목이 빈 값으로 바뀌지 않게 한다
+        var saved = Run(() => _presets.Overwrite(preset, preset.OverwriteParts & SupportedParts));
         ReloadPresets();
-        Status = $"Overwrote '{preset.Name}'";
+        // 저장이 실패했으면 Run이 남긴 오류 문구를 성공 문구로 덮지 않는다
+        if (saved is not null)
+            Status = Localizer.Instance.Format("Preset.Status.Overwrote", preset.Name);
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void Rename()
+    private async Task RenameAsync()
     {
+        var loc = Localizer.Instance;
         var preset = SelectedPreset!.Preset;
-        var newName = Views.InputDialog.Ask("Rename preset", "New name", preset.Name);
+        var newName = await _dialogs.AskTextAsync(loc["Preset.Rename.Title"], loc["Preset.Rename.Label"], preset.Name);
         if (string.IsNullOrWhiteSpace(newName))
             return;
         Run(() => _presets.Rename(preset, newName.Trim()));
@@ -243,30 +384,48 @@ public sealed partial class ManagerViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]
-    private void Delete()
+    private async Task DeleteAsync()
     {
         var preset = SelectedPreset!.Preset;
-        if (MessageBox.Show($"Delete preset '{preset.Name}'?\nIts saved wallpaper copies will be deleted too.", "MoniMS",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        if (!await _dialogs.ConfirmAsync(Localizer.Instance.Format("Preset.Delete.Confirm", preset.Name), warning: true))
             return;
         Run(() => _presets.Delete(preset));
         ReloadPresets();
     }
 
     [RelayCommand]
-    private static void OpenDataFolder() =>
+    private void OpenDataFolder() => Run(() =>
+    {
+#if WINDOWS
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{AppPaths.DataDirectory}\"") { UseShellExecute = true });
+#else
+        Process.Start(new ProcessStartInfo("xdg-open") { ArgumentList = { AppPaths.DataDirectory } });
+#endif
+    });
 
     // ================= 위젯 =================
-    public IReadOnlyList<WidgetStyle> Styles { get; } = Enum.GetValues<WidgetStyle>();
+    public IReadOnlyList<WidgetStyleOption> Styles { get; } = WidgetStyleOption.All;
 
-    public const string BuiltInFont = "JetBrains Mono (built-in)";
+    /// <summary>내장 글꼴 칸 (목록 맨 앞, 저장 값 null).</summary>
+    private FontChoice BuiltInFont { get; } = new(null);
 
-    /// <summary>내장 글꼴 + 설치된 시스템 글꼴.</summary>
-    public IReadOnlyList<string> FontChoices { get; } =
-        [BuiltInFont, .. System.Windows.Media.Fonts.SystemFontFamilies.Select(f => f.Source).Distinct().Order()];
+    /// <summary>내장 글꼴 + 설치된 시스템 글꼴. 저장된 글꼴이 시스템에 없으면 뒤에 더한다 (선택이 사라지지 않게).</summary>
+    public ObservableCollection<FontChoice> FontChoices { get; }
 
-    [ObservableProperty] private string _font = BuiltInFont;
+    private static List<string> ReadSystemFonts()
+    {
+        try
+        {
+            return FontManager.Current.SystemFonts.Select(f => f.Name).ToList();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NullReferenceException)
+        {
+            return []; // 화면 시스템이 아직 없으면 내장 글꼴만
+        }
+    }
+
+    /// <summary>고른 글꼴. 콤보 상자가 잠깐 null을 넣으면 저장된 글꼴을 그대로 둔다.</summary>
+    [ObservableProperty] private FontChoice? _font;
 
     public ObservableCollection<SectionToggleViewModel> Sections { get; } = [];
 
@@ -279,7 +438,7 @@ public sealed partial class ManagerViewModel : ObservableObject
     [ObservableProperty] private double _widgetHeight;
     [ObservableProperty] private double _widgetScale;
 
-    /// <summary>그래프 색 (색 표 + Windows 강조색).</summary>
+    /// <summary>그래프 색 (색 표 + 시스템 강조색).</summary>
     public ColorPickerViewModel GraphColor { get; }
 
     private void LoadWidget()
@@ -294,7 +453,7 @@ public sealed partial class ManagerViewModel : ObservableObject
         WidgetHeight = l.Height;
         WidgetScale = l.Scale;
         GraphColor.Load(l.AccentColor);
-        Font = string.IsNullOrWhiteSpace(l.FontFamily) ? BuiltInFont : l.FontFamily;
+        Font = FindFont(l.FontFamily);
 
         Sections.Clear();
         foreach (var kind in l.Sections)
@@ -304,10 +463,29 @@ public sealed partial class ManagerViewModel : ObservableObject
         _loadingWidget = false;
     }
 
+    private FontChoice FindFont(string? family)
+    {
+        if (string.IsNullOrWhiteSpace(family))
+            return BuiltInFont;
+        family = family.Trim();
+        var found = FontChoices.FirstOrDefault(f => string.Equals(f.Family, family, StringComparison.OrdinalIgnoreCase));
+        if (found is null)
+        {
+            found = new FontChoice(family);
+            FontChoices.Add(found);
+        }
+        return found;
+    }
+
     private SectionToggleViewModel CreateToggle(WidgetSection kind, bool enabled)
     {
-        var vm = new SectionToggleViewModel(kind, SectionNames[kind], enabled);
-        vm.PropertyChanged += (_, _) => PushWidget();
+        var vm = new SectionToggleViewModel(kind, enabled);
+        // 이름만 다시 읽는 알림에는 위젯을 다시 저장하지 않는다
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SectionToggleViewModel.IsEnabled))
+                PushWidget();
+        };
         return vm;
     }
 
@@ -317,7 +495,11 @@ public sealed partial class ManagerViewModel : ObservableObject
     partial void OnWidgetWidthChanged(double value) => PushWidget();
     partial void OnWidgetHeightChanged(double value) => PushWidget();
     partial void OnWidgetScaleChanged(double value) => PushWidget();
-    partial void OnFontChanged(string value) => PushWidget();
+    partial void OnFontChanged(FontChoice? value)
+    {
+        if (value is not null)
+            PushWidget();
+    }
 
     partial void OnEditModeChanged(bool value)
     {
@@ -357,7 +539,8 @@ public sealed partial class ManagerViewModel : ObservableObject
             l.Height = WidgetHeight;
             l.Scale = WidgetScale;
             l.AccentColor = GraphColor.Color;
-            l.FontFamily = string.IsNullOrWhiteSpace(Font) || Font == BuiltInFont ? null : Font.Trim();
+            if (Font is not null)
+                l.FontFamily = Font.Family;
             l.Sections = Sections.Where(s => s.IsEnabled).Select(s => s.Kind).ToList();
         });
     }
@@ -368,7 +551,7 @@ public sealed partial class ManagerViewModel : ObservableObject
     partial void OnIsDarkModeChanged(bool value)
     {
         var theme = value ? UiTheme.Dark : UiTheme.Light;
-        UiThemeManager.Apply(theme);
+        _applyTheme(theme);
         _settings.Current.UiTheme = theme;
         _settings.Save();
     }
@@ -376,6 +559,7 @@ public sealed partial class ManagerViewModel : ObservableObject
     // ================= 일반 =================
     [ObservableProperty] private bool _startWithWindows;
 
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822", Justification = "XAML 바인딩은 인스턴스 속성이 필요하다")]
     public string DataDirectory => AppPaths.DataDirectory;
 
     public string Version => _updates.CurrentVersion;
@@ -384,6 +568,9 @@ public sealed partial class ManagerViewModel : ObservableObject
     public bool UpdatesSupported => _updates.IsSupported;
 
     [ObservableProperty] private string _updateStatus;
+
+    private string IdleUpdateStatus() =>
+        Localizer.Instance[_updates.IsSupported ? "Update.Idle.Supported" : "Update.Idle.Unsupported"];
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CheckUpdatesCommand), nameof(InstallUpdateCommand))]
@@ -398,19 +585,21 @@ public sealed partial class ManagerViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanCheckUpdates))]
     private async Task CheckUpdatesAsync()
     {
+        var loc = Localizer.Instance;
         IsUpdating = true;
-        UpdateStatus = "Checking...";
+        _updateStatusIdle = false;
+        UpdateStatus = loc["Update.Checking"];
         try
         {
             _pendingUpdate = await _updates.CheckAsync();
             UpdateAvailable = _pendingUpdate is not null;
             UpdateStatus = _pendingUpdate is null
-                ? $"You have the latest version ({Version})."
-                : $"Version {_pendingUpdate.TargetFullRelease.Version} is available.";
+                ? loc.Format("Update.Latest", Version)
+                : loc.Format("Update.Available", _pendingUpdate.TargetFullRelease.Version);
         }
         catch (Exception ex)
         {
-            UpdateStatus = "Update check failed: " + ex.Message;
+            UpdateStatus = loc.Format("Update.CheckFailed", ex.Message);
         }
         finally
         {
@@ -425,24 +614,35 @@ public sealed partial class ManagerViewModel : ObservableObject
     {
         if (_pendingUpdate is null)
             return;
+        var loc = Localizer.Instance;
         IsUpdating = true;
+        _updateStatusIdle = false;
         try
         {
-            await _updates.DownloadAsync(_pendingUpdate, p => Application.Current.Dispatcher.BeginInvoke(() => UpdateStatus = $"Downloading... {p}%"));
-            UpdateStatus = "Restarting to finish the update...";
+            await _updates.DownloadAsync(_pendingUpdate,
+                p => Dispatcher.UIThread.Post(() => UpdateStatus = loc.Format("Update.Downloading", p)));
+            UpdateStatus = loc["Update.Restarting"];
             _settings.Save();
-            _tray.Dispose(); // 종료 후 트레이에 아이콘이 남지 않도록
             _updates.ApplyAndRestart(_pendingUpdate); // 앱이 바로 종료된다
         }
         catch (Exception ex)
         {
-            UpdateStatus = "Update failed: " + ex.Message;
+            UpdateStatus = loc.Format("Update.Failed", ex.Message);
             IsUpdating = false;
         }
     }
 
-    partial void OnStartWithWindowsChanged(bool value) =>
-        Run(() => _startup.Set(value, Environment.ProcessPath!));
+    /// <summary>자동 실행 체크박스를 쓸 수 있는지. 설치되지 않은 개발 실행에서는 설치된 앱의 등록을 건드리지 않게 막는다.</summary>
+    public bool StartupOptionEnabled { get; }
+
+    /// <summary>체크박스가 막힌 이유를 아래에 안내할지.</summary>
+    public bool ShowStartupUnavailableHint => ShowStartupOption && !StartupOptionEnabled;
+
+    partial void OnStartWithWindowsChanged(bool value)
+    {
+        if (ShowStartupOption && StartupOptionEnabled)
+            Run(() => _startup.Set(value, Environment.ProcessPath!));
+    }
 
     private T? Run<T>(Func<T> action) where T : class
     {
@@ -452,7 +652,7 @@ public sealed partial class ManagerViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            Status = "Error: " + ex.Message;
+            Status = Localizer.Instance.Format("Preset.Status.Error", ex.Message);
             return null;
         }
     }

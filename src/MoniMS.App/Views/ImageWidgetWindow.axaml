@@ -1,0 +1,35 @@
+<!-- 사진/GIF 위젯 창. WPF Views/ImageWidgetWindow.xaml을 옮긴 것이다.
+     다른 점: 사진은 ImageBrush 대신 Border(모서리, ClipToBounds) 안의 Image(Stretch="Fill"),
+     편집 안내는 {l:T Image.EditHint}, 크기 조절은 Win32 메시지 대신 포인터 이벤트(코드 숨김).
+     기본 창 스타일(Styles.axaml의 Window)의 배경·글자색·글꼴 크기는 여기서 직접 덮어쓴다. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:MoniMS.App.Localization"
+        x:Class="MoniMS.App.Views.ImageWidgetWindow"
+        Title="MoniMS Image Widget"
+        WindowDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent"
+        ShowInTaskbar="False" ShowActivated="False" CanResize="False" Topmost="False"
+        Width="320" Height="320" MinWidth="48" MinHeight="48"
+        FontSize="12" Foreground="White"
+        UseLayoutRounding="True">
+
+    <!-- 편집 모드에서는 투명한 부분도 잡을 수 있도록 Root에 옅은 배경을 깐다 (코드에서 바꾼다) -->
+    <Grid x:Name="Root" Background="Transparent">
+        <!-- 사진: 창 크기에 맞춰 늘어나고 줄어든다. 모서리 둥글기는 Border가 잘라 준다. -->
+        <Border x:Name="Picture" ClipToBounds="True" CornerRadius="12">
+            <Image x:Name="PictureImage" Stretch="Fill" />
+        </Border>
+
+        <!-- 편집 모드 표시: 테두리 + 안내 + 오른쪽 아래 크기 조절 표시 -->
+        <Grid x:Name="EditOverlay" IsVisible="False" IsHitTestVisible="False">
+            <Border x:Name="EditFrame" BorderThickness="2" BorderBrush="#60A5FA" CornerRadius="12" />
+            <Border x:Name="EditLabel" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="8,8,8,0"
+                    Background="#60A5FA" CornerRadius="8" Padding="8,2">
+                <TextBlock Text="{l:T Image.EditHint}" FontSize="11" Foreground="White"
+                           TextTrimming="CharacterEllipsis" />
+            </Border>
+            <Path x:Name="EditGrip" Data="M 14,0 L 14,14 L 0,14 Z" Fill="#60A5FA"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4" />
+        </Grid>
+    </Grid>
+</Window>

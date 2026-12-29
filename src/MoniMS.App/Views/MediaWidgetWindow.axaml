@@ -1,0 +1,319 @@
+<!-- 음악 위젯 창. WPF Views/MediaWidgetWindow.xaml을 옮긴 것이다.
+     다른 점: 앨범 아트는 ImageBrush 대신 Border(모서리, ClipToBounds) 안의 Image, 정사각형 너비는 $self.Bounds.Height,
+     버튼·슬라이더 모양은 ControlTemplate 키 대신 스타일 클래스(mw-icon, mw-play, mw-chip, volume, seek)와 의사 클래스,
+     문구는 {l:T Media.Widget.*}, 편집 안내는 {l:T Image.EditHint}.
+     편집 덮개는 클릭을 받아서 버튼을 가린다 (누름 이벤트는 창으로 올라가 WidgetEditDrag가 처리한다).
+     기본 창 스타일(Styles.axaml의 Window)의 배경·글자색·글꼴 크기는 여기서 직접 덮어쓴다. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:MoniMS.App.Localization"
+        xmlns:vm="using:MoniMS.App.ViewModels"
+        x:Class="MoniMS.App.Views.MediaWidgetWindow"
+        x:DataType="vm:MediaWidgetViewModel"
+        Title="MoniMS Media Widget"
+        WindowDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent"
+        ShowInTaskbar="False" ShowActivated="False" CanResize="False" Topmost="False"
+        Width="360" Height="160" MinWidth="260" MinHeight="130"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12.5"
+        Foreground="{DynamicResource MwText}"
+        UseLayoutRounding="True">
+
+    <Window.Resources>
+        <!-- 아래 브러시는 코드에서 스타일(Dark/Light/Glass)에 맞게 교체된다 (MediaWidgetWindow.ApplyStyle) -->
+        <SolidColorBrush x:Key="MwBackground" Color="#EB1F2023" />
+        <SolidColorBrush x:Key="MwBorder" Color="#33FFFFFF" />
+        <SolidColorBrush x:Key="MwText" Color="#F3F4F6" />
+        <SolidColorBrush x:Key="MwSubtle" Color="#9AA1AC" />
+        <SolidColorBrush x:Key="MwHover" Color="#12FFFFFF" />
+        <SolidColorBrush x:Key="MwPressed" Color="#20FFFFFF" />
+        <SolidColorBrush x:Key="MwTrack" Color="#33FFFFFF" />
+        <SolidColorBrush x:Key="MwArtBackground" Color="#12FFFFFF" />
+        <SolidColorBrush x:Key="MwAccent" Color="#60A5FA" />
+        <SolidColorBrush x:Key="MwOnAccent" Color="#FFFFFF" />
+
+        <FontFamily x:Key="MwIconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    </Window.Resources>
+
+    <Window.Styles>
+        <!-- 이전 / 다음 / 스피커 -->
+        <Style Selector="Button.mw-icon">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource MwText}" />
+            <Setter Property="FontFamily" Value="{DynamicResource MwIconFont}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Button">
+                    <Panel>
+                        <Border Name="Face" Background="{DynamicResource MwHover}" CornerRadius="16" Opacity="0" />
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}" FontFamily="{TemplateBinding FontFamily}"
+                                          FontSize="{TemplateBinding FontSize}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.mw-icon:pointerover /template/ Border#Face">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.mw-icon:pressed /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource MwPressed}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.mw-icon:disabled">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+
+        <!-- 재생 / 일시 정지: 강조색 동그라미 -->
+        <Style Selector="Button.mw-play">
+            <Setter Property="Width" Value="36" />
+            <Setter Property="Height" Value="36" />
+            <Setter Property="Margin" Value="4,0" />
+            <Setter Property="Foreground" Value="{DynamicResource MwOnAccent}" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Button">
+                    <Panel>
+                        <Ellipse Name="Bg" Fill="{DynamicResource MwAccent}" />
+                        <Ellipse Name="Shade" Fill="Black" Opacity="0" />
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}" FontFamily="{TemplateBinding FontFamily}"
+                                          FontSize="{TemplateBinding FontSize}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.mw-play:pointerover /template/ Ellipse#Shade">
+            <Setter Property="Opacity" Value="0.12" />
+        </Style>
+        <Style Selector="Button.mw-play:pressed /template/ Ellipse#Shade">
+            <Setter Property="Opacity" Value="0.25" />
+        </Style>
+
+        <!-- 앱 이름: 여러 앱이 있으면 눌러서 다음 앱으로. 하나뿐이면 그냥 글자처럼 보인다. -->
+        <Style Selector="Button.mw-chip">
+            <Setter Property="Margin" Value="-6,4,0,0" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource MwSubtle}" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Button">
+                    <Border Name="Face" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                          Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Button.mw-chip:pointerover:enabled /template/ Border#Face">
+            <Setter Property="Background" Value="{DynamicResource MwHover}" />
+        </Style>
+        <Style Selector="Button.mw-chip:disabled">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+
+        <!-- 슬라이더 템플릿 주의: Fluent의 RepeatButton 테마가 정렬을 Stretch가 아니게 두어서, 채운 부분·빈 부분 버튼의 너비가 0이 된다.
+             그러면 막대를 눌러도 반응이 없으므로 두 버튼의 정렬을 Stretch로 직접 정한다. -->
+        <!-- 음량 막대: 채운 부분은 강조색 4 px 막대, 손잡이는 강조색 동그라미 -->
+        <Style Selector="Slider.volume:horizontal">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Slider">
+                    <Grid Background="Transparent">
+                        <Border Height="4" CornerRadius="2" Background="{DynamicResource MwTrack}" VerticalAlignment="Center" />
+                        <Track Name="PART_Track" VerticalAlignment="Center"
+                               Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                               Value="{TemplateBinding Value, Mode=TwoWay}" IsDirectionReversed="{TemplateBinding IsDirectionReversed}"
+                               Orientation="Horizontal">
+                            <Track.DecreaseButton>
+                                <RepeatButton Name="PART_DecreaseButton" Focusable="False" IsTabStop="False"
+                                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate>
+                                            <Border Height="4" CornerRadius="2" Background="{DynamicResource MwAccent}" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseButton>
+                            <Thumb Name="VolumeThumb" Focusable="False">
+                                <Thumb.Template>
+                                    <ControlTemplate>
+                                        <Grid Width="14" Height="14" Background="Transparent">
+                                            <Ellipse Fill="{DynamicResource MwAccent}" Stroke="{DynamicResource MwOnAccent}" StrokeThickness="2" />
+                                        </Grid>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                            <Track.IncreaseButton>
+                                <RepeatButton Name="PART_IncreaseButton" Focusable="False" IsTabStop="False"
+                                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate><Border Height="4" Background="Transparent" /></ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Slider.volume:disabled">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+
+        <!-- 시간 막대: 누르거나 끌어서 곡의 원하는 위치로. 동그라미는 마우스를 올렸을 때만 보인다.
+             앱이 위치 옮기기를 허락하지 않으면 진행만 보여 준다 (흐려지지 않음). -->
+        <Style Selector="Slider.seek:horizontal">
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+            <Setter Property="Template">
+                <ControlTemplate TargetType="Slider">
+                    <Grid Background="Transparent">
+                        <Border Height="4" CornerRadius="2" Background="{DynamicResource MwTrack}" VerticalAlignment="Center" />
+                        <Track Name="PART_Track" VerticalAlignment="Center"
+                               Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                               Value="{TemplateBinding Value, Mode=TwoWay}" IsDirectionReversed="{TemplateBinding IsDirectionReversed}"
+                               Orientation="Horizontal">
+                            <Track.DecreaseButton>
+                                <RepeatButton Name="PART_DecreaseButton" Focusable="False" IsTabStop="False"
+                                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate>
+                                            <Border Height="4" CornerRadius="2" Background="{DynamicResource MwAccent}" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseButton>
+                            <Thumb Name="SeekThumb" Focusable="False">
+                                <Thumb.Template>
+                                    <ControlTemplate>
+                                        <Grid Width="14" Height="14" Background="Transparent">
+                                            <Ellipse Fill="{DynamicResource MwAccent}" Stroke="{DynamicResource MwOnAccent}" StrokeThickness="2" />
+                                        </Grid>
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
+                            <Track.IncreaseButton>
+                                <RepeatButton Name="PART_IncreaseButton" Focusable="False" IsTabStop="False"
+                                              HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate><Border Height="4" Background="Transparent" /></ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Slider.seek /template/ Thumb#SeekThumb">
+            <Setter Property="Opacity" Value="0" />
+        </Style>
+        <Style Selector="Slider.seek:pointerover /template/ Thumb#SeekThumb">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Slider.seek:disabled">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Slider.seek:disabled /template/ Thumb#SeekThumb">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+    </Window.Styles>
+
+    <Grid>
+        <Border CornerRadius="10" Background="{DynamicResource MwBackground}" BorderBrush="{DynamicResource MwBorder}"
+                BorderThickness="1" Padding="12,12,12,8">
+            <Grid RowDefinitions="*,Auto,Auto" ColumnDefinitions="Auto,*">
+                <!-- 앨범 아트: 이 줄의 높이에 맞춘 정사각형 -->
+                <Border Name="ArtBox" CornerRadius="6" Margin="0,0,12,0" Background="{DynamicResource MwArtBackground}"
+                        Width="{Binding $self.Bounds.Height}" MaxHeight="160" ClipToBounds="True">
+                    <Panel>
+                        <TextBlock Text="&#xE8D6;" FontFamily="{DynamicResource MwIconFont}" FontSize="22"
+                                   Foreground="{DynamicResource MwSubtle}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   IsVisible="{Binding Art, Converter={x:Static ObjectConverters.IsNull}}" />
+                        <Image Source="{Binding Art}" Stretch="UniformToFill" />
+                    </Panel>
+                </Border>
+
+                <!-- 곡 정보 -->
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource MwText}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Subtitle}" ToolTip.Tip="{Binding Subtitle}" FontSize="12" Margin="0,2,0,0"
+                               Foreground="{DynamicResource MwSubtle}" TextTrimming="CharacterEllipsis" />
+                    <Button Classes="mw-chip" HorizontalAlignment="Left"
+                            Command="{Binding SwitchSessionCommand}" IsEnabled="{Binding CanSwitch}"
+                            ToolTip.Tip="{Binding SwitchToolTip}" ToolTip.ShowOnDisabled="True"
+                            AutomationProperties.Name="{l:T Media.Widget.SwitchPlayer}"
+                            IsVisible="{Binding HasMedia}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding AppName}" FontSize="11" />
+                            <TextBlock Text="&#xE8AB;" FontFamily="{DynamicResource MwIconFont}" FontSize="10" Margin="6,1,0,0"
+                                       IsVisible="{Binding CanSwitch}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- 시간 막대 (앱이 곡 길이를 알려 줄 때만) -->
+                <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" ColumnDefinitions="Auto,*,Auto"
+                      IsVisible="{Binding HasTimeline}">
+                    <TextBlock Text="{Binding PositionText}" FontSize="11" Foreground="{DynamicResource MwSubtle}"
+                               MinWidth="30" VerticalAlignment="Center" />
+                    <Slider Name="SeekBar" Grid.Column="1" Classes="seek" Margin="8,0"
+                            Minimum="0" Maximum="1" Value="{Binding Progress}" VerticalAlignment="Center"
+                            IsEnabled="{Binding CanSeek}" ToolTip.Tip="{Binding SeekToolTip}"
+                            AutomationProperties.Name="{l:T Media.Widget.Position}" />
+                    <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="11" Foreground="{DynamicResource MwSubtle}"
+                               MinWidth="30" TextAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+
+                <!-- 재생 조작 + 음량 -->
+                <Grid Grid.Row="2" Grid.ColumnSpan="2" Margin="0,6,0,0" ColumnDefinitions="Auto,12,Auto,*">
+                    <StackPanel Orientation="Horizontal">
+                        <Button Classes="mw-icon" Content="&#xE892;" ToolTip.Tip="{l:T Media.Widget.Previous}"
+                                ToolTip.ShowOnDisabled="True"
+                                Command="{Binding PreviousCommand}" IsEnabled="{Binding CanPrevious}"
+                                AutomationProperties.Name="{l:T Media.Widget.Previous}" />
+                        <Button Classes="mw-icon mw-play" Content="{Binding PlayPauseGlyph}" ToolTip.Tip="{Binding PlayPauseToolTip}"
+                                ToolTip.ShowOnDisabled="True"
+                                Command="{Binding PlayPauseCommand}" IsEnabled="{Binding CanPlayPause}"
+                                AutomationProperties.Name="{Binding PlayPauseToolTip}" />
+                        <Button Classes="mw-icon" Content="&#xE893;" ToolTip.Tip="{l:T Media.Widget.Next}"
+                                ToolTip.ShowOnDisabled="True"
+                                Command="{Binding NextCommand}" IsEnabled="{Binding CanNext}"
+                                AutomationProperties.Name="{l:T Media.Widget.Next}" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="mw-icon" Content="{Binding VolumeGlyph}"
+                            ToolTip.Tip="{Binding VolumeToolTip}" ToolTip.ShowOnDisabled="True"
+                            Command="{Binding ToggleMuteCommand}" IsEnabled="{Binding VolumeAvailable}"
+                            AutomationProperties.Name="{l:T Media.Widget.Mute}" />
+                    <Slider Grid.Column="3" Classes="volume" Minimum="0" Maximum="100" Margin="2,0,4,0"
+                            VerticalAlignment="Center" Value="{Binding VolumeLevel}" IsEnabled="{Binding VolumeAvailable}"
+                            ToolTip.Tip="{Binding VolumeToolTip}"
+                            AutomationProperties.Name="{l:T Media.Widget.Volume}" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- 편집 모드: 옅은 덮개 + 테두리 + 안내 (덮개가 버튼을 가려서 어디를 잡아도 끌린다) -->
+        <Grid Name="EditOverlay" IsVisible="False" Background="#33000000">
+            <Border CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource MwAccent}" IsHitTestVisible="False" />
+            <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="8,8,8,0" Background="{DynamicResource MwAccent}"
+                    CornerRadius="8" Padding="8,2" IsHitTestVisible="False">
+                <TextBlock Text="{l:T Image.EditHint}" FontSize="11" Foreground="White" TextTrimming="CharacterEllipsis" />
+            </Border>
+            <Path Data="M 14,0 L 14,14 L 0,14 Z" Fill="{DynamicResource MwAccent}"
+                  HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,4" IsHitTestVisible="False" />
+        </Grid>
+    </Grid>
+</Window>

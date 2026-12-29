@@ -1,9 +1,9 @@
-using System.Windows.Media;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MoniMS.App.Imaging;
 using MoniMS.App.Services;
-using MoniMS.Core.Presets;
+using MoniMS.Core.Localization;
 
 namespace MoniMS.App.ViewModels;
 
@@ -11,12 +11,18 @@ namespace MoniMS.App.ViewModels;
 public sealed partial class ImageWidgetViewModel : ObservableObject
 {
     private readonly ImageWidgetController _widget;
+    private readonly IDialogService _dialogs;
+    private readonly ImageLoader _loader;
     private bool _loading;
     private string? _thumbnailPath;
 
-    public ImageWidgetViewModel(ImageWidgetController widget)
+    /// <param name="maxWidth">크기 슬라이더 최댓값. 앱에서는 가상 화면 너비를 넘긴다 (화면 정보를 테스트에서 쓰지 않으려고 인자로 받음).</param>
+    public ImageWidgetViewModel(ImageWidgetController widget, IDialogService dialogs, ImageLoader loader, double maxWidth)
     {
         _widget = widget;
+        _dialogs = dialogs;
+        _loader = loader;
+        MaxWidth = Math.Max(800, maxWidth);
         Load();
         _widget.LayoutChanged += OnLayoutChanged;
     }
@@ -26,7 +32,7 @@ public sealed partial class ImageWidgetViewModel : ObservableObject
 
     [ObservableProperty] private bool _hasImage;
     [ObservableProperty] private string _imageName = "";
-    [ObservableProperty] private ImageSource? _thumbnail;
+    [ObservableProperty] private Bitmap? _thumbnail;
     [ObservableProperty] private string? _error;
 
     [ObservableProperty] private bool _isShown;
@@ -37,7 +43,7 @@ public sealed partial class ImageWidgetViewModel : ObservableObject
     [ObservableProperty] private double _cornerRadius;
 
     /// <summary>크기 슬라이더 최댓값 (화면 너비).</summary>
-    public double MaxWidth { get; } = Math.Max(800, System.Windows.SystemParameters.VirtualScreenWidth);
+    public double MaxWidth { get; }
 
     public string SizeText => $"{ImageWidth:0} × {ImageHeight:0}";
 
@@ -60,7 +66,8 @@ public sealed partial class ImageWidgetViewModel : ObservableObject
         if (!string.Equals(_thumbnailPath, l.ImagePath, StringComparison.OrdinalIgnoreCase))
         {
             _thumbnailPath = l.ImagePath;
-            Thumbnail = l.ImagePath is null ? null : ImageLoader.LoadThumbnail(l.ImagePath, 480);
+            // 미리보기는 최대 변 480 (GIF는 첫 프레임, 회전 반영). 파일을 잠그지 않는다.
+            Thumbnail = l.ImagePath is null ? null : _loader.LoadThumbnail(l.ImagePath, 480);
         }
         _loading = false;
     }
@@ -96,22 +103,18 @@ public sealed partial class ImageWidgetViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ChooseImage()
+    private async Task ChooseImageAsync()
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog
-        {
-            Title = "Choose a picture or GIF",
-            Filter = "Pictures and GIFs|" + string.Join(";", ImageStore.SupportedExtensions.Select(e => "*" + e)) + "|All files (*.*)|*.*",
-        };
-        if (dialog.ShowDialog() != true)
+        var file = await _dialogs.PickImageAsync();
+        if (file is null)
             return;
         try
         {
-            _widget.SetImage(dialog.FileName);
+            _widget.SetImage(file);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Error = "Could not copy the image: " + ex.Message;
+            Error = Localizer.Instance.Format("Image.Error.CopyFailed", ex.Message);
         }
     }
 

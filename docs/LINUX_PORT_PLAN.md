@@ -107,17 +107,17 @@ WSL2에서 확인한 것: OS, 커널, CPU 이름, CPU 사용률(`/proc/stat` 직
 온도 줄의 모양은 임시 가짜 값으로 Windows에서 확인했다. 드라이브 3개일 때 위젯 높이 안에 들어오고, 드라이브가 더 많으면 넘칠 수 있다. Windows는 센서가 없어서 지금은 줄이 나타나지 않는다.
 
 뒤 단계로 넘긴 것:
-- Phase 3: 앱에 `AddLinuxPlatform()` 연결, 진단 명령을 `MoniMS --diagnose`로 옮기기, 위젯 기본 높이 다시 보기. `StaticInfo`는 UI 스레드에서 처음 읽힐 수 있는데 리눅스는 `pci.ids`와 NVML을 읽으므로 시작이 느려지지 않는지 확인
+- Phase 3: 앱에 `AddLinuxPlatform()` 연결, 진단 명령을 `MoniMS --diagnose`로 옮기기, 위젯 기본 높이 다시 보기. `StaticInfo`는 UI 스레드에서 처음 읽힐 수 있는데 리눅스는 `pci.ids`와 NVML을 읽으므로 시작이 느려지지 않는지 확인 (연결과 `--diagnose`는 Phase 3에서 했다)
 - Phase 5·6: `IPlatformCapabilities`의 리눅스 구현
 
 ### Phase 3. UI를 Avalonia로 이전 + 언어 변경
-- [ ] Avalonia 12.1.5 프로젝트로 새 앱(`MoniMS.App`을 교체), MVVM·DI·CommunityToolkit 유지
-- [ ] 순서: 설정 창 → 정보 위젯 → 사진 위젯(GIF 포함) → 음악 위젯 → 파일 위젯 → 트레이 → 미리보기
-- [ ] 문구를 `.resx`(영어 기본, 한국어)로 옮기면서 화면을 이전. 설정 → General에 Language(System / English / 한국어), 바꾸면 바로 적용
-- [ ] JetBrains Mono 내장, 라이트/다크, 위젯 스타일(Dark/Light/Glass), 화면 비율 크기(`WidgetSizing`) 유지
-- [ ] Windows 전용 창 기능(바탕화면 고정, 클릭 통과, 가려짐 감지, Shell 메뉴)은 Platform.Windows에서 창 핸들을 받는 인터페이스로 (Platform.Windows는 Avalonia를 모르고, 앱이 `TryGetPlatformHandle()`로 얻은 핸들을 넘긴다)
-- [ ] WPF·WinForms 참조 제거
-- [ ] 완료 조건: Windows에서 0.5.3의 모든 기능이 같은 모양·동작으로 됨 (DEVELOPMENT.md의 기능 목록으로 확인)
+- [x] Avalonia 12.1.5 프로젝트로 새 앱(`MoniMS.App`을 교체), MVVM·DI·CommunityToolkit 유지
+- [x] 순서: 설정 창 → 정보 위젯 → 사진 위젯(GIF 포함) → 음악 위젯 → 파일 위젯 → 트레이 → 미리보기
+- [x] 문구를 `.resx`(영어 기본, 한국어)로 옮기면서 화면을 이전. 설정 → General에 Language(System / English / 한국어), 바꾸면 바로 적용
+- [x] JetBrains Mono 내장, 라이트/다크, 위젯 스타일(Dark/Light/Glass), 화면 비율 크기(`WidgetSizing`) 유지
+- [x] Windows 전용 창 기능(바탕화면 고정, 클릭 통과, 가려짐 감지, Shell 메뉴)은 Platform.Windows에서 창 핸들을 받는 인터페이스로 (Platform.Windows는 Avalonia를 모르고, 앱이 `TryGetPlatformHandle()`로 얻은 핸들을 넘긴다)
+- [x] WPF·WinForms 참조 제거
+- [x] 완료 조건: Windows에서 0.5.3의 모든 기능이 같은 모양·동작으로 됨 (DEVELOPMENT.md의 기능 목록으로 확인)
 
 설계: [Phase 3 설계](superpowers/specs/2026-11-05-phase3-avalonia-design.md). 세션 4개로 나눠 진행한다 (추정이며, 끝나지 않으면 다음 세션으로 넘긴다).
 
@@ -345,6 +345,38 @@ WPF와 일부러 다르게 한 점
 - 세션 3에서 넘긴 것 중 남은 것: 도구 모음 단추 폭 2 DIP, `Info`·`Image` 컨트롤러를 `WidgetControllerBase`로 옮길지
 - `.resx` 줄 끝 시험: GitHub CI(Windows, CRLF로 받음)에서 실제로 실패해서 고쳤다. `.gitattributes`가 `*.resx`를 어디서든 LF로 받게 한다. CRLF로 받은 복사본에서 Core 241, Platform.Windows 127, Platform.Linux 134, Avalonia 477 모두 통과
 - 작은 정리 거리는 `.superpowers/sdd/2026-11-16-phase3-session4a-tray-preview/progress.md`의 "minor (deferred)"에 있다 (트레이 Win32 호출 로그, `NIN_KEYSELECT`, DPI 변경 뒤 아이콘 크기, `Stop` 두 번 호출 대비 등)
+
+**세션 4b 완료** (설계: [세션 4b 설계](superpowers/specs/2026-12-29-phase3-session4b-replace-design.md), 계획: [세션 4b 계획](superpowers/plans/2026-12-29-phase3-session4b-replace.md), 커밋 `7f6c5a9`부터 이 기록까지)
+- 새 앱이 `src/MoniMS.App`(`MoniMS.App.csproj`, 실행 파일 `MoniMS.exe`, 리소스 주소 `avares://MoniMS/`)를 넘겨받았다. 테스트 프로젝트는 `tests/MoniMS.App.Tests`. WPF 앱과 WinForms·WPF 참조는 지웠다. 아이콘과 JetBrains Mono는 새 앱의 `Assets`로 옮겼다
+- 단일 실행 넘겨받기는 이름이 정확히 `MoniMS`인 프로세스만 본다 (`SingleInstance.IsMoniMSProcess`). 테스트 실행기 같은 `MoniMS.*` 프로세스는 건드리지 않는다
+- `MoniMS.Diagnose`를 지우고 `MoniMS --diagnose`로 합쳤다 (`DiagnoseCommand`). 창을 띄우지 않고, 두 번째 측정까지 기다려 보고서를 쓰고 끝난다. 5초 안에 못 읽으면 종료 코드 1. Windows에서는 표준 출력이 있으면 그대로 쓰고, 없으면 부모 콘솔에 붙는다 (`WindowsConsole`). Velopack 처리 바로 뒤, Avalonia 시작 전에 확인한다
+- 배포: `.pdb`를 빼고(`ExcludeSymbolsFromPublish`) `release.yml`의 `--framework`를 `net10.0-x64-runtime`으로. 배포 폴더가 58개 150.5 MB(`.pdb` 5개 100.6 MB)에서 53개 49.9 MB로 줄었다. `runtimeconfig.json`의 프레임워크는 `Microsoft.NETCore.App` 하나
+- `.resx` 줄 끝: `.gitattributes`로 LF 고정 (GitHub CI 실패를 고침)
+
+설치 파일 업데이트 시험 (Windows 11, 로컬 피드, 따로 설치한 `MoniMSTest`. 아무것도 GitHub에 올리지 않았다)
+- 0.5.3(WPF, Desktop Runtime) 설치 → 설정 → General → Check for updates → "0.6.0" → Update & restart → 새 앱 0.6.0이 같은 위치에 위젯 4개로 떴다. `settings.json`은 `language` 한 줄만 늘었다. 설치 폴더에 `.pdb`와 WPF DLL이 없다
+- 새 앱을 `--background`로 켜면 15초 뒤 업데이트 알림이 Windows 알림으로 나간다 (로그와 Windows 알림 기록이 같은 시각). 첫 알림은 사용자가 못 봤고, 다시 띄운 알림은 보았다
+- 새 앱 안에서 0.6.0 → 0.6.1 업데이트, 델타 패키지 포함
+- 설치된 `MoniMS.exe --diagnose`: 파이프, 파일, 사용자의 PowerShell 창 모두 보고서가 나오고, 실행 중인 앱은 그대로
+- 사용자가 직접 확인: 트레이 아이콘 하나, 메뉴, 위젯 숨기기·보이기, 위젯 편집, 더블클릭으로 설정 창(탭 6개, 라이트/다크), 음악·파일 위젯
+- 시험 뒤 `MoniMSTest`를 제거하고, 제거가 지운 자동 실행 값(`Run\MoniMS`)을 백업대로 되돌리고, `%APPDATA%\MoniMS`를 백업과 같게(로그 빼고) 되돌린 뒤 설치된 0.5.3을 다시 켰다
+- 참고: 파일로 받은 진단 출력은 시스템 ANSI 코드 페이지(한국어 Windows는 949)로 쓰인다. 한국어 어댑터 이름이 깨져 보이면 출력을 읽는 쪽의 인코딩 문제다
+
+테스트 (모두 통과)
+- Windows (`845619e`): Core 241, Platform.Windows 127, Platform.Linux 134, App 498. 솔루션 빌드 경고 0개 (Debug, Release)
+- WSL2 (`845619e`): 새 앱 빌드 경고 0개. Core 241, Linux 134, App 498. `--diagnose`가 창 없이 Ubuntu 보고서를 낸다
+
+**미검증**
+- 깨끗한 PC에서 설치 프로그램이 .NET 10 Runtime을 설치하는지 (이 PC에는 이미 있다)
+- GitHub Releases를 업데이트 원본으로 쓰는 실제 업데이트 (로컬 피드로만 시험했다)
+- 설정 창의 100%·125% 배율 모양 (사용자와 합의해 건너뜀)
+
+뒤 단계로 넘길 것
+- 세션 4a에서 넘긴 작은 수정 목록(위 "세션 4b로 넘길 것")은 그대로 남아 있다
+
+세션 4b 뒤 정리 (같은 날)
+- `--diagnose`의 시간 초과 문구가 실제 대기 시간을 쓰고, 값을 읽다 실패하면 스택 추적 대신 "Diagnose failed: …" 한 줄과 종료 코드 1로 끝난다. 먼저 닫힌 파이프는 .NET이 Windows 콘솔 쓰기에서 조용히 넘긴다
+- 설치본 시험에서 트레이 끝내기 뒤에도 시험 앱이 돌고 있던 일: Release 빌드(0.6.2)를 켜고 트레이 메뉴의 끝내기를 고르니 바로 "MoniMS stopped"가 남고 프로세스와 아이콘이 사라졌다. 끝내기가 실제로 눌리지 않았던 것으로 본다
 
 ### Phase 4. 리눅스 위젯 창 (바탕화면 고정·클릭 통과)
 - [ ] X11: 창 타입 DESKTOP 또는 BELOW + sticky + skip taskbar/pager, XShape로 입력 영역 비우기(편집 모드에서는 되돌림)

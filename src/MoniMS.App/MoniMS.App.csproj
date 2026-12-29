@@ -1,46 +1,59 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
-    <UseWindowsForms>true</UseWindowsForms>
-    <RootNamespace>MoniMS.App</RootNamespace>
+    <!-- Windows에서 빌드하면 Windows 구현, 리눅스에서 빌드하면 리눅스 구현을 넣는다 (#if WINDOWS로 등록 코드를 나눈다) -->
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows</TargetFramework>
+    <TargetFramework Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net10.0</TargetFramework>
     <AssemblyName>MoniMS</AssemblyName>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- WPF는 app.manifest로 DPI를 지정하는 것이 정석 (WinForms 경고 무시) -->
-    <NoWarn>$(NoWarn);WFAC010;WFO0003</NoWarn>
+    <RootNamespace>MoniMS.App</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\moniMS.ico</ApplicationIcon>
-    <!-- Velopack이 가장 먼저 실행돼야 해서 WPF 자동 생성 Main 대신 Program.Main 사용 -->
-    <StartupObject>MoniMS.App.Program</StartupObject>
-    <!-- 배포(dotnet publish -r win-x64) 때 미리 컴파일해 둔다: 시작할 때 JIT가 할 일이 줄어 0.5초쯤 빨리 뜬다 (설치 크기 +1.6MB) -->
+    <!-- Avalonia 12의 기본값. XAML마다 x:DataType이 필요하다 -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- 배포(dotnet publish -r win-x64) 때 미리 컴파일해 둔다 -->
     <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
+  <!--
+    배포본에는 디버그 기호(.pdb)를 넣지 않는다. 약 100MB이고 대부분 SkiaSharp·HarfBuzz 패키지의 네이티브 .pdb라서
+    DebugType으로는 빠지지 않는다. 빌드 폴더(bin)의 .pdb는 그대로 둔다.
+  -->
+  <Target Name="ExcludeSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <!-- 업데이트 확인용 저장소 주소를 실행 파일에 기록 -->
     <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />
   </ItemGroup>
   <ItemGroup>
-    <!-- WinForms는 트레이 아이콘(NotifyIcon)에만 사용. 전역 using 충돌 방지 -->
-    <Using Remove="System.Windows.Forms" />
-    <Using Remove="System.Drawing" />
-    <Using Include="System.IO" />
-  </ItemGroup>
-  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.5" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.5" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.5" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.12" />
+    <!-- 이미지 디코딩. Avalonia 12.1.5가 쓰는 버전과 같게 고정한다 -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
     <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\MoniMS.Core\MoniMS.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
     <ProjectReference Include="..\MoniMS.Platform.Windows\MoniMS.Platform.Windows.csproj" />
   </ItemGroup>
+  <ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <ProjectReference Include="..\MoniMS.Platform.Linux\MoniMS.Platform.Linux.csproj" />
+  </ItemGroup>
   <ItemGroup>
-    <Resource Include="Assets\moniMS.ico" />
     <!-- JetBrains Mono (SIL Open Font License 1.1, Assets/Fonts/JetBrainsMono-OFL.txt) -->
-    <Resource Include="Assets\Fonts\*.ttf" />
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+    <AvaloniaResource Include="Assets\moniMS.ico" />
     <None Include="Assets\Fonts\JetBrainsMono-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MoniMS.App.Tests" />
   </ItemGroup>
 </Project>

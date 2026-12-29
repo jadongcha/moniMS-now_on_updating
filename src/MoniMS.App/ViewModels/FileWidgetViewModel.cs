@@ -1,142 +1,14 @@
 using System.Collections.ObjectModel;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Threading;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
-using MoniMS.App.Interop;
+using MoniMS.App.Services;
 using MoniMS.Core.Files;
+using MoniMS.Core.Localization;
+using MoniMS.Core.Presets;
 
 namespace MoniMS.App.ViewModels;
-
-/// <summary>파일 위젯 목록의 한 줄 (파일 또는 폴더).</summary>
-public sealed partial class FileItemViewModel : ObservableObject
-{
-    private readonly ShellIcons _icons;
-    private ImageSource? _icon;
-    private bool _iconRequested;
-
-    public FileItemViewModel(FileEntry entry, ShellIcons icons)
-    {
-        Entry = entry;
-        _icons = icons;
-    }
-
-    public FileEntry Entry { get; private set; }
-    public string Path => Entry.FullPath;
-    public string Name => Entry.Name;
-    public string DisplayName => Entry.BaseName;
-    public string Extension => Entry.Extension;
-    public bool IsFolder => Entry.IsFolder;
-    public bool IsHidden => Entry.IsHidden;
-
-    /// <summary>화면에 보일 때 처음 읽는다 (목록은 보이는 줄만 만들므로 큰 폴더도 빠르다).</summary>
-    public ImageSource? Icon
-    {
-        get
-        {
-            if (!_iconRequested)
-            {
-                _iconRequested = true;
-                _icon = _icons.Get(Entry.FullPath, Entry.IsFolder, Entry.Attributes, icon =>
-                {
-                    _icon = icon;
-                    OnPropertyChanged(nameof(Icon));
-                });
-            }
-            return _icon;
-        }
-    }
-
-    /// <summary>이름을 바꾸는 중 (이름 칸이 입력 상자로 바뀐다).</summary>
-    [ObservableProperty] private bool _isRenaming;
-
-    /// <summary>파일을 끌어 이 폴더 위에 올려 둔 상태.</summary>
-    [ObservableProperty] private bool _isDropTarget;
-
-    /// <summary>다시 읽었을 때 같은 항목인데 속성(숨김 등)이나 이름의 대소문자만 바뀐 경우 (a.txt → A.txt).</summary>
-    internal void Update(FileEntry entry)
-    {
-        if (entry.Attributes == Entry.Attributes && string.Equals(entry.FullPath, Entry.FullPath, StringComparison.Ordinal))
-            return;
-        Entry = entry;
-        OnPropertyChanged(string.Empty); // 모든 표시 값
-    }
-}
-
-/// <summary>
-/// 왼쪽 목록의 폴더 (사용자가 고른 폴더). 있는지와 표시 이름(문서, 바탕 화면 …)은 백그라운드에서 알아낸다.
-/// 연결이 끊긴 네트워크 폴더는 확인에 수십 초가 걸려서 UI 스레드에서 하면 앱 전체가 멈춘다.
-/// </summary>
-public sealed partial class SidebarFolderViewModel : ObservableObject
-{
-    private readonly ShellIcons _icons;
-    private ImageSource? _icon;
-    private bool _iconRequested;
-    private bool _checked;
-    private FileAttributes _attributes = FileAttributes.Directory;
-
-    public SidebarFolderViewModel(string path, ShellIcons icons)
-    {
-        Path = path;
-        _icons = icons;
-        _name = ShellIcons.FolderName(path);
-        _ = CheckAsync();
-    }
-
-    public string Path { get; }
-
-    [ObservableProperty] private string _name;
-
-    /// <summary>확인하기 전에는 있다고 본다 (흐리게 보였다가 돌아오지 않도록).</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ToolTip))]
-    private bool _exists = true;
-
-    public string ToolTip => Exists ? Path : Path + "\n(not available)";
-
-    public ImageSource? Icon
-    {
-        get
-        {
-            if (!_iconRequested && _checked && Exists)
-            {
-                _iconRequested = true;
-                _icon = _icons.Get(Path, true, _attributes, icon =>
-                {
-                    _icon = icon;
-                    OnPropertyChanged(nameof(Icon));
-                });
-            }
-            return _icon;
-        }
-    }
-
-    [ObservableProperty] private bool _isDropTarget;
-
-    private async Task CheckAsync()
-    {
-        var attributes = await Task.Run(() =>
-        {
-            try
-            {
-                return (FileAttributes?)File.GetAttributes(Path);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-            {
-                return null;
-            }
-        });
-        _checked = true;
-        Exists = attributes is { } a && (a & FileAttributes.Directory) != 0;
-        if (!Exists)
-            return;
-        _attributes = attributes!.Value;
-        OnPropertyChanged(nameof(Icon)); // 이제 아이콘을 읽는다
-        Name = await _icons.GetDisplayNameAsync(Path);
-    }
-}
 
 /// <summary>주소 표시줄의 한 칸.</summary>
 public sealed record BreadcrumbViewModel(string Name, string Path, bool IsFirst);
@@ -157,45 +29,47 @@ public sealed class ItemsLoadedEventArgs(IReadOnlyList<string> select, bool rena
 /// <summary>
 /// 파일 위젯 화면: 왼쪽 폴더 목록, 주소 표시줄, 폴더 내용(이름 · 확장자), 상태 표시줄.
 /// 폴더 내용은 백그라운드에서 읽고, 폴더가 바뀌면(파일 추가·삭제·이름 변경) 자동으로 다시 읽는다.
-/// 파일을 다루는 동작(열기, 복사, 이름 바꾸기 …)은 <see cref="Views.FileWidgetWindow"/>에서 이 클래스와 ShellFiles를 써서 한다.
+/// 파일을 다루는 동작(열기, 복사, 이름 바꾸기 …)은 창에서 이 클래스와 <see cref="IFileShell"/>을 써서 한다.
 /// </summary>
 public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
 {
-    private readonly ShellIcons _icons;
+    /// <summary>빈 폴더 안내의 문구 키. 다른 안내와 달리 폴더는 쓸 수 있다.</summary>
+    private const string EmptyMessageKey = "File.Message.Empty";
+
+    private readonly IFileShell _shell;
+    private readonly IFileNameComparer _names;
     private readonly ILogger<FileWidgetViewModel> _logger;
-    private readonly Dispatcher _dispatcher;
     private readonly Stack<string> _back = new();
     private readonly Stack<string> _forward = new();
 
-    /// <summary>파일이 바뀐 알림이 몰려 와도 한 번만 다시 읽도록 잠깐 기다린다.</summary>
-    private readonly DispatcherTimer _reloadTimer;
+    /// <summary>파일이 바뀐 알림이 몰려 와도 한 번만 다시 읽도록 잠깐 기다린다. 처음 쓸 때 만든다 (UI 스레드 밖에서 view model을 만드는 테스트가 있다).</summary>
+    private DispatcherTimer? _reloadTimer;
 
-    private readonly IFileNameComparer _names;
     private FileSystemWatcher? _watcher;
     private string? _loadedPath;
     private (FileSortColumn, bool) _loadedSort;
     private int _loadVersion;
     private bool _active;
+    private bool _disposed;
+    private string? _messageKey;
+    private string? _messageText;
 
-    public FileWidgetViewModel(ShellIcons icons, IFileNameComparer names, ILogger<FileWidgetViewModel> logger)
+    public FileWidgetViewModel(FileIconCache icons, IFileShell shell, IFileNameComparer names, ILogger<FileWidgetViewModel> logger)
     {
-        _icons = icons;
+        Icons = icons;
+        _shell = shell;
         _names = names;
         _logger = logger;
-        _dispatcher = Dispatcher.CurrentDispatcher;
-        _reloadTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(300) };
-        _reloadTimer.Tick += (_, _) =>
-        {
-            _reloadTimer.Stop();
-            if (CurrentPath is { } path)
-                _ = LoadAsync(path, [], rename: false);
-        };
+        Localizer.Instance.LanguageChanged += OnLanguageChanged;
     }
 
-    public ShellIcons Icons => _icons;
+    public FileIconCache Icons { get; }
 
-    /// <summary>창 핸들 (Windows 대화상자의 소유자).</summary>
-    public IntPtr OwnerHandle { get; set; }
+    /// <summary>가장 최근에 시작한 폴더 읽기 (테스트가 끝나기를 기다린다).</summary>
+    internal Task? PendingLoad { get; private set; }
+
+    /// <summary>폴더 변경을 감시하는 중인지 (테스트용).</summary>
+    internal bool IsWatching => _watcher is not null;
 
     public ObservableCollection<SidebarFolderViewModel> Folders { get; } = [];
 
@@ -212,8 +86,11 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private IReadOnlyList<BreadcrumbViewModel> _breadcrumbs = [];
 
-    /// <summary>목록 가운데 안내 (빈 폴더, 열 수 없는 폴더). 정상이면 null.</summary>
-    [ObservableProperty] private string? _message;
+    /// <summary>목록 가운데 안내 (빈 폴더, 열 수 없는 폴더). 정상이면 null. 언어가 바뀌면 다시 읽는다.</summary>
+    public string? Message => _messageKey is { } key ? Localizer.Instance[key] : _messageText;
+
+    /// <summary>지금 폴더에 붙여 넣기·새 폴더·놓기를 할 수 있는지: 폴더가 있고, 안내가 없거나 빈 폴더 안내일 때 (문구는 언어마다 다르므로 키로 본다).</summary>
+    public bool CanUseCurrentFolder => CurrentPath is not null && (Message is null || _messageKey == EmptyMessageKey);
 
     /// <summary>방금 한 동작이 실패한 이유 (상태 표시줄). 몇 초 뒤 사라진다.</summary>
     [ObservableProperty] private string? _error;
@@ -230,16 +107,16 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(NameSortGlyph), nameof(ExtensionSortGlyph))]
     private bool _sortDescending;
 
-    /// <summary>정렬 중인 열 머리글의 화살표 (오름차순 ˄, 내림차순 ˅).</summary>
+    /// <summary>정렬 중인 열 머리글의 화살표 (아이콘 글꼴 글리프).</summary>
     public string NameSortGlyph => SortBy == FileSortColumn.Name ? SortGlyph : "";
 
     public string ExtensionSortGlyph => SortBy == FileSortColumn.Extension ? SortGlyph : "";
 
-    private string SortGlyph => SortDescending ? "" : "";
+    private string SortGlyph => SortDescending ? "\uE70D" : "\uE70E";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ExtensionColumn))]
-    private double _extensionColumnWidth = Core.Presets.FileWidgetLayout.DefaultExtensionColumnWidth;
+    private double _extensionColumnWidth = FileWidgetLayout.DefaultExtensionColumnWidth;
 
     /// <summary>목록 너비 (창이 좁으면 확장자 열을 줄여 이름이 보이게).</summary>
     [ObservableProperty]
@@ -247,19 +124,20 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
     private double _listWidth;
 
     /// <summary>확장자 열: 사용자가 정한 너비, 단 목록의 35%를 넘지 않게.</summary>
-    public GridLength ExtensionColumn =>
-        new(ListWidth > 0 ? Math.Min(ExtensionColumnWidth, Math.Max(40, ListWidth * 0.35)) : ExtensionColumnWidth);
+    public double ExtensionColumn =>
+        ListWidth > 0 ? Math.Min(ExtensionColumnWidth, Math.Max(40, ListWidth * 0.35)) : ExtensionColumnWidth;
 
     public string StatusText
     {
         get
         {
-            var count = Items.Count == 1 ? "1 item" : $"{Items.Count:N0} items";
+            var l = Localizer.Instance;
+            var count = Items.Count == 1 ? l["File.Status.One"] : l.Format("File.Status.Many", Items.Count.ToString("N0", l.Culture));
             return SelectedCount switch
             {
                 0 => count,
-                1 => count + "    1 item selected",
-                _ => count + $"    {SelectedCount:N0} items selected",
+                1 => count + "    " + l["File.Status.SelectedOne"],
+                _ => count + "    " + l.Format("File.Status.SelectedMany", SelectedCount.ToString("N0", l.Culture)),
             };
         }
     }
@@ -269,6 +147,19 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
 
     /// <summary>목록을 다시 읽은 뒤 (UI 스레드).</summary>
     public event EventHandler<ItemsLoadedEventArgs>? ItemsLoaded;
+
+    private void OnLanguageChanged(object? sender, EventArgs e)
+    {
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(Message));
+    }
+
+    private void SetMessage(string? key, string? text = null)
+    {
+        _messageKey = key;
+        _messageText = text;
+        OnPropertyChanged(nameof(Message));
+    }
 
     /// <summary>
     /// 왼쪽 목록을 바꾼다. 아직 연 폴더가 없거나, 지금 보고 있던 폴더를 목록에서 뺐으면 첫 폴더를 연다.
@@ -282,7 +173,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         {
             Folders.Clear();
             foreach (var folder in folders)
-                Folders.Add(new SidebarFolderViewModel(folder, _icons));
+                Folders.Add(new SidebarFolderViewModel(folder, Icons));
         }
         // UI 스레드라서 네트워크 폴더는 있는지 묻지 않는다 (없으면 목록 자리에 안내가 뜬다)
         var first = folders.FirstOrDefault(FolderReader.ProbablyExists) ?? (folders.Count > 0 ? folders[0] : null);
@@ -309,7 +200,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         if (!active)
             Watch(null);
         else if (CurrentPath is { } path)
-            _ = LoadAsync(path, [], rename: false); // 숨겨진 동안 바뀐 것 반영 (읽은 뒤 감시 시작)
+            StartLoad(path, [], rename: false); // 숨겨진 동안 바뀐 것 반영 (읽은 뒤 감시 시작)
     }
 
     /// <summary>설정에 저장된 정렬·열 너비 (다시 읽지 않아도 되면 그대로).</summary>
@@ -321,7 +212,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         SortBy = sortBy;
         SortDescending = descending;
         if (CurrentPath is { } path)
-            _ = LoadAsync(path, [], rename: false);
+            StartLoad(path, [], rename: false);
     }
 
     /// <summary>다른 폴더로 (뒤로 가기 기록에 남긴다).</summary>
@@ -336,7 +227,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
         {
-            ShowError($"'{path}' is not a valid folder path."); // 직접 고친 설정 파일·프리셋 등
+            ShowError(Localizer.Instance.Format("File.Error.BadPath", path)); // 직접 고친 설정 파일·프리셋 등
             return;
         }
         if (CurrentPath is not null && !FileTransferRules.PathsEqual(CurrentPath, path))
@@ -356,7 +247,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         GoBackCommand.NotifyCanExecuteChanged();
         GoForwardCommand.NotifyCanExecuteChanged();
         StateChanged?.Invoke(this, EventArgs.Empty);
-        _ = LoadAsync(path, select is null ? [] : [select], rename: false);
+        StartLoad(path, select is null ? [] : [select], rename: false);
     }
 
     private bool CanGoBack() => _back.Count > 0;
@@ -405,7 +296,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         if (CurrentPath is { } path)
         {
             Error = null;
-            _ = LoadAsync(path, [], rename: false);
+            StartLoad(path, [], rename: false);
         }
     }
 
@@ -422,7 +313,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         SortDescending = descending;
         StateChanged?.Invoke(this, EventArgs.Empty);
         if (CurrentPath is { } path)
-            _ = LoadAsync(path, [], rename: false);
+            StartLoad(path, [], rename: false);
     }
 
     /// <summary>확장자 열 너비를 끌어서 바꾸는 중.</summary>
@@ -433,21 +324,20 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
 
     /// <summary>파일을 만들거나 이름을 바꾼 직후: 감시 알림을 기다리지 않고 바로 다시 읽어서 그 항목을 선택한다.</summary>
     public Task ReloadAndSelectAsync(IReadOnlyList<string> select, bool rename = false) =>
-        CurrentPath is { } path ? LoadAsync(path, select, rename) : Task.CompletedTask;
+        CurrentPath is { } path ? StartLoad(path, select, rename) : Task.CompletedTask;
 
     public void ShowError(string message)
     {
         Error = message;
-        var shown = message;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
-        timer.Tick += (_, _) =>
+        DispatcherTimer.RunOnce(() =>
         {
-            timer.Stop();
-            if (Error == shown)
+            if (Error == message)
                 Error = null;
-        };
-        timer.Start();
+        }, TimeSpan.FromSeconds(8));
     }
+
+    private Task StartLoad(string path, IReadOnlyList<string> select, bool rename) =>
+        PendingLoad = LoadAsync(path, select, rename);
 
     /// <summary>
     /// 폴더 내용을 백그라운드에서 읽어 목록에 반영. 같은 폴더·같은 정렬이면 바뀐 줄만 넣고 빼서
@@ -457,24 +347,25 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
     {
         var version = ++_loadVersion;
         var sort = (SortBy, SortDescending);
-        var (showHidden, showProtected, _) = ShellFiles.GetExplorerSettings();
+        var (showHidden, showProtected, _) = _shell.GetViewSettings();
         List<FileEntry>? entries = null;
-        string? message = null;
+        string? messageKey = null;
+        string? messageText = null;
         try
         {
             entries = await Task.Run(() => FolderReader.Sort(FolderReader.List(path, showHidden, showProtected), sort.SortBy, sort.SortDescending, _names));
         }
         catch (UnauthorizedAccessException)
         {
-            message = "You don't have permission to open this folder.";
+            messageKey = "File.Message.Denied";
         }
         catch (DirectoryNotFoundException)
         {
-            message = "This folder can't be found. It may have been moved, renamed or deleted, or it's on a drive that isn't connected.";
+            messageKey = "File.Message.NotFound";
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException or System.Security.SecurityException)
         {
-            message = ex.Message;
+            messageText = ex.Message; // 운영 체제가 준 문구라 번역하지 않는다
         }
         if (version != _loadVersion)
             return; // 그사이 다른 폴더로 감
@@ -483,25 +374,25 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         if (entries is null)
         {
             Items = [];
-            Message = message;
+            SetMessage(messageKey, messageText);
         }
         else if (sameFolder && _loadedSort == sort && Items.Count > 0)
         {
             Sync(entries);
-            Message = entries.Count == 0 ? "This folder is empty." : null;
+            SetMessage(entries.Count == 0 ? EmptyMessageKey : null);
         }
         else
         {
             // 정렬만 바뀌었으면 아이콘을 다시 읽지 않도록 줄을 재사용
             var old = sameFolder ? Items.ToDictionary(i => i.Path, StringComparer.OrdinalIgnoreCase) : null;
             Items = new ObservableCollection<FileItemViewModel>(entries.Select(e =>
-                old is not null && old.TryGetValue(e.FullPath, out var vm) && vm.IsFolder == e.IsFolder ? vm : new FileItemViewModel(e, _icons)));
-            Message = entries.Count == 0 ? "This folder is empty." : null;
+                old is not null && old.TryGetValue(e.FullPath, out var vm) && vm.IsFolder == e.IsFolder ? vm : new FileItemViewModel(e, Icons)));
+            SetMessage(entries.Count == 0 ? EmptyMessageKey : null);
         }
         _loadedPath = path;
         _loadedSort = sort;
         // 읽을 수 있는 폴더만 감시한다. 이미 감시 중이면 그대로 (다시 읽을 때마다 새로 만들지 않게).
-        if (entries is not null && _active && !FileTransferRules.PathsEqual(_watcher?.Path, path))
+        if (entries is not null && _active && !_disposed && !FileTransferRules.PathsEqual(_watcher?.Path, path))
             Watch(path);
         OnPropertyChanged(nameof(StatusText));
         ItemsLoaded?.Invoke(this, new ItemsLoadedEventArgs(select, rename, sameFolder));
@@ -536,7 +427,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
             }
             else
             {
-                Items.Insert(i, new FileItemViewModel(entry, _icons));
+                Items.Insert(i, new FileItemViewModel(entry, Icons));
             }
         }
         while (Items.Count > entries.Count)
@@ -567,6 +458,7 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
 
         var crumbs = new List<BreadcrumbViewModel>();
         string start;
+        var driveName = false;
         if (CurrentRoot is { } root)
         {
             // 고른 폴더 안이면 그 폴더 이름부터 ("문서 › 프로젝트 › moniMS")
@@ -575,8 +467,10 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
         }
         else
         {
+            // 드라이브 표시 이름은 네트워크 드라이브에서 오래 걸릴 수 있어 먼저 폴더 이름을 보여 주고 나중에 바꾼다
             start = Path.GetPathRoot(path) ?? path;
-            crumbs.Add(new BreadcrumbViewModel(ShellIcons.GetDisplayName(start), start, true));
+            crumbs.Add(new BreadcrumbViewModel(FolderReader.FolderName(start), start, true));
+            driveName = true;
         }
         var rest = path.Length > start.Length ? path[start.Length..].Trim(Path.DirectorySeparatorChar) : "";
         var current = start;
@@ -586,6 +480,27 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
             crumbs.Add(new BreadcrumbViewModel(part, current, false));
         }
         Breadcrumbs = crumbs;
+        if (driveName)
+            _ = ShowDriveNameAsync(start);
+    }
+
+    /// <summary>첫 칸의 드라이브 표시 이름을 읽어 오면, 아직 같은 드라이브를 보고 있을 때만 바꾼다.</summary>
+    private async Task ShowDriveNameAsync(string start)
+    {
+        string name;
+        try
+        {
+            name = await Icons.GetDisplayNameAsync(start);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "Can't read the display name of {Path}", start);
+            return;
+        }
+        if (Breadcrumbs is not [{ IsFirst: true } first, ..] crumbs
+            || !FileTransferRules.PathsEqual(first.Path, start) || first.Name == name || CurrentRoot is not null)
+            return;
+        Breadcrumbs = [first with { Name = name }, .. crumbs.Skip(1)];
     }
 
     /// <summary>경로가 들어 있는 왼쪽 목록의 폴더 중 가장 깊은 것.</summary>
@@ -632,16 +547,32 @@ public sealed partial class FileWidgetViewModel : ObservableObject, IDisposable
 
     /// <summary>감시 스레드에서 온다.</summary>
     private void OnFolderChanged(object? sender, EventArgs e) =>
-        _dispatcher.BeginInvoke(() =>
+        Dispatcher.UIThread.Post(() =>
         {
+            if (_disposed)
+                return;
+            _reloadTimer ??= CreateReloadTimer();
             _reloadTimer.Stop();
             _reloadTimer.Start();
         });
 
+    private DispatcherTimer CreateReloadTimer()
+    {
+        var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(300) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (_active && !_disposed && CurrentPath is { } path)
+                StartLoad(path, [], rename: false);
+        };
+        return timer;
+    }
+
     public void Dispose()
     {
-        _reloadTimer.Stop();
-        _watcher?.Dispose();
-        _watcher = null;
+        _disposed = true;
+        Localizer.Instance.LanguageChanged -= OnLanguageChanged;
+        _reloadTimer?.Stop();
+        Watch(null);
     }
 }

@@ -1,0 +1,187 @@
+<!-- 정보 위젯 창. WPF Views/WidgetWindow.xaml을 옮긴 것이다.
+     다른 점: 글자는 모두 c:OutlinedText, 캡션은 {l:T Widget.Caption.*}, LayoutTransform은 LayoutTransformControl,
+     WPF 스타일 키는 스타일 클래스(caption, detail, value), 온도 줄과 편집 표시는 IsVisible 바인딩.
+     기본 창 스타일(Styles.axaml의 Window)의 배경·글자색·글꼴 크기는 여기서 직접 덮어쓴다. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sys="using:System"
+        xmlns:c="using:MoniMS.App.Controls"
+        xmlns:l="using:MoniMS.App.Localization"
+        xmlns:vm="using:MoniMS.App.ViewModels"
+        x:Class="MoniMS.App.Views.InfoWidgetWindow"
+        x:DataType="vm:InfoWidgetViewModel"
+        Title="MoniMS Widget"
+        WindowDecorations="None" Background="Transparent" TransparencyLevelHint="Transparent"
+        ShowInTaskbar="False" ShowActivated="False" CanResize="False" Topmost="False"
+        Width="478" Height="695"
+        FontSize="12" Foreground="{DynamicResource WidgetForeground}"
+        UseLayoutRounding="True">
+
+    <Window.Resources>
+        <!-- 아래 브러시는 코드에서 스타일(Dark/Light/Glass)에 맞게 교체된다 (InfoWidgetWindow.ApplyStyle) -->
+        <SolidColorBrush x:Key="WidgetBackground" Color="#E6141820" />
+        <SolidColorBrush x:Key="WidgetBorder" Color="#22FFFFFF" />
+        <SolidColorBrush x:Key="WidgetForeground" Color="#F1F5F9" />
+        <SolidColorBrush x:Key="WidgetSubtle" Color="#94A3B8" />
+        <SolidColorBrush x:Key="WidgetTrack" Color="#22FFFFFF" />
+        <SolidColorBrush x:Key="WidgetAccent" Color="#60A5FA" />
+        <SolidColorBrush x:Key="WidgetAccentFill" Color="#3360A5FA" />
+
+        <!-- 글자 테두리: 배경이 비칠 때만 두께가 생긴다 (ApplyStyle에서 설정) -->
+        <SolidColorBrush x:Key="WidgetOutline" Color="#CC000000" />
+        <sys:Double x:Key="WidgetOutlineThickness">0</sys:Double>
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="c|OutlinedText">
+            <Setter Property="Stroke" Value="{DynamicResource WidgetOutline}" />
+            <Setter Property="StrokeThickness" Value="{DynamicResource WidgetOutlineThickness}" />
+        </Style>
+        <!-- WPF의 Caption / Detail / Value 스타일 (Temperature는 Detail + IsVisible 바인딩) -->
+        <Style Selector="c|OutlinedText.caption">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource WidgetSubtle}" />
+        </Style>
+        <Style Selector="c|OutlinedText.detail">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="{DynamicResource WidgetSubtle}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="c|OutlinedText.value">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+    </Window.Styles>
+
+    <Window.DataTemplates>
+        <!-- 시스템 정보 -->
+        <DataTemplate DataType="vm:SystemSectionViewModel" x:DataType="vm:SystemSectionViewModel">
+            <StackPanel Margin="0,0,0,10">
+                <c:OutlinedText Text="{Binding ComputerName}" FontSize="18" FontWeight="SemiBold" />
+                <c:OutlinedText Text="{Binding Os}" Classes="detail" Margin="0,1,0,8" />
+                <Grid ColumnDefinitions="56,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                    <c:OutlinedText Grid.Row="0" Text="{l:T Widget.Caption.Build}" Classes="caption" VerticalAlignment="Center" />
+                    <c:OutlinedText Grid.Row="0" Grid.Column="1" Text="{Binding OsBuild}" Classes="value" />
+                    <c:OutlinedText Grid.Row="1" Text="{l:T Widget.Caption.Cpu}" Classes="caption" VerticalAlignment="Center" />
+                    <c:OutlinedText Grid.Row="1" Grid.Column="1" Text="{Binding Cpu}" Classes="value" ToolTip.Tip="{Binding Cpu}" />
+                    <c:OutlinedText Grid.Row="2" Text="{l:T Widget.Caption.Gpu}" Classes="caption" VerticalAlignment="Top" Margin="0,2,0,0" />
+                    <c:OutlinedText Grid.Row="2" Grid.Column="1" Text="{Binding Gpu}" Classes="value" />
+                    <c:OutlinedText Grid.Row="3" Text="{l:T Widget.Caption.Ram}" Classes="caption" VerticalAlignment="Center" />
+                    <c:OutlinedText Grid.Row="3" Grid.Column="1" Text="{Binding Ram}" Classes="value" />
+                    <c:OutlinedText Grid.Row="4" Text="{l:T Widget.Caption.Board}" Classes="caption" VerticalAlignment="Center" />
+                    <c:OutlinedText Grid.Row="4" Grid.Column="1" Text="{Binding Board}" Classes="value" />
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- CPU / 메모리 / GPU 게이지 -->
+        <DataTemplate DataType="vm:GaugeSectionViewModel" x:DataType="vm:GaugeSectionViewModel">
+            <Grid Margin="0,6" RowDefinitions="Auto,30,Auto,Auto">
+                <DockPanel>
+                    <c:OutlinedText DockPanel.Dock="Right" Text="{Binding PercentText}" FontSize="16" FontWeight="SemiBold" />
+                    <c:OutlinedText Text="{Binding Title}" Classes="caption" VerticalAlignment="Center" FontSize="12" />
+                </DockPanel>
+                <Border Grid.Row="1" Margin="0,3" BorderBrush="{DynamicResource WidgetTrack}" BorderThickness="0,0,0,1">
+                    <Viewbox Stretch="Fill">
+                        <!-- 레이아웃 반올림(올림)을 끈다: 켜면 175%에서 캔버스가 59.43 DIP이 되어 그래프가 오른쪽 끝에 못 닿는다 -->
+                        <Canvas Width="59" Height="100" ClipToBounds="True" UseLayoutRounding="False">
+                            <Polygon Points="{Binding AreaPoints}" Fill="{DynamicResource WidgetAccentFill}" />
+                            <Polyline Points="{Binding LinePoints}" Stroke="{DynamicResource WidgetAccent}"
+                                      StrokeThickness="0.9" StrokeJoin="Round" />
+                        </Canvas>
+                    </Viewbox>
+                </Border>
+                <c:OutlinedText Grid.Row="2" Text="{Binding Detail}" Classes="detail" />
+                <!-- 온도 줄: 값이 없으면 공간도 차지하지 않는다 -->
+                <c:OutlinedText Grid.Row="3" Text="{Binding TemperatureText}" Classes="detail"
+                                IsVisible="{Binding TemperatureText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </Grid>
+        </DataTemplate>
+
+        <!-- 디스크 -->
+        <DataTemplate DataType="vm:DiskSectionViewModel" x:DataType="vm:DiskSectionViewModel">
+            <StackPanel Margin="0,6">
+                <c:OutlinedText Text="{l:T Widget.Caption.Drive}" Classes="caption" FontSize="12" Margin="0,0,0,4" />
+                <ItemsControl ItemsSource="{Binding Disks}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:DiskItemViewModel" x:DataType="vm:DiskItemViewModel">
+                            <StackPanel Margin="0,2,0,5">
+                                <DockPanel>
+                                    <c:OutlinedText DockPanel.Dock="Right" Text="{Binding Text}" Classes="detail" />
+                                    <c:OutlinedText Text="{Binding Name}" Classes="value" />
+                                </DockPanel>
+                                <Border Height="5" CornerRadius="2.5" Background="{DynamicResource WidgetTrack}" Margin="0,3,0,0">
+                                    <!-- 막대는 왼쪽 끝을 기준으로 가로로 줄인다 (WPF RenderTransformOrigin="0,0.5"와 같은 상대 좌표) -->
+                                    <Border CornerRadius="2.5" Background="{DynamicResource WidgetAccent}"
+                                            HorizontalAlignment="Stretch" RenderTransformOrigin="0%,50%">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform ScaleX="{Binding Fraction}" />
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Border>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- 네트워크 -->
+        <DataTemplate DataType="vm:NetworkSectionViewModel" x:DataType="vm:NetworkSectionViewModel">
+            <StackPanel Margin="0,6">
+                <DockPanel>
+                    <c:OutlinedText DockPanel.Dock="Right" Text="{Binding Ip}" FontSize="14" FontWeight="SemiBold" />
+                    <c:OutlinedText Text="{l:T Widget.Caption.Network}" Classes="caption" FontSize="12" VerticalAlignment="Center" />
+                </DockPanel>
+                <c:OutlinedText Text="{Binding Adapter}" Classes="detail" Margin="0,2,0,4" />
+                <UniformGrid Columns="2">
+                    <StackPanel Orientation="Horizontal">
+                        <c:OutlinedText Text="↓ " Classes="value" Foreground="{DynamicResource WidgetAccent}" FontWeight="Bold" />
+                        <c:OutlinedText Text="{Binding Download}" Classes="value" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <c:OutlinedText Text="↑ " Classes="value" Foreground="{DynamicResource WidgetAccent}" FontWeight="Bold" />
+                        <c:OutlinedText Text="{Binding Upload}" Classes="value" />
+                    </StackPanel>
+                </UniformGrid>
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- 가동 시간 -->
+        <DataTemplate DataType="vm:UptimeSectionViewModel" x:DataType="vm:UptimeSectionViewModel">
+            <DockPanel Margin="0,8,0,0">
+                <c:OutlinedText DockPanel.Dock="Right" Text="{Binding Clock}" Classes="detail" />
+                <!-- WPF는 "Uptime " 뒤 공백 한 칸. 리소스 문구에는 공백이 없어서 간격으로 띄운다 -->
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                    <c:OutlinedText Text="{l:T Widget.Uptime}" Classes="detail" />
+                    <c:OutlinedText Text="{Binding Uptime}" Classes="detail" Foreground="{DynamicResource WidgetForeground}" />
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
+    </Window.DataTemplates>
+
+    <!-- Margin은 InfoWidgetWindow.CardMargin과 같게 (위젯 자석이 카드 가장자리끼리 맞춘다) -->
+    <Grid x:Name="Root" Margin="8">
+        <LayoutTransformControl>
+            <LayoutTransformControl.LayoutTransform>
+                <ScaleTransform ScaleX="{Binding ContentScale}" ScaleY="{Binding ContentScale}" />
+            </LayoutTransformControl.LayoutTransform>
+            <Border x:Name="Card" CornerRadius="14" Padding="18,16" ClipToBounds="True"
+                    Background="{DynamicResource WidgetBackground}"
+                    BorderBrush="{DynamicResource WidgetBorder}" BorderThickness="1"
+                    TextElement.Foreground="{DynamicResource WidgetForeground}">
+                <ItemsControl ItemsSource="{Binding Sections}" Focusable="False" />
+            </Border>
+        </LayoutTransformControl>
+
+        <!-- 편집 모드 표시: 테두리 + 안내 -->
+        <Border CornerRadius="14" BorderThickness="2" IsHitTestVisible="False"
+                BorderBrush="{DynamicResource WidgetAccent}" IsVisible="{Binding IsEditMode}">
+            <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,-12,0,0"
+                    Background="{DynamicResource WidgetAccent}" CornerRadius="8" Padding="10,3">
+                <TextBlock Text="{l:T Widget.EditHint}" FontSize="11" Foreground="White" />
+            </Border>
+        </Border>
+    </Grid>
+</Window>

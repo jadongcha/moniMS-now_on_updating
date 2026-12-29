@@ -6,8 +6,19 @@ Write upcoming changes under **[Unreleased]**; `release.ps1` moves them into the
 
 ## [Unreleased]
 
+### Added
+- **Language setting** in Settings → General: System, English or 한국어. The change applies right away.
+- `MoniMS --diagnose` prints the system information MoniMS reads (OS, CPU, memory, GPU, drives, network).
+
 ### Changed
 - New MoniMS logo for the app, tray and installer icons.
+- MoniMS is rebuilt on a new cross-platform UI, the first step toward Linux support. Widgets, presets and settings work as before, and your settings, presets and pictures are kept when you update.
+- MoniMS now needs only the .NET 10 Runtime instead of the .NET 10 Desktop Runtime. If it is missing, the setup installs it for you.
+- The tray menu always uses the light style.
+- PNG and BMP pictures larger than 100 megapixels can't be opened in the image widget.
+
+### Fixed
+- In the file widget, paste, New folder and drag and drop now work in an empty folder.
 
 ## [0.5.3] - 2026-10-14
 

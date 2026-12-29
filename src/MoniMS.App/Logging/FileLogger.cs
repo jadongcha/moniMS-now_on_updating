@@ -3,7 +3,9 @@ using Microsoft.Extensions.Logging;
 
 namespace MoniMS.App.Logging;
 
-/// <summary>%APPDATA%\MoniMS\logs\moniMS.log 에 기록하는 최소 파일 로거 (1MB 넘으면 교체).</summary>
+/// <summary>
+/// 데이터 폴더의 logs/moniMS.log 에 기록하는 최소 파일 로거 (1MB 넘으면 교체). WPF 앱과 같은 파일에 쓴다.
+/// </summary>
 public sealed class FileLoggerProvider : ILoggerProvider
 {
     private const long MaxBytes = 1024 * 1024;
