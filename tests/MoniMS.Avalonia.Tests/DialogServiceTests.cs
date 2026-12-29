@@ -47,6 +47,42 @@ public sealed class DialogServiceTests
     }
 
     [AvaloniaFact]
+    public void Error_owner_is_only_a_visible_manager_window()
+    {
+        // 위젯 창은 바탕화면 맨 아래에 있어서 오류 창의 소유 창이 되면 오류 창이 그 아래로 가라앉는다
+        var widget = new Window();
+        var manager = new ManagerWindow();
+        widget.Show();
+        try
+        {
+            widget.Activate();
+            Assert.Null(DialogService.PickErrorOwner([widget, manager])); // 설정 창이 닫혀 있다
+            manager.Show();
+            Assert.Same(manager, DialogService.PickErrorOwner([widget, manager]));
+            manager.WindowState = WindowState.Minimized;
+            Assert.Null(DialogService.PickErrorOwner([widget, manager])); // 최소화된 창이 가지면 오류 창도 숨는다
+        }
+        finally
+        {
+            widget.Close();
+            manager.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Ownerless_dialog_shows_in_the_taskbar_centred_on_screen()
+    {
+        // 소유 창이 없으면 다른 창 뒤에 가려져도 작업 표시줄에서 찾을 수 있어야 한다
+        var dialog = new ConfirmDialog("m", false, okOnly: true);
+        Assert.False(dialog.ShowInTaskbar);
+        var task = DialogService.ShowAsync<bool>(dialog, null, () => dialog.Result);
+        Assert.True(dialog.ShowInTaskbar);
+        Assert.Equal(WindowStartupLocation.CenterScreen, dialog.WindowStartupLocation);
+        dialog.YesButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await task;
+    }
+
+    [AvaloniaFact]
     public async Task Ownerless_confirm_returns_the_clicked_answer()
     {
         var dialog = new ConfirmDialog("q", false);

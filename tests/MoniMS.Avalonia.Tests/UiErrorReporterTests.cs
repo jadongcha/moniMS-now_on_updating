@@ -11,7 +11,7 @@ public sealed class UiErrorReporterTests
 
     private UiErrorReporter Create() => new(_dialogs, NullLogger<UiErrorReporter>.Instance);
 
-    [Fact]
+    [AvaloniaFact] // 언어를 바꾸면 살아 있는 창의 바인딩이 다시 그려지므로 UI 스레드에서 바꾼다
     public void Shows_the_message_with_the_wpf_text()
     {
         Localizer.Instance.Apply(AppLanguage.English);

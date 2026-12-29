@@ -20,7 +20,10 @@ public sealed class DialogService : IDialogService
     public async Task ShowErrorAsync(string message)
     {
         var dialog = new ConfirmDialog(message, warning: false, okOnly: true);
-        await ShowAsync(dialog, FindOwner(), () => dialog.Result);
+        var owner = Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+            ? PickErrorOwner(desktop.Windows)
+            : null;
+        await ShowAsync(dialog, owner, () => dialog.Result);
     }
 
     public Task<string?> AskTextAsync(string title, string label, string initial)
@@ -68,6 +71,9 @@ public sealed class DialogService : IDialogService
             return result();
         }
 
+        // 소유 창이 없으면 다른 창 뒤로 가려져도 찾을 수 있게 작업 표시줄에 보이고 화면 가운데에 띄운다
+        dialog.ShowInTaskbar = true;
+        dialog.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         var tcs = new TaskCompletionSource();
         dialog.Closed += (_, _) => tcs.TrySetResult();
         dialog.Show();
@@ -87,4 +93,11 @@ public sealed class DialogService : IDialogService
         windows.FirstOrDefault(w => w.IsActive && w.IsVisible)
         ?? (main is { IsVisible: true } ? main : null)
         ?? windows.FirstOrDefault(w => w.IsVisible);
+
+    /// <summary>
+    /// 오류 창의 소유 창: 보이고 최소화되지 않은 설정 창만. 위젯 창은 바탕화면 맨 아래에 있어서 소유 창이 되면
+    /// 모달 오류 창이 그 아래로 가라앉아 닫을 수 없다. 없으면 소유 창 없이 띄운다.
+    /// </summary>
+    internal static Window? PickErrorOwner(IReadOnlyList<Window> windows) =>
+        windows.FirstOrDefault(w => w is ManagerWindow { IsVisible: true } && w.WindowState != WindowState.Minimized);
 }
