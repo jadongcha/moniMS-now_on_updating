@@ -342,7 +342,8 @@ WPF와 일부러 다르게 한 점
 - 프리셋 적용·이름 바꾸기·덮어쓰기 뒤 목록을 다시 읽을 때 미리보기가 두 번 만들어져 그림이 잠깐 깜박인다
 - GIF의 논리 화면이 아주 크면 합성용 캔버스가 원래 크기로 만들어진다 (상한 밖, 이전부터 있던 것)
 - `DialogServiceTests.OkOnly_dialog_hides_no`가 대화상자를 닫지 않는다
-- 세션 3에서 넘긴 것 중 남은 것: 도구 모음 단추 폭 2 DIP, `.resx` 줄 끝 시험(`.gitattributes`), `Info`·`Image` 컨트롤러를 `WidgetControllerBase`로 옮길지
+- 세션 3에서 넘긴 것 중 남은 것: 도구 모음 단추 폭 2 DIP, `Info`·`Image` 컨트롤러를 `WidgetControllerBase`로 옮길지
+- `.resx` 줄 끝 시험: GitHub CI(Windows, CRLF로 받음)에서 실제로 실패해서 고쳤다. `.gitattributes`가 `*.resx`를 어디서든 LF로 받게 한다. CRLF로 받은 복사본에서 Core 241, Platform.Windows 127, Platform.Linux 134, Avalonia 477 모두 통과
 - 작은 정리 거리는 `.superpowers/sdd/2026-11-16-phase3-session4a-tray-preview/progress.md`의 "minor (deferred)"에 있다 (트레이 Win32 호출 로그, `NIN_KEYSELECT`, DPI 변경 뒤 아이콘 크기, `Stop` 두 번 호출 대비 등)
 
 ### Phase 4. 리눅스 위젯 창 (바탕화면 고정·클릭 통과)
