@@ -29,6 +29,9 @@ public sealed class ImageLoader(IFallbackImageDecoder fallback, ILogger<ImageLoa
 
     private static readonly Vector Dpi = new(96, 96);
 
+    /// <summary>한 번에 디코딩할 수 있는 최대 화소 수. 넘으면 픽셀을 만들기 전에 거절한다.</summary>
+    internal long MaxDecodePixels { get; init; } = 100_000_000;
+
     /// <summary>
     /// 화면에 보일 크기(픽셀, 회전 반영). 머리말만 읽어서 빠르다. GIF는 논리 화면 크기. 이미지가 아니면 null.
     /// </summary>
@@ -71,10 +74,9 @@ public sealed class ImageLoader(IFallbackImageDecoder fallback, ILogger<ImageLoa
             using var codec = SKCodec.Create(data);
             if (codec is not null && codec.FrameCount > 1)
                 return LoadAnimation(codec) ?? Fail<LoadedImage>(path, "damaged file");
-            var still = codec is null ? FromFallback(bytes, MaxSide) : DecodeStill(codec, MaxSide);
-            return still is null
-                ? Fail<LoadedImage>(path, codec is null ? "unsupported or damaged file" : "damaged file")
-                : new LoadedImage([still], [TimeSpan.Zero]);
+            var failure = "unsupported or damaged file";
+            var still = codec is null ? FromFallback(bytes, MaxSide) : DecodeStill(codec, MaxSide, out failure);
+            return still is null ? Fail<LoadedImage>(path, failure) : new LoadedImage([still], [TimeSpan.Zero]);
         }
         catch (Exception ex)
         {
@@ -90,8 +92,9 @@ public sealed class ImageLoader(IFallbackImageDecoder fallback, ILogger<ImageLoa
             var bytes = File.ReadAllBytes(path);
             using var data = SKData.CreateCopy(bytes);
             using var codec = SKCodec.Create(data);
-            var still = codec is null ? FromFallback(bytes, maxSide) : DecodeStill(codec, maxSide);
-            return still ?? Fail<Bitmap>(path, codec is null ? "unsupported or damaged file" : "damaged file");
+            var failure = "unsupported or damaged file";
+            var still = codec is null ? FromFallback(bytes, maxSide) : DecodeStill(codec, maxSide, out failure);
+            return still ?? Fail<Bitmap>(path, failure);
         }
         catch (Exception ex)
         {
@@ -134,9 +137,13 @@ public sealed class ImageLoader(IFallbackImageDecoder fallback, ILogger<ImageLoa
 
     // ---------------- 정지 이미지 ----------------
 
-    /// <summary>첫 프레임을 디코딩해서 최대 변 maxSide 이하로 줄이고 EXIF 회전을 반영한다. 실패하면 null.</summary>
-    private static Bitmap? DecodeStill(SKCodec codec, int maxSide)
+    /// <summary>
+    /// 첫 프레임을 디코딩해서 최대 변 maxSide 이하로 줄이고 EXIF 회전을 반영한다.
+    /// 실패하면 null이고 failure에 로그에 남길 사유가 들어간다.
+    /// </summary>
+    private Bitmap? DecodeStill(SKCodec codec, int maxSide, out string failure)
     {
+        failure = "damaged file";
         var (width, height) = (codec.Info.Width, codec.Info.Height);
         if (width <= 0 || height <= 0)
             return null;
@@ -158,6 +165,13 @@ public sealed class ImageLoader(IFallbackImageDecoder fallback, ILogger<ImageLoa
                     break;
                 }
             }
+        }
+
+        // 디코딩할 때 못 줄이는 형식(PNG 등)은 원래 크기 그대로라 너무 크면 메모리를 잡기 전에 거절한다
+        if ((long)target.Width * target.Height > MaxDecodePixels)
+        {
+            failure = $"image too large ({target.Width}x{target.Height})";
+            return null;
         }
 
         var info = new SKImageInfo(target.Width, target.Height, SKColorType.Bgra8888, SKAlphaType.Premul);

@@ -366,6 +366,47 @@ public sealed class ImageLoaderTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Png_over_the_pixel_cap_is_refused()
+    {
+        var loader = new ImageLoader(_fallback, _log) { MaxDecodePixels = 1_000_000 };
+        var path = _images.Png(1200, 1000, SKColors.Blue);
+
+        Assert.Null(loader.Load(path));
+        Assert.Null(loader.LoadThumbnail(path, 640));
+
+        // 사유는 한 번씩만 남고, 대체 디코더로 넘기지 않는다
+        Assert.Equal(2, _log.Warnings);
+        Assert.All(_log.Entries, e => Assert.Contains("image too large (1200x1000)", e.Message, StringComparison.Ordinal));
+        Assert.Empty(_fallback.Calls);
+    }
+
+    [AvaloniaFact]
+    public void Png_under_the_cap_loads()
+    {
+        var loader = new ImageLoader(_fallback, _log) { MaxDecodePixels = 1_000_000 };
+        var path = _images.Png(1000, 1000, SKColors.Blue);
+
+        using var image = loader.Load(path);
+        using var thumbnail = loader.LoadThumbnail(path, 640);
+
+        Assert.NotNull(image);
+        Assert.NotNull(thumbnail);
+        Assert.Equal(0, _log.Warnings);
+    }
+
+    [AvaloniaFact]
+    public void Jpeg_over_the_cap_loads_by_decoding_smaller()
+    {
+        var loader = new ImageLoader(_fallback, _log) { MaxDecodePixels = 5_000_000 };
+        var path = _images.Jpeg(2400, 2400, 1);
+
+        using var image = loader.Load(path);
+
+        Assert.NotNull(image);
+        Assert.Equal(new PixelSize(2048, 2048), Size(image.First));
+    }
+
+    [AvaloniaFact]
     public async Task File_is_not_locked_after_loading()
     {
         var path = _images.Png(30, 20, SKColors.Blue);
