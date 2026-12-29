@@ -10,9 +10,18 @@
     <ApplicationIcon>Assets\moniMS.ico</ApplicationIcon>
     <!-- Avalonia 12의 기본값. XAML마다 x:DataType이 필요하다 -->
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <!-- 배포(dotnet publish -r win-x64) 때 미리 컴파일해 둔다 (WPF 앱과 같음) -->
+    <!-- 배포(dotnet publish -r win-x64) 때 미리 컴파일해 둔다 -->
     <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
+  <!--
+    배포본에는 디버그 기호(.pdb)를 넣지 않는다. 약 100MB이고 대부분 SkiaSharp·HarfBuzz 패키지의 네이티브 .pdb라서
+    DebugType으로는 빠지지 않는다. 빌드 폴더(bin)의 .pdb는 그대로 둔다.
+  -->
+  <Target Name="ExcludeSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <!-- 업데이트 확인용 저장소 주소를 실행 파일에 기록 -->
     <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />
