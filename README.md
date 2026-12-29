@@ -9,7 +9,7 @@
 Get **`MoniMS-win-Setup.exe`** from the [latest release](../../releases/latest) and run it.
 
 - **Install:** takes a few seconds, needs no administrator rights, and adds MoniMS to the Start menu.
-- **.NET 10:** if the .NET 10 Desktop Runtime is missing, the setup installs it for you.
+- **.NET 10:** if the .NET 10 Runtime is missing, the setup installs it for you.
 - **Updates:** MoniMS updates itself. You get a notification when a new version is out.
 
 > **"Windows protected your PC"?** MoniMS is not code-signed yet, so SmartScreen may warn you the first time. Click **More info → Run anyway**.
@@ -69,6 +69,7 @@ Save your whole desktop look and switch between looks in one click.
 - **Moving widgets:** turn on **Edit widgets** in the tray menu and drag. A widget snaps into place near another widget: beside it with a small gap and the top or bottom edges lined up, or below it with the left or right edges lined up. It also keeps a neat margin from the screen edges. Drag a little further to pull it away.
 - **Settings window:** has a light/dark switch in the top-right corner.
 - **Start with Windows:** turn it on in **Settings → General**.
+- **Language:** choose System, English or 한국어 in **Settings → General**. The change applies right away.
 
 ## Your data & privacy
 
