@@ -1,0 +1,463 @@
+<!-- 공통 스타일. WPF 앱의 Themes/Styles.xaml을 옮긴 것이다 (크기, 여백, 모서리, 색 토큰, 비활성 0.45, 스위치 0.15초는 같은 값).
+     색은 Tokens.axaml의 토큰을 DynamicResource로 쓴다.
+     WPF의 Style x:Key 는 스타일 클래스(Classes="...")로, 트리거는 의사 클래스(:pointerover, :checked ...)로 바꿨다.
+     주의: 템플릿 안에 값을 직접 쓰면(리터럴) 스타일로 못 바꾸므로, 상태에 따라 바뀌는 값은 스타일 쪽에 둔다. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Styles.Resources>
+        <!-- 스크롤바 템플릿: 세로/가로가 같다 (방향은 TemplateBinding) -->
+        <ControlTemplate x:Key="ThinScrollBarTemplate" TargetType="ScrollBar">
+            <Border Background="{TemplateBinding Background}" CornerRadius="4">
+                <Track Name="PART_Track"
+                       Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                       Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}"
+                       Orientation="{TemplateBinding Orientation}">
+                    <Track.DecreaseButton>
+                        <RepeatButton Name="PART_PageUpButton" Focusable="False" IsTabStop="False">
+                            <RepeatButton.Template>
+                                <ControlTemplate><Border Background="Transparent" /></ControlTemplate>
+                            </RepeatButton.Template>
+                        </RepeatButton>
+                    </Track.DecreaseButton>
+                    <Thumb Name="Thumb">
+                        <Thumb.Template>
+                            <ControlTemplate><Border Name="Bar" CornerRadius="4" /></ControlTemplate>
+                        </Thumb.Template>
+                    </Thumb>
+                    <Track.IncreaseButton>
+                        <RepeatButton Name="PART_PageDownButton" Focusable="False" IsTabStop="False">
+                            <RepeatButton.Template>
+                                <ControlTemplate><Border Background="Transparent" /></ControlTemplate>
+                            </RepeatButton.Template>
+                        </RepeatButton>
+                    </Track.IncreaseButton>
+                </Track>
+            </Border>
+        </ControlTemplate>
+    </Styles.Resources>
+
+    <!-- 창: WPF의 AppWindow (글꼴은 Program.FontOptions가 정한 기본 글꼴을 쓴다) -->
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="UseLayoutRounding" Value="True" />
+    </Style>
+
+    <!-- 글자 -->
+    <Style Selector="TextBlock.title">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.section-title">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="TextBlock.hint">
+        <Setter Property="Foreground" Value="{DynamicResource SubtleTextBrush}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- 카드 -->
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+
+    <!-- 버튼 -->
+    <Style Selector="Button">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="Button">
+                <Border Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                    <ContentPresenter Name="Content" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button:pointerover /template/ Border#Bd">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="Button:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- 주 버튼: WPF의 PrimaryButton (테두리 없음) -->
+    <Style Selector="Button.primary">
+        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ Border#Bd">
+        <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+    </Style>
+
+    <!-- 위험 버튼: WPF의 DangerButton -->
+    <Style Selector="Button.danger">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <!-- 텍스트 상자 -->
+    <Style Selector="TextBox">
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="TextBox">
+                <Border Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                    <ScrollViewer Name="PART_ScrollViewer" Margin="{TemplateBinding Padding}" Focusable="False"
+                                  HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden">
+                        <Panel VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                            <TextBlock Name="PART_Watermark" Text="{TemplateBinding Watermark}" Opacity="0.5"
+                                       IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}"
+                                       TextAlignment="{TemplateBinding TextAlignment}" TextWrapping="{TemplateBinding TextWrapping}" />
+                            <TextPresenter Name="PART_TextPresenter"
+                                           Text="{TemplateBinding Text, Mode=TwoWay}"
+                                           CaretIndex="{TemplateBinding CaretIndex}"
+                                           SelectionStart="{TemplateBinding SelectionStart}"
+                                           SelectionEnd="{TemplateBinding SelectionEnd}"
+                                           TextAlignment="{TemplateBinding TextAlignment}"
+                                           TextWrapping="{TemplateBinding TextWrapping}"
+                                           PasswordChar="{TemplateBinding PasswordChar}"
+                                           RevealPassword="{TemplateBinding RevealPassword}"
+                                           SelectionBrush="{TemplateBinding SelectionBrush}"
+                                           SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                                           CaretBrush="{TemplateBinding CaretBrush}" />
+                        </Panel>
+                    </ScrollViewer>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TextBox:pointerover /template/ Border#Bd">
+        <Setter Property="BorderBrush" Value="{DynamicResource StrongStrokeBrush}" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#Bd">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <!-- 체크박스: 둥근 사각형 + 체크 표시 -->
+    <Style Selector="CheckBox">
+        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <!-- 글자색은 템플릿 안에서 TextBrush로 직접 정한다: Fluent가 상태(:unchecked, :pointerover 등)마다 CheckBox의 Foreground를 덮어써서 -->
+        <Setter Property="Template">
+            <ControlTemplate TargetType="CheckBox">
+                <StackPanel Orientation="Horizontal" Background="Transparent">
+                    <Border Name="Box" Width="18" Height="18" CornerRadius="4" BorderThickness="1" VerticalAlignment="Center">
+                        <Path Name="Mark" Data="M 3.5,9 L 7.5,13 L 14.5,5" StrokeThickness="2"
+                              StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    </Border>
+                    <ContentPresenter Name="Content" Margin="8,0,0,0" VerticalAlignment="Center"
+                                      Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Foreground="{DynamicResource TextBrush}"
+                                      RecognizesAccessKey="True" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CheckBox /template/ Border#Box">
+        <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource StrongStrokeBrush}" />
+    </Style>
+    <Style Selector="CheckBox /template/ Path#Mark">
+        <Setter Property="Stroke" Value="{DynamicResource OnAccentBrush}" />
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="CheckBox:pointerover /template/ Border#Box">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Border#Box">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Path#Mark">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="CheckBox:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+
+    <!-- 토글 스위치 (다크 모드 전환 등): ToggleButton에 Classes="toggle-switch" -->
+    <Style Selector="ToggleButton.toggle-switch">
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="ToggleButton">
+                <Grid Width="44" Height="24" Background="Transparent">
+                    <Border Name="Track" CornerRadius="12" />
+                    <Ellipse Name="Thumb" Width="18" Height="18" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ToggleButton.toggle-switch /template/ Border#Track">
+        <Setter Property="Background" Value="{DynamicResource SwitchOffBrush}" />
+    </Style>
+    <!-- 손잡이 이동: 0.15초 -->
+    <Style Selector="ToggleButton.toggle-switch /template/ Ellipse#Thumb">
+        <Setter Property="RenderTransform" Value="translateX(0px)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="ToggleButton.toggle-switch:checked /template/ Border#Track">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.toggle-switch:checked /template/ Ellipse#Thumb">
+        <Setter Property="RenderTransform" Value="translateX(20px)" />
+    </Style>
+
+    <!-- 콤보박스: 기본 템플릿은 다크 모드에서 흰색으로 남아서 직접 그린다 -->
+    <Style Selector="ComboBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="ComboBox">
+                <Grid>
+                    <Border Name="Bd" Background="{DynamicResource InputBrush}" BorderThickness="1" CornerRadius="6">
+                        <Path HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
+                              Data="M 0,0 L 4,4 L 8,0" Stroke="{DynamicResource SubtleTextBrush}" StrokeThickness="1.5" />
+                    </Border>
+                    <ContentPresenter Name="Selected" Margin="10,0,28,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                      Content="{TemplateBinding SelectionBoxItem}"
+                                      ContentTemplate="{TemplateBinding ItemTemplate}"
+                                      Foreground="{TemplateBinding Foreground}" />
+                    <Popup Name="PART_Popup" x:CompileBindings="False"
+                           IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}"
+                           PlacementTarget="Bd" Placement="Bottom"
+                           MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                           MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}"
+                           IsLightDismissEnabled="True" InheritsTransform="True">
+                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="4" Margin="0,4,0,0">
+                            <ScrollViewer>
+                                <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                            </ScrollViewer>
+                        </Border>
+                    </Popup>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ComboBox /template/ Border#Bd">
+        <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
+    </Style>
+    <Style Selector="ComboBox:pointerover /template/ Border#Bd">
+        <Setter Property="BorderBrush" Value="{DynamicResource StrongStrokeBrush}" />
+    </Style>
+    <Style Selector="ComboBox:dropdownopen /template/ Border#Bd">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <Style Selector="ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="ComboBoxItem">
+                <Border Name="Bd" Padding="10,6" CornerRadius="4" Background="{TemplateBinding Background}">
+                    <ContentPresenter Name="Content" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ Border#Bd">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ Border#Bd">
+        <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+    </Style>
+
+    <!-- 탭 -->
+    <Style Selector="TabItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="TabItem">
+                <Border Name="Bd" Padding="16,8" Margin="0,0,4,0" CornerRadius="6" Background="{TemplateBinding Background}">
+                    <ContentPresenter Name="Content" Content="{TemplateBinding Header}"
+                                      ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                      Foreground="{TemplateBinding Foreground}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="TabItem:selected">
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TabItem:selected /template/ Border#Bd">
+        <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+    </Style>
+
+    <Style Selector="TabControl">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0,12,0,0" />
+    </Style>
+    <!-- 탭 내용의 기본 글자색은 강조색 (WPF와 같다). Foreground를 직접 정한 컨트롤(버튼, 체크박스, 입력칸, 목록, 힌트 등)은 자기 색을 쓴다 -->
+    <Style Selector="TabControl /template/ ContentPresenter#PART_SelectedContentHost">
+        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <!-- 리스트: WPF의 CleanListItem. ListBox 전체에 기본으로 적용되고, Classes="clean"으로 명시해도 같다 -->
+    <Style Selector="ListBox">
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="ListBoxItem">
+                <Border Name="Bd" Padding="12,10,12,12" Margin="0,2" CornerRadius="6" Background="{TemplateBinding Background}">
+                    <ContentPresenter Name="Content" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                      Foreground="{TemplateBinding Foreground}"
+                                      HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBoxItem:pointerover /template/ Border#Bd">
+        <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ Border#Bd">
+        <Setter Property="Background" Value="{DynamicResource SelectedBrush}" />
+    </Style>
+
+    <!-- 스크롤바: 얇고 둥근 막대(8 px), 화살표 없음, 테마 색 사용 -->
+    <Style Selector="ScrollBar">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="AllowAutoHide" Value="False" />
+    </Style>
+    <!-- Fluent의 스크롤바 템플릿이 :vertical/:horizontal 안에서 정해지므로 같은 선택자로 덮어쓴다 -->
+    <Style Selector="ScrollBar:vertical">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="MinWidth" Value="8" />
+        <Setter Property="Template" Value="{StaticResource ThinScrollBarTemplate}" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb#Thumb">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="ScrollBar:vertical /template/ Track#PART_Track">
+        <Setter Property="IsDirectionReversed" Value="True" />
+    </Style>
+    <Style Selector="ScrollBar:vertical /template/ Thumb#Thumb">
+        <Setter Property="MinHeight" Value="24" />
+    </Style>
+    <Style Selector="ScrollBar:horizontal">
+        <Setter Property="Height" Value="8" />
+        <Setter Property="MinHeight" Value="8" />
+        <Setter Property="Template" Value="{StaticResource ThinScrollBarTemplate}" />
+    </Style>
+    <Style Selector="ScrollBar:horizontal /template/ Thumb#Thumb">
+        <Setter Property="MinWidth" Value="24" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb#Thumb /template/ Border#Bar">
+        <Setter Property="Background" Value="{DynamicResource StrongStrokeBrush}" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb#Thumb:pointerover /template/ Border#Bar">
+        <Setter Property="Background" Value="{DynamicResource SubtleTextBrush}" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb#Thumb:pressed /template/ Border#Bar">
+        <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <!-- 슬라이더: WPF 기본 모양. 얇은 회색 줄 + 세로로 긴 직사각형 손잡이(11 x 18), 전체 높이 22.
+         Fluent의 템플릿이 :horizontal 안에서 정해지므로 같은 선택자로 덮어쓴다 -->
+    <Style Selector="Slider:horizontal">
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Height" Value="22" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="Slider">
+                <Grid Background="Transparent">
+                    <Border Name="TrackLine" Height="4" CornerRadius="2" VerticalAlignment="Center" />
+                    <Track Name="PART_Track"
+                           Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                           Value="{TemplateBinding Value, Mode=TwoWay}" IsDirectionReversed="{TemplateBinding IsDirectionReversed}"
+                           Orientation="Horizontal">
+                        <Track.DecreaseButton>
+                            <RepeatButton Name="PART_DecreaseButton" Focusable="False" IsTabStop="False">
+                                <RepeatButton.Template>
+                                    <ControlTemplate><Border Background="Transparent" /></ControlTemplate>
+                                </RepeatButton.Template>
+                            </RepeatButton>
+                        </Track.DecreaseButton>
+                        <Thumb Name="Thumb" Width="11" Height="18">
+                            <Thumb.Template>
+                                <ControlTemplate><Border Name="Knob" CornerRadius="2" BorderThickness="1" /></ControlTemplate>
+                            </Thumb.Template>
+                        </Thumb>
+                        <Track.IncreaseButton>
+                            <RepeatButton Name="PART_IncreaseButton" Focusable="False" IsTabStop="False">
+                                <RepeatButton.Template>
+                                    <ControlTemplate><Border Background="Transparent" /></ControlTemplate>
+                                </RepeatButton.Template>
+                            </RepeatButton>
+                        </Track.IncreaseButton>
+                    </Track>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Slider /template/ Border#TrackLine">
+        <Setter Property="Background" Value="{DynamicResource StrongStrokeBrush}" />
+    </Style>
+    <Style Selector="Slider /template/ Thumb#Thumb /template/ Border#Knob">
+        <Setter Property="Background" Value="{DynamicResource InputBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource StrongStrokeBrush}" />
+    </Style>
+    <Style Selector="Slider /template/ Thumb#Thumb:pointerover /template/ Border#Knob">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Slider /template/ Thumb#Thumb:pressed /template/ Border#Knob">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Slider:disabled">
+        <Setter Property="Opacity" Value="0.45" />
+    </Style>
+</Styles>

@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Common.Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Common.No" xml:space="preserve"><value>No</value></data>
+  <data name="Manager.Title" xml:space="preserve"><value>MoniMS Settings</value></data>
+  <data name="Uptime.Day.One" xml:space="preserve"><value>{0} day</value></data>
+  <data name="Uptime.Day.Other" xml:space="preserve"><value>{0} days</value></data>
+  <data name="Uptime.Hour.One" xml:space="preserve"><value>{0} hour</value></data>
+  <data name="Uptime.Hour.Other" xml:space="preserve"><value>{0} hours</value></data>
+  <data name="Uptime.Minute.One" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Uptime.Minute.Other" xml:space="preserve"><value>{0} mins</value></data>
+  <data name="Widget.TemperatureLine" xml:space="preserve"><value>Temp {0}</value></data>
+  <data name="Preset.Part.Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Preset.Part.Wallpaper" xml:space="preserve"><value>Wallpaper</value></data>
+  <data name="Preset.Part.IconLayout" xml:space="preserve"><value>Icon layout</value></data>
+  <data name="Preset.Part.Widget" xml:space="preserve"><value>Widget</value></data>
+  <data name="Preset.Part.ImageWidget" xml:space="preserve"><value>Image widget</value></data>
+  <data name="Preset.Part.FileWidget" xml:space="preserve"><value>File widget</value></data>
+  <data name="Preset.Part.MediaWidget" xml:space="preserve"><value>Media widget</value></data>
+  <data name="Preset.Failed" xml:space="preserve"><value>{0} failed: {1}</value></data>
+  <data name="Preset.AutoArrange" xml:space="preserve"><value>'Auto arrange icons' is on, so icon positions may not stick.</value></data>
+  <data name="Preset.MissingIcons" xml:space="preserve"><value>{0} icon(s) from the preset are no longer on the desktop (deleted or renamed). Presets restore positions only, so deleted files are not recreated.</value></data>
+  <data name="Preset.MissingFolders" xml:space="preserve"><value>File widget: {0} folder(s) from the preset can't be found. They stay in the list in case they come back (for example a USB drive).</value></data>
+  <data name="Preset.ImageMissing" xml:space="preserve"><value>Image widget: the saved image is missing from the preset, so the image widget was hidden.</value></data>
+  <data name="File.NewFolder" xml:space="preserve"><value>New folder</value></data>
+  <data name="File.Error.Empty" xml:space="preserve"><value>You must type a file name.</value></data>
+  <data name="File.Error.InvalidChars" xml:space="preserve"><value>A file name can't contain any of the following characters: \ / : * ? " &lt; &gt; |</value></data>
+  <data name="File.Error.Reserved" xml:space="preserve"><value>'{0}' is a name reserved by Windows.</value></data>
+  <data name="File.Error.TooLong" xml:space="preserve"><value>The file name is too long.</value></data>
+  <data name="File.Error.Exists" xml:space="preserve"><value>There is already a file or folder named '{0}' here.</value></data>
+  <data name="File.Error.InUse" xml:space="preserve"><value>The file is open in another program. Close it and try again.</value></data>
+  <data name="File.Error.RenameDenied" xml:space="preserve"><value>You don't have permission to rename this item.</value></data>
+  <data name="File.Error.Gone" xml:space="preserve"><value>The item no longer exists.</value></data>
+  <data name="File.Error.ClipboardBusy" xml:space="preserve"><value>The clipboard is in use by another program. Try again.</value></data>
+  <data name="File.Status.One" xml:space="preserve"><value>1 item</value></data>
+  <data name="File.Status.Many" xml:space="preserve"><value>{0} items</value></data>
+  <data name="File.Status.SelectedOne" xml:space="preserve"><value>1 item selected</value></data>
+  <data name="File.Status.SelectedMany" xml:space="preserve"><value>{0} items selected</value></data>
+  <data name="File.Message.Denied" xml:space="preserve"><value>You don't have permission to open this folder.</value></data>
+  <data name="File.Message.NotFound" xml:space="preserve"><value>This folder can't be found. It may have been moved, renamed or deleted, or it's on a drive that isn't connected.</value></data>
+  <data name="File.Message.Empty" xml:space="preserve"><value>This folder is empty.</value></data>
+  <data name="File.Error.BadPath" xml:space="preserve"><value>'{0}' is not a valid folder path.</value></data>
+  <data name="Dialog.Title" xml:space="preserve"><value>MoniMS</value></data>
+  <data name="Dialog.Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Dialog.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Dialog.AllFiles" xml:space="preserve"><value>All files</value></data>
+  <data name="Image.Pick.Title" xml:space="preserve"><value>Choose a picture or GIF</value></data>
+  <data name="Image.Pick.Filter" xml:space="preserve"><value>Pictures and GIFs</value></data>
+  <data name="Folders.Pick.Title" xml:space="preserve"><value>Choose folders to show in the file widget</value></data>
+  <data name="Image.Error.Unreadable" xml:space="preserve"><value>'{0}' is not an image MoniMS can open.</value></data>
+  <data name="Language.System" xml:space="preserve"><value>System</value></data>
+  <data name="Language.English" xml:space="preserve"><value>English</value></data>
+  <data name="Language.Korean" xml:space="preserve"><value>한국어</value></data>
+  <data name="Section.System" xml:space="preserve"><value>System info (OS · CPU · GPU · RAM · board)</value></data>
+  <data name="Section.Cpu" xml:space="preserve"><value>CPU usage</value></data>
+  <data name="Section.Memory" xml:space="preserve"><value>Memory usage</value></data>
+  <data name="Section.Gpu" xml:space="preserve"><value>GPU usage</value></data>
+  <data name="Section.Disk" xml:space="preserve"><value>Drives</value></data>
+  <data name="Section.Network" xml:space="preserve"><value>Network (IP · speed)</value></data>
+  <data name="Section.Uptime" xml:space="preserve"><value>Uptime · clock</value></data>
+  <data name="Preset.Status.SelectAtLeastOne" xml:space="preserve"><value>Select at least one item to save.</value></data>
+  <data name="Preset.Status.Saved" xml:space="preserve"><value>Saved '{0}'</value></data>
+  <data name="Preset.Status.Applying" xml:space="preserve"><value>Applying '{0}'...</value></data>
+  <data name="Preset.Status.Applied" xml:space="preserve"><value>Applied '{0}'</value></data>
+  <data name="Preset.Status.Overwrote" xml:space="preserve"><value>Overwrote '{0}'</value></data>
+  <data name="Preset.Status.Busy" xml:space="preserve"><value>Another preset is still being applied.</value></data>
+  <data name="Preset.Status.Error" xml:space="preserve"><value>Error: {0}</value></data>
+  <data name="Preset.DefaultName" xml:space="preserve"><value>Preset {0}</value></data>
+  <data name="Preset.Overwrite.Confirm" xml:space="preserve"><value>Overwrite '{0}' with the current desktop?</value></data>
+  <data name="Preset.Delete.Confirm" xml:space="preserve"><value>Delete preset '{0}'?
+Its saved wallpaper copies will be deleted too.</value></data>
+  <data name="Preset.Rename.Title" xml:space="preserve"><value>Rename preset</value></data>
+  <data name="Preset.Rename.Label" xml:space="preserve"><value>New name</value></data>
+  <data name="Update.Idle.Supported" xml:space="preserve"><value>Updates are downloaded from GitHub Releases.</value></data>
+  <data name="Update.Idle.Unsupported" xml:space="preserve"><value>Automatic updates work when MoniMS is installed with the setup program.</value></data>
+  <data name="Update.Checking" xml:space="preserve"><value>Checking...</value></data>
+  <data name="Update.Latest" xml:space="preserve"><value>You have the latest version ({0}).</value></data>
+  <data name="Update.Available" xml:space="preserve"><value>Version {0} is available.</value></data>
+  <data name="Update.CheckFailed" xml:space="preserve"><value>Update check failed: {0}</value></data>
+  <data name="Update.Downloading" xml:space="preserve"><value>Downloading... {0}%</value></data>
+  <data name="Update.Restarting" xml:space="preserve"><value>Restarting to finish the update...</value></data>
+  <data name="Update.Failed" xml:space="preserve"><value>Update failed: {0}</value></data>
+  <data name="Color.Choose" xml:space="preserve"><value>Choose {0}</value></data>
+  <data name="Color.Name.Graph" xml:space="preserve"><value>graph color</value></data>
+  <data name="Color.Name.Button" xml:space="preserve"><value>button color</value></data>
+  <data name="Color.WindowsAccent" xml:space="preserve"><value>Windows accent</value></data>
+  <data name="Color.Custom" xml:space="preserve"><value>Custom · {0}</value></data>
+  <data name="Image.Error.CopyFailed" xml:space="preserve"><value>Could not copy the image: {0}</value></data>
+  <data name="Media.Target.App" xml:space="preserve"><value>The app that's playing</value></data>
+  <data name="Media.Target.System" xml:space="preserve"><value>Windows volume</value></data>
+  <data name="Media.Players.Unavailable" xml:space="preserve"><value>Windows media controls aren't available on this PC.</value></data>
+  <data name="Media.Players.None" xml:space="preserve"><value>None right now. Start playing something in Spotify, YouTube or YouTube Music.</value></data>
+  <data name="Media.Players.Playing" xml:space="preserve"><value>playing</value></data>
+  <data name="Media.Players.Paused" xml:space="preserve"><value>paused</value></data>
+  <data name="Media.Players.Line" xml:space="preserve"><value>• {0}: {1}</value></data>
+  <data name="Media.Players.LineSong" xml:space="preserve"><value>• {0}: {1} · {2}</value></data>
+  <data name="Folder.NotAvailable" xml:space="preserve"><value>(not available)</value></data>
+  <data name="Font.BuiltIn" xml:space="preserve"><value>JetBrains Mono (built-in)</value></data>
+  <data name="Manager.Theme.Tip" xml:space="preserve"><value>Light / Dark mode</value></data>
+  <data name="Manager.Theme.Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Manager.Theme.Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Tab.Presets" xml:space="preserve"><value>Presets</value></data>
+  <data name="Tab.InfoWidget" xml:space="preserve"><value>Info widget</value></data>
+  <data name="Tab.ImageWidget" xml:space="preserve"><value>Image widget</value></data>
+  <data name="Tab.FileWidget" xml:space="preserve"><value>File widget</value></data>
+  <data name="Tab.MediaWidget" xml:space="preserve"><value>Media widget</value></data>
+  <data name="Tab.General" xml:space="preserve"><value>General</value></data>
+  <data name="Presets.SaveCurrent" xml:space="preserve"><value>＋ Save current desktop</value></data>
+  <data name="Presets.Active" xml:space="preserve"><value>ACTIVE</value></data>
+  <data name="Presets.Empty" xml:space="preserve"><value>No presets yet.
+Save your current desktop on the right.</value></data>
+  <data name="Presets.Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Presets.Overwrite" xml:space="preserve"><value>Overwrite</value></data>
+  <data name="Presets.Overwrite.Tip" xml:space="preserve"><value>Overwrite the selected preset with the current desktop</value></data>
+  <data name="Presets.Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Presets.Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Presets.Summary.Hint" xml:space="preserve"><value>Double-click or press Apply to load. Icons show saved positions only; deleted files are not recreated.</value></data>
+  <data name="Presets.Save.Title" xml:space="preserve"><value>Save current desktop</value></data>
+  <data name="Presets.Name.Tip" xml:space="preserve"><value>Leave empty to name it by date</value></data>
+  <data name="Presets.Include" xml:space="preserve"><value>Include</value></data>
+  <data name="Presets.Include.Wallpaper" xml:space="preserve"><value>Wallpaper (per monitor)</value></data>
+  <data name="Presets.Include.Theme" xml:space="preserve"><value>Theme (dark/light · accent color)</value></data>
+  <data name="Presets.Include.Icons" xml:space="preserve"><value>Desktop icon layout</value></data>
+  <data name="Presets.Include.Widget" xml:space="preserve"><value>Info widget layout</value></data>
+  <data name="Presets.Include.ImageWidget" xml:space="preserve"><value>Image widget (picture · position · size)</value></data>
+  <data name="Presets.Include.FileWidget" xml:space="preserve"><value>File widget (folders · position · size)</value></data>
+  <data name="Presets.Include.MediaWidget" xml:space="preserve"><value>Media widget (position · size · style)</value></data>
+  <data name="Presets.SaveNew" xml:space="preserve"><value>Save as new preset</value></data>
+  <data name="Presets.Save.Hint" xml:space="preserve"><value>Overwrite keeps the items a preset already has (older presets get the newer widgets added). For icon layouts, turn off desktop right-click → View → 'Auto arrange icons'.</value></data>
+  <data name="Presets.IconWarning.Title" xml:space="preserve"><value>⚠ Icon layout saves positions only</value></data>
+  <data name="Presets.IconWarning.Text" xml:space="preserve"><value>Files, apps or shortcuts you delete from the desktop are NOT recreated when you load a preset. Their spot just stays empty.</value></data>
+  <data name="Common.Display" xml:space="preserve"><value>Display</value></data>
+  <data name="Common.Style" xml:space="preserve"><value>Style</value></data>
+  <data name="WidgetStyle.Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="WidgetStyle.Light" xml:space="preserve"><value>Light</value></data>
+  <data name="WidgetStyle.Glass" xml:space="preserve"><value>Glass</value></data>
+  <data name="Common.BackgroundOpacity" xml:space="preserve"><value>Background opacity</value></data>
+  <data name="Common.MoveResize" xml:space="preserve"><value>Move &amp; resize</value></data>
+  <data name="Common.Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Common.MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="Common.MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="Widget.Show" xml:space="preserve"><value>Show widget</value></data>
+  <data name="Widget.EditPosition" xml:space="preserve"><value>Edit position (drag to move)</value></data>
+  <data name="Widget.Hint" xml:space="preserve"><value>The widget is always click-through, so icons behind it stay clickable. Turn on Edit position to drag it.</value></data>
+  <data name="Widget.Font" xml:space="preserve"><value>Font</value></data>
+  <data name="Widget.GraphColor" xml:space="preserve"><value>Graph color</value></data>
+  <data name="Widget.Sections" xml:space="preserve"><value>Sections and order</value></data>
+  <data name="Widget.Sections.Up" xml:space="preserve"><value>▲ Up</value></data>
+  <data name="Widget.Sections.Down" xml:space="preserve"><value>▼ Down</value></data>
+  <data name="Image.Picture" xml:space="preserve"><value>Picture</value></data>
+  <data name="Image.Choose" xml:space="preserve"><value>Choose image…</value></data>
+  <data name="Image.Formats" xml:space="preserve"><value>PNG, JPG, GIF (animated), BMP, WebP. MoniMS keeps its own copy, so you can move or delete the original.</value></data>
+  <data name="Image.Empty" xml:space="preserve"><value>No picture yet.
+Choose a picture or GIF to show it on your desktop.</value></data>
+  <data name="Image.Show" xml:space="preserve"><value>Show image widget</value></data>
+  <data name="Image.Hint" xml:space="preserve"><value>Like the info widget, it is click-through. Turn on Move &amp; resize to drag it around or drag an edge to resize. The picture keeps its shape.</value></data>
+  <data name="Image.Size" xml:space="preserve"><value>Size</value></data>
+  <data name="Image.Opacity" xml:space="preserve"><value>Opacity</value></data>
+  <data name="Image.CornerRadius" xml:space="preserve"><value>Rounded corners</value></data>
+  <data name="Image.PresetHint" xml:space="preserve"><value>Presets save the image widget too (picture, position, size). Animated GIFs pause while a window covers them or the PC is locked, so they use no CPU then.</value></data>
+  <data name="Files.Folders" xml:space="preserve"><value>Folders</value></data>
+  <data name="Files.FoldersHint" xml:space="preserve"><value>These folders are listed on the left of the file widget. Click one there to see what's inside.</value></data>
+  <data name="Files.AddFolder" xml:space="preserve"><value>Add folder…</value></data>
+  <data name="Files.List.Name" xml:space="preserve"><value>File widget folders</value></data>
+  <data name="Files.Empty" xml:space="preserve"><value>No folders yet.
+Add the folders you want to see on your desktop.</value></data>
+  <data name="Files.Show" xml:space="preserve"><value>Show file widget</value></data>
+  <data name="Files.Hint" xml:space="preserve"><value>Unlike the other widgets, you can use the file widget with your mouse and keyboard: double-click to open, drag files in and out, right-click for more. Turn on Move &amp; resize to drag it around or drag an edge to resize it.</value></data>
+  <data name="Files.PresetHint" xml:space="preserve"><value>Presets save the file widget too (folders, position, size). Hidden files show only when File Explorer is set to show hidden items.</value></data>
+  <data name="Media.Show" xml:space="preserve"><value>Show media widget</value></data>
+  <data name="Media.Hint" xml:space="preserve"><value>Shows what's playing and lets you play or pause, skip and change the volume. Scroll over the widget to change the volume. Turn on Move &amp; resize to drag it around or drag an edge to resize it.</value></data>
+  <data name="Media.Volume.Title" xml:space="preserve"><value>Volume slider changes</value></data>
+  <data name="Media.Volume.Hint" xml:space="preserve"><value>App volume is the app's own level in the Windows volume mixer, so other sounds stay as they are. For YouTube in a browser, it changes the whole browser.</value></data>
+  <data name="Media.Players.Title" xml:space="preserve"><value>Players found</value></data>
+  <data name="Media.Players.Hint" xml:space="preserve"><value>Works with Spotify, YouTube and YouTube Music in your browser, the YouTube Music app and other players that show up in the Windows volume flyout. If more than one is open, click the app name on the widget to switch.</value></data>
+  <data name="Media.ButtonColor" xml:space="preserve"><value>Button &amp; bar color (play button, time bar, volume)</value></data>
+  <data name="Media.PresetHint" xml:space="preserve"><value>Presets save the media widget too (shown or hidden, position, size, style, color).</value></data>
+  <data name="General.Language" xml:space="preserve"><value>Language</value></data>
+  <data name="General.StartupUnavailable" xml:space="preserve"><value>Available when MoniMS is installed with the setup program.</value></data>
+  <data name="General.StartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="General.DataFolder" xml:space="preserve"><value>Data folder (presets · settings · logs)</value></data>
+  <data name="General.OpenFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="General.Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="General.Version" xml:space="preserve"><value>Version</value></data>
+  <data name="General.CheckUpdates" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="General.UpdateRestart" xml:space="preserve"><value>Update &amp; restart</value></data>
+  <data name="Color.Choose.Tip" xml:space="preserve"><value>Choose a color</value></data>
+  <data name="Color.UseAccent" xml:space="preserve"><value>Use Windows accent color</value></data>
+  <data name="Color.UseAccent.Tip" xml:space="preserve"><value>Follow the Windows accent color (Settings → Personalization → Colors)</value></data>
+  <data name="Widget.Caption.Build" xml:space="preserve"><value>BUILD</value></data>
+  <data name="Widget.Caption.Cpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="Widget.Caption.Gpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="Widget.Caption.Ram" xml:space="preserve"><value>RAM</value></data>
+  <data name="Widget.Caption.Board" xml:space="preserve"><value>BOARD</value></data>
+  <data name="Widget.Caption.Drive" xml:space="preserve"><value>DRIVE</value></data>
+  <data name="Widget.Caption.Network" xml:space="preserve"><value>NETWORK</value></data>
+  <data name="Widget.Uptime" xml:space="preserve"><value>Uptime</value></data>
+  <data name="Widget.Threads" xml:space="preserve"><value>{0} threads</value></data>
+  <data name="Widget.SharedMemory" xml:space="preserve"><value>Shared memory {0} / {1}</value></data>
+  <data name="Widget.Vram" xml:space="preserve"><value>VRAM {0} / {1}</value></data>
+  <data name="Widget.VramUsed" xml:space="preserve"><value>VRAM {0}</value></data>
+  <data name="Widget.Unavailable" xml:space="preserve"><value>unavailable</value></data>
+  <data name="Widget.Offline" xml:space="preserve"><value>offline</value></data>
+  <data name="Widget.NoIpv4" xml:space="preserve"><value>no IPv4</value></data>
+  <data name="Widget.Gateway" xml:space="preserve"><value>{0} · GW {1}</value></data>
+  <data name="Widget.EditHint" xml:space="preserve"><value>Drag to move · finish from the tray menu</value></data>
+  <data name="Image.EditHint" xml:space="preserve"><value>Drag to move · drag edges to resize</value></data>
+  <data name="File.Tool.Back" xml:space="preserve"><value>Back</value></data>
+  <data name="File.Tool.Back.Tip" xml:space="preserve"><value>Back (Alt+Left)</value></data>
+  <data name="File.Tool.Forward" xml:space="preserve"><value>Forward</value></data>
+  <data name="File.Tool.Forward.Tip" xml:space="preserve"><value>Forward (Alt+Right)</value></data>
+  <data name="File.Tool.Up" xml:space="preserve"><value>Up</value></data>
+  <data name="File.Tool.Up.Tip" xml:space="preserve"><value>Up to the parent folder (Alt+Up)</value></data>
+  <data name="File.Tool.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="File.Tool.Refresh.Tip" xml:space="preserve"><value>Refresh (F5)</value></data>
+  <data name="File.AddFolder" xml:space="preserve"><value>Add folder</value></data>
+  <data name="File.AddFolder.Tip" xml:space="preserve"><value>Add a folder to this list</value></data>
+  <data name="File.List.Folders" xml:space="preserve"><value>Folders</value></data>
+  <data name="File.List.Files" xml:space="preserve"><value>Files</value></data>
+  <data name="File.Column.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="File.Column.Extension" xml:space="preserve"><value>Extension</value></data>
+  <data name="File.Column.SortName" xml:space="preserve"><value>Sort by name</value></data>
+  <data name="File.Column.SortExtension" xml:space="preserve"><value>Sort by extension</value></data>
+  <data name="File.Column.DragTip" xml:space="preserve"><value>Drag to resize</value></data>
+  <data name="File.Rename.NewName" xml:space="preserve"><value>New name</value></data>
+  <data name="Image.Error.LoadFailed" xml:space="preserve"><value>Could not open '{0}'. It may be damaged or in an unsupported format.</value></data>
+  <data name="Media.Widget.Empty.Title" xml:space="preserve"><value>Nothing playing</value></data>
+  <data name="Media.Widget.Empty.Hint" xml:space="preserve"><value>Play music in Spotify, YouTube or YouTube Music</value></data>
+  <data name="Media.Widget.Empty.Unavailable" xml:space="preserve"><value>Windows media controls aren't available on this PC</value></data>
+  <data name="Media.Widget.Play" xml:space="preserve"><value>Play</value></data>
+  <data name="Media.Widget.Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Media.Widget.Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Media.Widget.Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Media.Widget.Mute" xml:space="preserve"><value>Mute</value></data>
+  <data name="Media.Widget.Position" xml:space="preserve"><value>Position</value></data>
+  <data name="Media.Widget.Volume" xml:space="preserve"><value>Volume</value></data>
+  <data name="Media.Widget.SwitchPlayer" xml:space="preserve"><value>Switch player</value></data>
+  <data name="Media.Widget.Seek.Hint" xml:space="preserve"><value>Click or drag to jump to a point</value></data>
+  <data name="Media.Widget.Seek.Denied" xml:space="preserve"><value>{0} doesn't let other apps change the position</value></data>
+  <data name="Media.Widget.SwitchTo" xml:space="preserve"><value>Switch to {0}</value></data>
+  <data name="Media.Widget.Volume.System" xml:space="preserve"><value>Windows volume · click the speaker to mute</value></data>
+  <data name="Media.Widget.Volume.App" xml:space="preserve"><value>{0} volume · click the speaker to mute</value></data>
+  <data name="Media.Widget.Volume.Unsupported" xml:space="preserve"><value>MoniMS can't change the volume of {0}. Choose Windows volume in Settings → Media widget.</value></data>
+  <data name="Media.Widget.Volume.NoSound" xml:space="preserve"><value>{0} hasn't played any sound yet</value></data>
+  <data name="File.Error.Clipboard" xml:space="preserve"><value>Couldn't use the clipboard: {0}</value></data>
+  <data name="File.Error.IntoItself" xml:space="preserve"><value>The destination folder is inside the folder you're copying or moving.</value></data>
+  <data name="File.Error.NewFolder" xml:space="preserve"><value>Couldn't create a folder here: {0}</value></data>
+  <data name="File.Confirm.OpenMany" xml:space="preserve"><value>Are you sure you want to open all {0} items?</value></data>
+  <data name="File.Confirm.Extension" xml:space="preserve"><value>If you change a file name extension, the file might become unusable.
+
+Are you sure you want to change it?</value></data>
+  <data name="File.Menu.Open" xml:space="preserve"><value>Open</value></data>
+  <data name="File.Menu.OpenWith" xml:space="preserve"><value>Open with…</value></data>
+  <data name="File.Menu.OpenInExplorer" xml:space="preserve"><value>Open in File Explorer</value></data>
+  <data name="File.Menu.ShowInExplorer" xml:space="preserve"><value>Show in File Explorer</value></data>
+  <data name="File.Menu.Cut" xml:space="preserve"><value>Cut</value></data>
+  <data name="File.Menu.Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="File.Menu.PasteIntoFolder" xml:space="preserve"><value>Paste into folder</value></data>
+  <data name="File.Menu.Paste" xml:space="preserve"><value>Paste</value></data>
+  <data name="File.Menu.CopyAsPath" xml:space="preserve"><value>Copy as path</value></data>
+  <data name="File.Menu.Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="File.Menu.Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="File.Menu.RemoveFromSidebar" xml:space="preserve"><value>Remove from sidebar</value></data>
+  <data name="File.Menu.AddToSidebar" xml:space="preserve"><value>Add to sidebar</value></data>
+  <data name="File.Menu.Properties" xml:space="preserve"><value>Properties</value></data>
+  <data name="File.Menu.ShowMore" xml:space="preserve"><value>Show more options</value></data>
+  <data name="File.Menu.SortBy" xml:space="preserve"><value>Sort by</value></data>
+  <data name="File.Menu.Sort.Name" xml:space="preserve"><value>Name</value></data>
+  <data name="File.Menu.Sort.Extension" xml:space="preserve"><value>Extension</value></data>
+  <data name="File.Menu.Sort.Ascending" xml:space="preserve"><value>Ascending</value></data>
+  <data name="File.Menu.Sort.Descending" xml:space="preserve"><value>Descending</value></data>
+  <data name="File.Menu.Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="File.Menu.NewFolder" xml:space="preserve"><value>New folder</value></data>
+  <data name="File.Menu.AddFolder" xml:space="preserve"><value>Add folder…</value></data>
+  <data name="Notify.PresetApplied.Title" xml:space="preserve"><value>Preset applied</value></data>
+  <data name="Notify.PresetApplied" xml:space="preserve"><value>Applied '{0}'.</value></data>
+  <data name="Notify.PresetIssues.Title" xml:space="preserve"><value>Applied '{0}' with issues</value></data>
+  <data name="Notify.Update.Title" xml:space="preserve"><value>Update available</value></data>
+  <data name="Notify.Update" xml:space="preserve"><value>MoniMS {0} is ready. Open Settings → General to update.</value></data>
+  <data name="Tray.ApplyPreset" xml:space="preserve"><value>Apply preset</value></data>
+  <data name="Tray.Applying" xml:space="preserve"><value>Applying preset...</value></data>
+  <data name="Tray.NoPresets" xml:space="preserve"><value>(no saved presets)</value></data>
+  <data name="Tray.SavePreset" xml:space="preserve"><value>Save current desktop as preset</value></data>
+  <data name="Tray.PresetName" xml:space="preserve"><value>Preset {0}</value></data>
+  <data name="Tray.ShowWidget" xml:space="preserve"><value>Show widget</value></data>
+  <data name="Tray.ShowImage" xml:space="preserve"><value>Show image widget</value></data>
+  <data name="Tray.ShowFiles" xml:space="preserve"><value>Show file widget</value></data>
+  <data name="Tray.ShowMedia" xml:space="preserve"><value>Show media widget</value></data>
+  <data name="Tray.EditWidgets" xml:space="preserve"><value>Edit widgets (move &amp; resize)</value></data>
+  <data name="Tray.Settings" xml:space="preserve"><value>Settings &amp; presets...</value></data>
+  <data name="Tray.Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="Notify.PresetSaved.Title" xml:space="preserve"><value>Preset saved</value></data>
+  <data name="Notify.PresetSaved" xml:space="preserve"><value>Saved as '{0}'. You can rename it in Settings.</value></data>
+  <data name="Notify.Error.Title" xml:space="preserve"><value>Error</value></data>
+  <data name="Error.Unexpected" xml:space="preserve"><value>Something went wrong:&#10;{0}&#10;&#10;See the log folder for details.</value></data>
+  <data name="Preview.Wallpaper" xml:space="preserve"><value>Wallpaper</value></data>
+  <data name="Preview.Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Preview.Icons" xml:space="preserve"><value>Icons</value></data>
+  <data name="Preview.Widget" xml:space="preserve"><value>Widget</value></data>
+  <data name="Preview.Sections" xml:space="preserve"><value>Sections</value></data>
+  <data name="Preview.Image" xml:space="preserve"><value>Image</value></data>
+  <data name="Preview.Files" xml:space="preserve"><value>Files</value></data>
+  <data name="Preview.Media" xml:space="preserve"><value>Media</value></data>
+  <data name="Preview.Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Preview.Accent" xml:space="preserve"><value>Accent</value></data>
+  <data name="Preview.NotSaved" xml:space="preserve"><value>not saved</value></data>
+  <data name="Preview.Hidden" xml:space="preserve"><value>hidden</value></data>
+  <data name="Preview.ImageMissing" xml:space="preserve"><value>image missing</value></data>
+  <data name="Preview.None" xml:space="preserve"><value>none</value></data>
+  <data name="Preview.NoFolders" xml:space="preserve"><value>no folders</value></data>
+  <data name="Preview.Monitors" xml:space="preserve"><value>{0} monitor(s)</value></data>
+  <data name="Preview.ThemeValue" xml:space="preserve"><value>apps {0} · system {1}</value></data>
+  <data name="Preview.Light" xml:space="preserve"><value>light</value></data>
+  <data name="Preview.Dark" xml:space="preserve"><value>dark</value></data>
+  <data name="Preview.Transparency" xml:space="preserve"><value>transparency</value></data>
+  <data name="Preview.AccentAuto" xml:space="preserve"><value>auto (from wallpaper)</value></data>
+  <data name="Preview.IconCount" xml:space="preserve"><value>{0} positions</value></data>
+  <data name="Preview.Background" xml:space="preserve"><value>bg {0}</value></data>
+  <data name="Preview.AppVolume" xml:space="preserve"><value>app volume</value></data>
+  <data name="Preview.SystemVolume" xml:space="preserve"><value>Windows volume</value></data>
+  <data name="Preview.Box.Widget" xml:space="preserve"><value>WIDGET</value></data>
+  <data name="Preview.Box.Files" xml:space="preserve"><value>FILES</value></data>
+  <data name="Preview.Box.Media" xml:space="preserve"><value>MEDIA</value></data>
+  <data name="WallpaperPosition.Center" xml:space="preserve"><value>Center</value></data>
+  <data name="WallpaperPosition.Tile" xml:space="preserve"><value>Tile</value></data>
+  <data name="WallpaperPosition.Stretch" xml:space="preserve"><value>Stretch</value></data>
+  <data name="WallpaperPosition.Fit" xml:space="preserve"><value>Fit</value></data>
+  <data name="WallpaperPosition.Fill" xml:space="preserve"><value>Fill</value></data>
+  <data name="WallpaperPosition.Span" xml:space="preserve"><value>Span</value></data>
+</root>

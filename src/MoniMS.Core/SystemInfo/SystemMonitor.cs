@@ -1,23 +1,32 @@
-using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using MoniMS.Core.Interop;
 
 namespace MoniMS.Core.SystemInfo;
 
 public sealed class SystemMonitor : ISystemMonitor
 {
     private readonly ILogger<SystemMonitor> _logger;
-    private readonly Lazy<StaticSystemInfo> _static = new(StaticInfoReader.Read);
-    private CpuUsageProvider? _cpu;
-    private GpuUsageProvider? _gpu;
+    private readonly Lazy<StaticSystemInfo> _static;
+    private readonly ICpuUsageSource _cpu;
+    private readonly IGpuUsageSource _gpu;
+    private readonly IMemoryInfoSource _memory;
+    private readonly IDiskSource _disks;
+    private readonly ISensorSource _sensors;
     private readonly NetworkProvider _network = new();
     private CancellationTokenSource? _cts;
     private Task? _loop;
     private int _tick;
+    private bool _initialized;
 
-    public SystemMonitor(ILogger<SystemMonitor>? logger = null)
+    public SystemMonitor(ICpuUsageSource cpu, IGpuUsageSource gpu, IMemoryInfoSource memory, IStaticInfoSource staticInfo,
+        IDiskSource disks, ISensorSource sensors, ILogger<SystemMonitor>? logger = null)
     {
+        _cpu = cpu;
+        _gpu = gpu;
+        _memory = memory;
+        _disks = disks;
+        _sensors = sensors;
+        _static = new Lazy<StaticSystemInfo>(staticInfo.Read);
         _logger = logger ?? NullLogger<SystemMonitor>.Instance;
     }
 
@@ -55,20 +64,28 @@ public sealed class SystemMonitor : ISystemMonitor
     private async Task RunAsync(CancellationToken ct)
     {
         // 성능 카운터 초기화는 수백 ms가 걸려서 백그라운드에서 수행
-        _cpu ??= new CpuUsageProvider();
-        _gpu ??= new GpuUsageProvider();
+        if (!_initialized)
+        {
+            _cpu.Initialize();
+            _gpu.Initialize();
+            _initialized = true;
+        }
         _ = _static.Value;
 
         IReadOnlyList<DiskUsage> disks = [];
+        IReadOnlyList<SensorReading> sensors = [];
         while (!ct.IsCancellationRequested)
         {
             try
             {
-                // 디스크는 자주 바뀌지 않으므로 5틱마다 갱신
+                // 디스크와 온도·팬은 천천히 바뀌므로 5틱마다 갱신
                 if (_tick++ % 5 == 0)
-                    disks = ReadDisks();
+                {
+                    disks = _disks.Read();
+                    sensors = _sensors.Read();
+                }
 
-                var snapshot = Sample(disks);
+                var snapshot = Sample(disks, sensors);
                 Latest = snapshot;
                 SnapshotUpdated?.Invoke(this, snapshot);
             }
@@ -88,46 +105,28 @@ public sealed class SystemMonitor : ISystemMonitor
         }
     }
 
-    private SystemSnapshot Sample(IReadOnlyList<DiskUsage> disks)
+    private SystemSnapshot Sample(IReadOnlyList<DiskUsage> disks, IReadOnlyList<SensorReading> sensors)
     {
-        var mem = new NativeMethods.MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<NativeMethods.MEMORYSTATUSEX>() };
-        NativeMethods.GlobalMemoryStatusEx(ref mem);
-        var (gpuPercent, gpuMem) = _gpu!.Read();
+        var mem = _memory.Read();
+        var gpu = _gpu.Read();
 
         return new SystemSnapshot(
             Timestamp: DateTimeOffset.Now,
-            CpuPercent: _cpu!.Read(),
-            MemoryUsedBytes: mem.ullTotalPhys - mem.ullAvailPhys,
-            MemoryTotalBytes: mem.ullTotalPhys,
-            GpuPercent: gpuPercent,
-            GpuMemoryUsedBytes: gpuMem?.Used,
+            CpuPercent: _cpu.Read(),
+            MemoryUsedBytes: mem.TotalBytes - mem.AvailableBytes,
+            MemoryTotalBytes: mem.TotalBytes,
+            GpuPercent: gpu.Percent,
+            GpuMemoryUsedBytes: gpu.MemoryUsedBytes,
             Disks: disks,
             Network: _network.Read(),
             Uptime: TimeSpan.FromMilliseconds(Environment.TickCount64),
-            GpuMemoryShared: gpuMem?.Shared ?? false);
-    }
-
-    private static List<DiskUsage> ReadDisks()
-    {
-        var result = new List<DiskUsage>();
-        foreach (var d in DriveInfo.GetDrives())
-        {
-            try
-            {
-                if (d.DriveType == DriveType.Fixed && d.IsReady)
-                    result.Add(new DiskUsage(d.Name.TrimEnd('\\'), d.VolumeLabel, (ulong)d.TotalSize, (ulong)d.TotalFreeSpace));
-            }
-            catch (IOException)
-            {
-            }
-        }
-        return result;
+            Sensors: sensors,
+            GpuMemoryShared: gpu.MemoryShared);
     }
 
     public void Dispose()
     {
         Stop();
-        _cpu?.Dispose();
         _network.Dispose();
     }
 }

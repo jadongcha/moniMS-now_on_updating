@@ -1,8 +1,10 @@
 using MoniMS.Core.Desktop;
+using MoniMS.Core.Localization;
 using MoniMS.Core.Presets;
 
 namespace MoniMS.Core.Tests;
 
+[Collection(LocalizerInstanceDefinition.Name)] // 한국어 경고 테스트가 Localizer.Instance를 바꾼다
 public sealed class PresetServiceTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "moniMS-svc-" + Guid.NewGuid().ToString("N"));
@@ -25,6 +27,7 @@ public sealed class PresetServiceTests : IDisposable
         public ThemeSettings Capture() => new() { AccentColor = "#123456" };
         public void Apply(ThemeSettings s) => calls.Add("theme");
         public Rgb GetAccentColor() => Rgb.Parse("#123456");
+        public event EventHandler? AccentColorChanged { add { } remove { } }
     }
 
     private sealed class FakeIcons(List<string> calls, bool fail) : IDesktopIconService
@@ -36,6 +39,13 @@ public sealed class PresetServiceTests : IDisposable
             calls.Add("icons");
             return new IconApplyResult(3, 1, AutoArrangeEnabled: true);
         }
+    }
+
+    private sealed class ThrowingApplyIcons : IDesktopIconService
+    {
+        public DesktopIconLayout Capture() => new();
+
+        public IconApplyResult Apply(DesktopIconLayout l) => throw new InvalidOperationException("boom");
     }
 
     private sealed class FakeWidget(List<string> calls) : IWidgetLayoutHost
@@ -55,6 +65,35 @@ public sealed class PresetServiceTests : IDisposable
         store = new PresetStore(_root);
         return new PresetService(store, new FakeWallpaper(_calls), new FakeTheme(_calls),
             new FakeIcons(_calls, iconsFail), new FakeWidget(_calls));
+    }
+
+    [Fact]
+    public void Failed_part_warning_uses_the_english_part_name()
+    {
+        var svc = Create(out var store);
+        var preset = svc.Capture("x", PresetParts.Icons);
+        var failing = new PresetService(store, new FakeWallpaper(_calls), new FakeTheme(_calls),
+            new ThrowingApplyIcons(), new FakeWidget(_calls));
+        var result = failing.Apply(preset, PresetParts.Icons);
+        Assert.Equal(["Icon layout failed: boom"], result.Warnings);
+    }
+
+    [Fact]
+    public void Failed_part_warning_is_translated()
+    {
+        var svc = Create(out var store);
+        var preset = svc.Capture("x", PresetParts.Icons);
+        var failing = new PresetService(store, new FakeWallpaper(_calls), new FakeTheme(_calls),
+            new ThrowingApplyIcons(), new FakeWidget(_calls));
+        Localizer.Instance.Apply(AppLanguage.Korean);
+        try
+        {
+            Assert.Equal(["아이콘 배치 적용에 실패했습니다: boom"], failing.Apply(preset, PresetParts.Icons).Warnings);
+        }
+        finally
+        {
+            Localizer.Instance.Apply(AppLanguage.English);
+        }
     }
 
     [Fact]
@@ -97,6 +136,7 @@ public sealed class PresetServiceTests : IDisposable
         public ThemeSettings Capture() => new() { AccentColor = "#123456" };
         public void Apply(ThemeSettings s) => calls.Add($"theme:{Thread.CurrentThread.GetApartmentState()}:{Environment.CurrentManagedThreadId}");
         public Rgb GetAccentColor() => Rgb.Parse("#123456");
+        public event EventHandler? AccentColorChanged { add { } remove { } }
     }
 
     [Fact]
@@ -111,24 +151,10 @@ public sealed class PresetServiceTests : IDisposable
         var result = await svc.ApplyAsync(p);
 
         Assert.Equal(PresetParts.Wallpaper | PresetParts.Theme | PresetParts.Icons | PresetParts.Widget, result.Applied); // 사진 위젯 없음
-        Assert.StartsWith("theme:STA:", _calls[0], StringComparison.Ordinal);
-        Assert.NotEqual($"theme:STA:{caller}", _calls[0]);
+        Assert.StartsWith(OperatingSystem.IsWindows() ? "theme:STA:" : "theme:", _calls[0], StringComparison.Ordinal); // 배경화면 COM은 STA가 필요
+        Assert.False(_calls[0].EndsWith($":{caller}", StringComparison.Ordinal));
         Assert.Equal(["wallpaper", "icons", "widget"], _calls[1..]);
         Assert.Equal(2, result.Warnings.Count);
-    }
-
-    [Fact]
-    public void Theme_apply_is_skipped_only_when_nothing_would_change()
-    {
-        var current = new ThemeSettings { AppsUseLightTheme = true, SystemUsesLightTheme = true, AccentColor = "#0078D4" };
-        Assert.True(ThemeService.IsCurrent(current, new ThemeSettings { AppsUseLightTheme = true, SystemUsesLightTheme = true, AccentColor = "#0078d4" }));
-        // 라이트 모드에선 작업표시줄 강조색이 꺼진 채로 저장되므로 같은 상태
-        Assert.True(ThemeService.IsCurrent(current, new ThemeSettings
-        {
-            AppsUseLightTheme = true, SystemUsesLightTheme = true, AccentOnStartAndTaskbar = true, AccentColor = "#0078D4",
-        }));
-        Assert.False(ThemeService.IsCurrent(current, new ThemeSettings { AppsUseLightTheme = false, SystemUsesLightTheme = true, AccentColor = "#0078D4" }));
-        Assert.False(ThemeService.IsCurrent(current, new ThemeSettings { AppsUseLightTheme = true, SystemUsesLightTheme = true, AccentColor = "#FF0000" }));
     }
 
     [Fact]

@@ -1,0 +1,106 @@
+using Microsoft.Win32;
+using MoniMS.Core.SystemInfo;
+
+namespace MoniMS.Platform.Windows.SystemInfo;
+
+internal sealed class StaticInfoReader(IMemoryInfoSource memory) : IStaticInfoSource
+{
+    private const string DisplayClassKey = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+
+    public StaticSystemInfo Read()
+    {
+        using var cv = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+        var build = cv?.GetValue("CurrentBuild") as string ?? Environment.OSVersion.Version.Build.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var ubr = cv?.GetValue("UBR") is int u ? u : 0;
+        var edition = cv?.GetValue("EditionID") as string ?? "";
+        var display = cv?.GetValue("DisplayVersion") as string ?? "";
+
+        return new StaticSystemInfo(
+            ComputerName: Environment.MachineName,
+            UserName: Environment.UserName,
+            OsName: BuildOsName(int.TryParse(build, out var b) ? b : 0, edition),
+            OsDisplayVersion: display,
+            OsBuild: ubr > 0 ? $"{build}.{ubr}" : build,
+            CpuName: ReadCpuName(),
+            LogicalProcessors: Environment.ProcessorCount,
+            Motherboard: ReadMotherboard(),
+            Gpus: ReadGpus(),
+            TotalMemoryBytes: memory.Read().TotalBytes);
+    }
+
+    /// <summary>
+    /// 레지스트리 ProductName은 Windows 11에서도 "Windows 10"으로 남아 있어서 빌드 번호로 판단한다.
+    /// </summary>
+    internal static string BuildOsName(int build, string editionId)
+    {
+        var name = build >= 22000 ? "Windows 11" : "Windows 10";
+        var edition = editionId switch
+        {
+            "Professional" => "Pro",
+            "Core" => "Home",
+            "CoreSingleLanguage" => "Home Single Language",
+            "Enterprise" => "Enterprise",
+            "Education" => "Education",
+            "ProfessionalWorkstation" => "Pro for Workstations",
+            "" => "",
+            _ => editionId,
+        };
+        return string.IsNullOrEmpty(edition) ? name : $"{name} {edition}";
+    }
+
+    private static string ReadCpuName()
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+        return (key?.GetValue("ProcessorNameString") as string)?.Trim() ?? "Unknown CPU";
+    }
+
+    /// <summary>
+    /// 메인보드 제조사·모델. Windows가 부팅할 때 SMBIOS에서 읽어 레지스트리에 적어 두는 값이라 WMI(Win32_BaseBoard)와 같다.
+    /// WMI는 처음 부를 때 수백 ms~수 초가 걸려서 위젯이 늦게 떴다.
+    /// </summary>
+    private static string ReadMotherboard()
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
+        var name = $"{key?.GetValue("BaseBoardManufacturer") as string} {key?.GetValue("BaseBoardProduct") as string}".Trim();
+        return name.Length > 0 ? name : "Unknown";
+    }
+
+    /// <summary>
+    /// WMI의 AdapterRAM은 uint32라서 4GB 이상을 표현 못한다. 드라이버 레지스트리의 qwMemorySize를 사용.
+    /// </summary>
+    private static List<GpuAdapterInfo> ReadGpus()
+    {
+        var list = new List<GpuAdapterInfo>();
+        using var cls = Registry.LocalMachine.OpenSubKey(DisplayClassKey);
+        if (cls is null)
+            return list;
+
+        foreach (var sub in cls.GetSubKeyNames().Where(n => n.Length == 4 && n.All(char.IsDigit)))
+        {
+            try
+            {
+                using var key = cls.OpenSubKey(sub);
+                var name = key?.GetValue("DriverDesc") as string;
+                if (string.IsNullOrWhiteSpace(name) || name.Contains("Basic Display", StringComparison.OrdinalIgnoreCase)
+                    || name.Contains("Remote", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                ulong mem = key?.GetValue("HardwareInformation.qwMemorySize") switch
+                {
+                    long l => (ulong)l,
+                    byte[] bytes when bytes.Length >= 8 => BitConverter.ToUInt64(bytes, 0),
+                    byte[] bytes when bytes.Length >= 4 => BitConverter.ToUInt32(bytes, 0),
+                    int i => (uint)i,
+                    _ => 0,
+                };
+                if (list.All(g => g.Name != name))
+                    list.Add(new GpuAdapterInfo(name, mem));
+            }
+            catch (System.Security.SecurityException)
+            {
+                // 일부 하위 키는 권한이 없어서 건너뜀
+            }
+        }
+        return list;
+    }
+}

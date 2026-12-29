@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using MoniMS.Core.Desktop;
 using MoniMS.Core.Files;
+using MoniMS.Core.Localization;
 
 namespace MoniMS.Core.Presets;
 
@@ -168,7 +169,8 @@ public sealed class PresetService
             IsBackground = true,
             Name = "MoniMS.PresetApply",
         };
-        thread.SetApartmentState(ApartmentState.STA); // 배경화면 COM
+        if (OperatingSystem.IsWindows())
+            thread.SetApartmentState(ApartmentState.STA); // 배경화면 COM
         thread.Start();
         return tcs.Task;
     }
@@ -191,9 +193,9 @@ public sealed class PresetService
             {
                 var r = _icons.Apply(preset.Icons!);
                 if (r.AutoArrangeEnabled)
-                    warnings.Add("'Auto arrange icons' is on, so icon positions may not stick.");
+                    warnings.Add(Localizer.Instance["Preset.AutoArrange"]);
                 if (r.Missing > 0)
-                    warnings.Add($"{r.Missing} icon(s) from the preset are no longer on the desktop (deleted or renamed). Presets restore positions only, so deleted files are not recreated.");
+                    warnings.Add(Localizer.Instance.Format("Preset.MissingIcons", r.Missing));
             }, "Icon layout", warnings);
             if (ok)
                 applied |= PresetParts.Icons;
@@ -225,7 +227,7 @@ public sealed class PresetService
         var layout = preset.FileWidget!.Clone();
         var missing = layout.Folders.Count(f => !FolderReader.ProbablyExists(f)); // 위젯 적용은 UI 스레드에서 하므로 네트워크 폴더는 묻지 않는다
         if (missing > 0)
-            warnings.Add($"File widget: {missing} folder(s) from the preset can't be found. They stay in the list in case they come back (for example a USB drive).");
+            warnings.Add(Localizer.Instance.Format("Preset.MissingFolders", missing));
         return layout;
     }
 
@@ -243,7 +245,7 @@ public sealed class PresetService
             else
             {
                 layout.ImagePath = null;
-                warnings.Add("Image widget: the saved image is missing from the preset, so the image widget was hidden.");
+                warnings.Add(Localizer.Instance["Preset.ImageMissing"]);
             }
         }
         return layout;
@@ -270,6 +272,19 @@ public sealed class PresetService
         }
     }
 
+    /// <summary>로그용 영어 항목 이름 → 번역 키.</summary>
+    private static string PartKey(string what) => what switch
+    {
+        "Theme" => "Preset.Part.Theme",
+        "Wallpaper" => "Preset.Part.Wallpaper",
+        "Icon layout" => "Preset.Part.IconLayout",
+        "Widget" => "Preset.Part.Widget",
+        "Image widget" => "Preset.Part.ImageWidget",
+        "File widget" => "Preset.Part.FileWidget",
+        "Media widget" => "Preset.Part.MediaWidget",
+        _ => what,
+    };
+
     private bool Try(Action action, string what, List<string> warnings)
     {
         try
@@ -280,7 +295,7 @@ public sealed class PresetService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "{What} apply failed", what);
-            warnings.Add($"{what} failed: {ex.Message}");
+            warnings.Add(Localizer.Instance.Format("Preset.Failed", Localizer.Instance[PartKey(what)], ex.Message));
             return false;
         }
     }

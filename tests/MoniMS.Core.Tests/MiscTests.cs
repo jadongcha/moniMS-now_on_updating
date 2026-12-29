@@ -6,28 +6,23 @@ namespace MoniMS.Core.Tests;
 public class MiscTests
 {
     [Theory]
-    [InlineData(22631, "Professional", "Windows 11 Pro")]
-    [InlineData(26100, "Core", "Windows 11 Home")]
-    [InlineData(19045, "Professional", "Windows 10 Pro")]
-    [InlineData(22000, "", "Windows 11")]
-    public void OsName_uses_build_number_not_product_name(int build, string edition, string expected) =>
-        Assert.Equal(expected, StaticInfoReader.BuildOsName(build, edition));
-
-    [Fact]
-    public void GpuEngineKey_groups_processes_on_same_engine()
-    {
-        var a = GpuUsageProvider.EngineKey("pid_1200_luid_0x00000000_0x0000D1B6_phys_0_eng_0_engtype_3D");
-        var b = GpuUsageProvider.EngineKey("pid_8812_luid_0x00000000_0x0000D1B6_phys_0_eng_0_engtype_3D");
-        var c = GpuUsageProvider.EngineKey("pid_8812_luid_0x00000000_0x0000D1B6_phys_0_eng_3_engtype_VideoDecode");
-        Assert.Equal(a, b);
-        Assert.NotEqual(a, c);
-    }
-
-    [Theory]
     [InlineData(512, "512 B")]
     [InlineData(1536, "1.5 KB")]
     [InlineData(17179869184d, "16.0 GB")]
     public void Format_bytes(double bytes, string expected) => Assert.Equal(expected, Format.Bytes(bytes));
+
+    [Theory]
+    [InlineData(58.4, "58°C")]
+    [InlineData(58.6, "59°C")]
+    [InlineData(-5, "-5°C")]
+    public void Format_temperature_rounds_to_whole_degrees(double celsius, string expected) =>
+        Assert.Equal(expected, Format.Temperature(celsius));
+
+    [Fact]
+    public void Temperature_line_shows_the_value() => Assert.Equal("Temp 58°C", Format.TemperatureLine(58.4));
+
+    [Fact]
+    public void Temperature_line_is_null_without_a_value_so_the_widget_can_hide_it() => Assert.Null(Format.TemperatureLine(null));
 
     [Theory]
     [InlineData(1, 2, 38, "1 day, 2 hours, 38 mins")]
@@ -36,15 +31,42 @@ public class MiscTests
     public void Uptime_uses_singular_for_one(int days, int hours, int minutes, string expected) =>
         Assert.Equal(expected, Format.Uptime(new TimeSpan(days, hours, minutes, 0)));
 
-    [Theory]
-    [InlineData(2_000_000_000UL, 300_000_000UL, 2_000_000_000UL, false)] // 외장 GPU: 전용 메모리(VRAM)
-    [InlineData(0UL, 1_200_000_000UL, 1_200_000_000UL, true)] // 내장 GPU: 전용 사용량이 늘 0 → 공유 메모리
-    [InlineData(0UL, 0UL, 0UL, false)]
-    public void Gpu_memory_falls_back_to_shared_memory_on_integrated_gpus(ulong dedicated, ulong shared, ulong used, bool isShared) =>
-        Assert.Equal((used, isShared), GpuUsageProvider.ChooseMemory(dedicated, shared));
+    [Fact]
+    public void Data_folder_is_MoniMS_under_the_user_config_folder()
+    {
+        Assert.True(Path.IsPathRooted(AppPaths.DataDirectory));
+        Assert.Equal("MoniMS", Path.GetFileName(AppPaths.DataDirectory));
+        // Windows는 예전과 같이 %APPDATA%\MoniMS여야 한다
+        if (OperatingSystem.IsWindows())
+            Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MoniMS"), AppPaths.DataDirectory);
+    }
 
     [Fact]
-    public void Gpu_memory_is_unknown_without_counters() => Assert.Null(GpuUsageProvider.ChooseMemory(null, null));
+    public void Data_folder_is_absolute_and_named_MoniMS()
+    {
+        Assert.True(Path.IsPathRooted(AppPaths.DataDirectory));
+        Assert.Equal("MoniMS", Path.GetFileName(AppPaths.DataDirectory));
+    }
+
+    [Fact]
+    public void Data_folder_falls_back_to_dot_config_under_home_when_app_data_is_empty()
+    {
+        var home = Path.Combine(Path.GetTempPath(), "fake-home");
+        var result = AppPaths.ComputeDataDirectory("", home);
+        Assert.Equal(Path.Combine(home, ".config", "MoniMS"), result);
+        Assert.True(Path.IsPathRooted(result));
+    }
+
+    [Fact]
+    public void Data_folder_uses_app_data_when_present()
+    {
+        var appData = Path.Combine(Path.GetTempPath(), "fake-appdata");
+        Assert.Equal(Path.Combine(appData, "MoniMS"), AppPaths.ComputeDataDirectory(appData, Path.GetTempPath()));
+    }
+
+    [Fact]
+    public void Data_folder_stays_absolute_even_without_app_data_and_home() =>
+        Assert.True(Path.IsPathRooted(AppPaths.ComputeDataDirectory("", "")));
 
     [Fact]
     public void WidgetLayout_clone_is_deep_for_sections()
@@ -90,5 +112,24 @@ public class SettingsMigrationTests
         var (w, h, _) = WidgetSizing.Fit(WidgetLayout.DefaultWidth, WidgetLayout.DefaultHeight, 1, 1920, 1080, 1.0);
         Assert.Equal(0.332, w / 1920, 3);
         Assert.Equal(0.772, h / 1080, 3);
+    }
+
+    [Fact]
+    public void PresetPartsSupport_matches_capabilities()
+    {
+        Assert.Equal(PresetParts.All, PresetPartsSupport.For(new Caps(true)));
+        // 리눅스: 배경화면·테마·아이콘·음악이 안 되고 위젯 셋만 된다
+        Assert.Equal(PresetParts.Widget | PresetParts.ImageWidget | PresetParts.FileWidget, PresetPartsSupport.For(new Caps(false)));
+    }
+
+    private sealed class Caps(bool all) : IPlatformCapabilities
+    {
+        public bool SupportsDesktopIcons => all;
+        public bool SupportsPerAppVolume => all;
+        public bool SupportsWallpaper => all;
+        public bool SupportsThemeColors => all;
+        public bool SupportsMediaSessions => all;
+        public bool SupportsStartupRegistration => all;
+        public bool SupportsFileActions => all;
     }
 }

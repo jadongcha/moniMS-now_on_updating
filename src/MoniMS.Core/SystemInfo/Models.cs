@@ -39,7 +39,25 @@ public sealed record SystemSnapshot(
     IReadOnlyList<DiskUsage> Disks,
     NetworkStatus? Network,
     TimeSpan Uptime,
+    IReadOnlyList<SensorReading> Sensors,
     bool GpuMemoryShared = false)
 {
     public double MemoryPercent => MemoryTotalBytes == 0 ? 0 : MemoryUsedBytes * 100.0 / MemoryTotalBytes;
+
+    /// <summary>CPU 대표 온도(℃). 없으면 null이고 위젯에서 온도 줄을 숨긴다.</summary>
+    public double? CpuTemperature => HottestOf(SensorRole.Cpu);
+
+    /// <summary>GPU 대표 온도(℃). 없으면 null이고 위젯에서 온도 줄을 숨긴다.</summary>
+    public double? GpuTemperature => HottestOf(SensorRole.Gpu);
+
+    private double? HottestOf(SensorRole role)
+    {
+        double? hottest = null;
+        foreach (var s in Sensors)
+        {
+            if (s.Kind == SensorKind.Temperature && s.Role == role && (hottest is null || s.Value > hottest))
+                hottest = s.Value;
+        }
+        return hottest;
+    }
 }

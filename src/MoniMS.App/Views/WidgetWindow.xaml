@@ -38,6 +38,14 @@
             <Setter Property="Foreground" Value="{DynamicResource WidgetSubtle}" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
+        <!-- 온도 줄: 값이 없으면 공간도 차지하지 않는다 -->
+        <Style x:Key="Temperature" TargetType="c:OutlinedText" BasedOn="{StaticResource Detail}">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="{x:Null}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="Value" TargetType="c:OutlinedText" BasedOn="{StaticResource {x:Type c:OutlinedText}}">
             <Setter Property="FontSize" Value="12.5" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -77,6 +85,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="30" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <DockPanel>
                     <c:OutlinedText DockPanel.Dock="Right" Text="{Binding PercentText}" FontSize="16" FontWeight="SemiBold" />
@@ -92,6 +101,7 @@
                     </Viewbox>
                 </Border>
                 <c:OutlinedText Grid.Row="2" Text="{Binding Detail}" Style="{StaticResource Detail}" />
+                <c:OutlinedText Grid.Row="3" Text="{Binding TemperatureText}" Style="{StaticResource Temperature}" />
             </Grid>
         </DataTemplate>
 

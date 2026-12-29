@@ -18,6 +18,9 @@ public interface IThemeService
 
     /// <summary>현재 Windows 강조색.</summary>
     Rgb GetAccentColor();
+
+    /// <summary>OS 강조색이 바뀌었을 수 있을 때. 아무 스레드에서나 온다.</summary>
+    event EventHandler? AccentColorChanged;
 }
 
 public sealed record IconApplyResult(int Moved, int Missing, bool AutoArrangeEnabled);

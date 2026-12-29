@@ -10,10 +10,10 @@ namespace MoniMS.App.ViewModels;
 public sealed partial class MediaWidgetSettingsViewModel : ObservableObject
 {
     private readonly MediaWidgetController _widget;
-    private readonly MediaSessions _media;
+    private readonly IMediaSessionSource _media;
     private bool _loading;
 
-    public MediaWidgetSettingsViewModel(MediaWidgetController widget, MediaSessions media, IThemeService theme)
+    public MediaWidgetSettingsViewModel(MediaWidgetController widget, IMediaSessionSource media, IThemeService theme)
     {
         _widget = widget;
         _media = media;

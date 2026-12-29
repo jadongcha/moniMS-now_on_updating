@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Windows에서 빌드하면 Windows 구현, 리눅스에서 빌드하면 리눅스 구현을 넣는다 (#if WINDOWS로 등록 코드를 나눈다) -->
+    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows</TargetFramework>
+    <TargetFramework Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net10.0</TargetFramework>
+    <AssemblyName>MoniMS.Avalonia</AssemblyName>
+    <RootNamespace>MoniMS.Avalonia</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\MoniMS.App\Assets\moniMS.ico</ApplicationIcon>
+    <!-- Avalonia 12의 기본값. XAML마다 x:DataType이 필요하다 -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- 배포(dotnet publish -r win-x64) 때 미리 컴파일해 둔다 (WPF 앱과 같음) -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 업데이트 확인용 저장소 주소를 실행 파일에 기록 -->
+    <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.5" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.5" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.5" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.12" />
+    <!-- 이미지 디코딩. Avalonia 12.1.5가 쓰는 버전과 같게 고정한다 -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MoniMS.Core\MoniMS.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <ProjectReference Include="..\MoniMS.Platform.Windows\MoniMS.Platform.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <ProjectReference Include="..\MoniMS.Platform.Linux\MoniMS.Platform.Linux.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 글꼴과 아이콘은 WPF 앱의 파일을 그대로 쓴다. 교체 때 이 프로젝트로 옮긴다 -->
+    <!-- JetBrains Mono (SIL Open Font License 1.1, Assets/Fonts/JetBrainsMono-OFL.txt) -->
+    <AvaloniaResource Include="..\MoniMS.App\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\MoniMS.App\Assets\moniMS.ico" Link="Assets\moniMS.ico" />
+    <None Include="..\MoniMS.App\Assets\Fonts\JetBrainsMono-OFL.txt" Link="Assets\Fonts\JetBrainsMono-OFL.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MoniMS.Avalonia.Tests" />
+  </ItemGroup>
+</Project>

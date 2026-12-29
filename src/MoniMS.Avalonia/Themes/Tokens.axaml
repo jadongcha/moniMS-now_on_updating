@@ -1,0 +1,38 @@
+<!-- 색 토큰. 값은 WPF 앱의 Themes/Light.xaml, Dark.xaml과 같고, 두 테마의 키 목록은 반드시 같아야 한다. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="AccentBrush" Color="#2563EB" />
+            <SolidColorBrush x:Key="AccentHoverBrush" Color="#1D4ED8" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#F6F7F9" />
+            <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="InputBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="StrokeBrush" Color="#E3E6EB" />
+            <SolidColorBrush x:Key="StrongStrokeBrush" Color="#C5CBD3" />
+            <SolidColorBrush x:Key="TextBrush" Color="#111827" />
+            <SolidColorBrush x:Key="SubtleTextBrush" Color="#6B7280" />
+            <SolidColorBrush x:Key="HoverBrush" Color="#F0F2F5" />
+            <SolidColorBrush x:Key="SelectedBrush" Color="#E8EFFD" />
+            <SolidColorBrush x:Key="DangerBrush" Color="#DC2626" />
+            <SolidColorBrush x:Key="SwitchOffBrush" Color="#C5CBD3" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="AccentBrush" Color="#3B82F6" />
+            <SolidColorBrush x:Key="AccentHoverBrush" Color="#60A5FA" />
+            <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="SurfaceBrush" Color="#14161B" />
+            <SolidColorBrush x:Key="CardBrush" Color="#1C1F26" />
+            <SolidColorBrush x:Key="InputBrush" Color="#15181D" />
+            <SolidColorBrush x:Key="StrokeBrush" Color="#2C313B" />
+            <SolidColorBrush x:Key="StrongStrokeBrush" Color="#3D4450" />
+            <SolidColorBrush x:Key="TextBrush" Color="#E6E8EC" />
+            <SolidColorBrush x:Key="SubtleTextBrush" Color="#9AA3B2" />
+            <SolidColorBrush x:Key="HoverBrush" Color="#262A33" />
+            <SolidColorBrush x:Key="SelectedBrush" Color="#1E2B45" />
+            <SolidColorBrush x:Key="DangerBrush" Color="#F87171" />
+            <SolidColorBrush x:Key="SwitchOffBrush" Color="#3D4450" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

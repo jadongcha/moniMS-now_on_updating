@@ -1,0 +1,529 @@
+<!-- 설정 창. WPF ManagerWindow.xaml의 배치를 탭별로 그대로 옮겼다.
+     다른 점: 문구는 모두 {l:T 키}, 미리보기의 사진은 ImageBrush 대신 Border 안의 Image, General 탭에 언어 선택,
+     이 OS에서 안 되는 항목(배경화면·테마·아이콘·시작 프로그램)은 숨김, 파일 탭 폴더에 아이콘 없음. -->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:MoniMS.Avalonia.Localization"
+        xmlns:vm="using:MoniMS.Avalonia.ViewModels"
+        xmlns:v="using:MoniMS.Avalonia.Views"
+        xmlns:core="using:MoniMS.Core.Presets"
+        x:Class="MoniMS.Avalonia.Views.ManagerWindow"
+        x:DataType="vm:ManagerViewModel"
+        Title="{l:T Manager.Title}"
+        Width="806" Height="564" CanResize="False" CanMaximize="False"
+        WindowStartupLocation="CenterScreen"
+        Icon="/Assets/moniMS.ico"
+        Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}"
+        FontSize="13">
+
+    <Window.Resources>
+        <!-- 스타일 콤보 상자 항목: 표시 이름은 언어를 따라 바뀌고, 고르는 값은 WidgetStyle 그대로 -->
+        <DataTemplate x:Key="StyleOptionTemplate" DataType="vm:WidgetStyleOption">
+            <TextBlock Text="{Binding DisplayName}" />
+        </DataTemplate>
+    </Window.Resources>
+
+    <DockPanel Margin="24,20,24,16">
+        <!-- 헤더 -->
+        <DockPanel DockPanel.Dock="Top">
+            <!-- 라이트/다크 전환 스위치 -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
+                        ToolTip.Tip="{l:T Manager.Theme.Tip}">
+                <TextBlock Text="{l:T Manager.Theme.Light}" Classes="hint" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ToggleButton Classes="toggle-switch" IsChecked="{Binding IsDarkMode}" />
+                <TextBlock Text="{l:T Manager.Theme.Dark}" Classes="hint" VerticalAlignment="Center" Margin="8,0,0,0" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Classes="hint"
+                       VerticalAlignment="Center" MaxWidth="320" TextAlignment="Right" Margin="0,0,20,0" />
+            <TextBlock Text="MoniMS" Classes="title" />
+        </DockPanel>
+
+        <TabControl Name="Tabs">
+            <!-- ===== 프리셋 ===== -->
+            <TabItem Header="{l:T Tab.Presets}" AutomationProperties.Name="{l:T Tab.Presets}">
+                <Grid ColumnDefinitions="*,16,340">
+                    <!-- 왼쪽: 프리셋 목록 카드 + 그 아래 동작 버튼(2줄) -->
+                    <Grid RowDefinitions="*,Auto">
+                        <Border Classes="card" Padding="8">
+                            <DockPanel>
+                                <!-- 선택 해제 → 오른쪽에 저장 폼 -->
+                                <Button DockPanel.Dock="Top" Content="{l:T Presets.SaveCurrent}" HorizontalAlignment="Left"
+                                        Margin="8,4,8,6" Command="{Binding NewPresetCommand}" />
+                                <Panel>
+                                    <!-- 가로 스크롤을 끄면 항목 폭이 목록 폭에 맞춰져서 오른쪽 날짜가 잘리지 않는다 -->
+                                    <ListBox Name="PresetList" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             DoubleTapped="OnPresetDoubleTapped">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate DataType="vm:PresetItemViewModel">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14"
+                                                                       TextTrimming="CharacterEllipsis" MaxWidth="200" />
+                                                            <Border Background="{DynamicResource AccentBrush}" CornerRadius="4" Padding="6,1"
+                                                                    Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                    IsVisible="{Binding IsActive}">
+                                                                <TextBlock Text="{l:T Presets.Active}" Foreground="White" FontSize="10.5" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding PartsText}" Classes="hint" Margin="0,4,0,0" />
+                                                    </StackPanel>
+                                                    <!-- 날짜: 박스 안쪽 오른쪽 위, 줄바꿈 없이 항상 다 보이게 -->
+                                                    <TextBlock Grid.Column="1" Text="{Binding UpdatedText}" Foreground="{DynamicResource SubtleTextBrush}"
+                                                               FontSize="11" TextWrapping="NoWrap" VerticalAlignment="Top"
+                                                               Margin="12,2,0,0" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <TextBlock Text="{l:T Presets.Empty}" Classes="hint" TextAlignment="Center"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               IsVisible="{Binding !Presets.Count}" />
+                                </Panel>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- 동작 버튼: 2 x 2, 모두 같은 크기 -->
+                        <UniformGrid Grid.Row="1" Columns="2" Rows="2" Margin="0,10,0,0">
+                            <UniformGrid.Styles>
+                                <Style Selector="Button">
+                                    <Setter Property="Height" Value="34" />
+                                    <Setter Property="Padding" Value="10,0" />
+                                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                </Style>
+                            </UniformGrid.Styles>
+                            <Button Content="{l:T Presets.Apply}" Classes="primary" Command="{Binding ApplyCommand}" Margin="0,0,4,4" />
+                            <Button Content="{l:T Presets.Overwrite}" Command="{Binding OverwriteCommand}" Margin="4,0,0,4"
+                                    ToolTip.Tip="{l:T Presets.Overwrite.Tip}" />
+                            <Button Content="{l:T Presets.Rename}" Command="{Binding RenameCommand}" Margin="0,4,4,0" />
+                            <Button Content="{l:T Presets.Delete}" Classes="danger" Command="{Binding DeleteCommand}" Margin="4,4,0,0" />
+                        </UniformGrid>
+                    </Grid>
+
+                    <!-- 프리셋을 선택하면 미리보기 (WPF와 같은 Viewbox + Grid + Canvas 구조, 크기·색도 같다) -->
+                    <Border Name="PresetPreview" Grid.Column="2" Classes="card" IsVisible="{Binding HasPreview}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,10,0" DataContext="{Binding Preview}" x:DataType="vm:PresetPreviewViewModel">
+                                <TextBlock Name="PreviewName" Text="{Binding Name}"
+                                           Classes="section-title" TextTrimming="CharacterEllipsis" />
+
+                                <!-- 축소 바탕화면: 배경화면 + 아이콘 위치 + 위젯 위치 -->
+                                <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource StrokeBrush}" ClipToBounds="True">
+                                    <Viewbox Stretch="Uniform">
+                                        <Grid Width="{Binding CanvasWidth}" Height="{Binding CanvasHeight}" ClipToBounds="True"
+                                              Background="{Binding DesktopBackground}">
+                                            <Image Source="{Binding WallpaperImage}" Stretch="{Binding WallpaperStretch}" />
+                                            <ItemsControl ItemsSource="{Binding Icons}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <Canvas />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.Styles>
+                                                    <!-- 항목 컨테이너(ItemsControl의 바로 아래 ContentPresenter)에만 위치를 준다 -->
+                                                    <Style Selector="ItemsControl > ContentPresenter" x:DataType="core:PreviewIcon">
+                                                        <Setter Property="Canvas.Left" Value="{Binding X}" />
+                                                        <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                                                    </Style>
+                                                </ItemsControl.Styles>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate DataType="core:PreviewIcon">
+                                                        <Border Width="56" Height="56" Margin="18,6" CornerRadius="10"
+                                                                Background="#B3FFFFFF" BorderBrush="#66000000" BorderThickness="2"
+                                                                ToolTip.Tip="{Binding Name}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Canvas IsVisible="{Binding HasWidget}">
+                                                <Border Canvas.Left="{Binding WidgetLeft}" Canvas.Top="{Binding WidgetTop}"
+                                                        Width="{Binding WidgetWidth}" Height="{Binding WidgetHeight}"
+                                                        CornerRadius="20" Background="{Binding WidgetBrush}"
+                                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="6">
+                                                    <TextBlock Text="{l:T Preview.Box.Widget}" Foreground="White" FontSize="56" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                            </Canvas>
+                                            <!-- 사진 위젯: 저장된 위치·크기에 실제 사진 (ImageBrush 대신 모서리를 자르는 Border 안의 Image) -->
+                                            <Canvas IsVisible="{Binding HasImage}">
+                                                <Border Canvas.Left="{Binding ImageLeft}" Canvas.Top="{Binding ImageTop}"
+                                                        Width="{Binding ImageWidth}" Height="{Binding ImageHeight}"
+                                                        CornerRadius="{Binding ImageCornerRadius}" Opacity="{Binding ImageOpacity}"
+                                                        ClipToBounds="True">
+                                                    <Image Source="{Binding ImagePicture}" Stretch="Fill" />
+                                                </Border>
+                                            </Canvas>
+                                            <!-- 파일 위젯: 저장된 위치·크기 -->
+                                            <Canvas IsVisible="{Binding HasFiles}">
+                                                <Border Canvas.Left="{Binding FilesLeft}" Canvas.Top="{Binding FilesTop}"
+                                                        Width="{Binding FilesWidth}" Height="{Binding FilesHeight}"
+                                                        CornerRadius="16" Background="{Binding FilesBrush}"
+                                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="6">
+                                                    <TextBlock Text="{l:T Preview.Box.Files}" Foreground="White" FontSize="56" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                            </Canvas>
+                                            <!-- 음악 위젯: 저장된 위치·크기 -->
+                                            <Canvas IsVisible="{Binding HasMedia}">
+                                                <Border Canvas.Left="{Binding MediaLeft}" Canvas.Top="{Binding MediaTop}"
+                                                        Width="{Binding MediaWidth}" Height="{Binding MediaHeight}"
+                                                        CornerRadius="16" Background="{Binding MediaBrush}"
+                                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="6">
+                                                    <TextBlock Text="{l:T Preview.Box.Media}" Foreground="White" FontSize="56" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                </Border>
+                                            </Canvas>
+                                            <!-- 작업표시줄 자리 -->
+                                            <Border Height="48" VerticalAlignment="Bottom" Background="#99101216" />
+                                        </Grid>
+                                    </Viewbox>
+                                </Border>
+
+                                <!-- 강조색: WPF처럼 라벨은 늘 보이고 칸은 색이 있을 때만 (이 OS가 테마를 못 바꾸면 줄 전체를 숨김) -->
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,4" IsVisible="{Binding ShowAccent}">
+                                    <TextBlock Text="{l:T Preview.Accent}" Classes="hint" Width="72" VerticalAlignment="Center" />
+                                    <Border Width="16" Height="16" CornerRadius="4" Margin="0,0,8,0" Background="{Binding AccentSwatch}"
+                                            BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1"
+                                            IsVisible="{Binding AccentSwatch, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Text="{Binding AccentText}" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <!-- 저장된 항목 요약 -->
+                                <ItemsControl ItemsSource="{Binding Rows}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="core:PreviewRow">
+                                            <Grid Margin="0,3" ColumnDefinitions="72,*">
+                                                <TextBlock Text="{Binding Label}" Classes="hint" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="12" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="{l:T Presets.Summary.Hint}" Classes="hint" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- 선택이 없으면 현재 바탕화면 저장 폼 -->
+                    <Border Name="SaveForm" Grid.Column="2" Classes="card" IsVisible="{Binding !HasPreview}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="{l:T Presets.Save.Title}" Classes="section-title" />
+                                <TextBox Name="PresetNameBox" Text="{Binding NewPresetName}" Margin="0,0,0,10"
+                                         ToolTip.Tip="{l:T Presets.Name.Tip}" />
+                                <TextBlock Text="{l:T Presets.Include}" Classes="hint" Margin="0,0,0,2" />
+                                <CheckBox Name="IncludeWallpaperBox" Content="{l:T Presets.Include.Wallpaper}"
+                                          IsChecked="{Binding IncludeWallpaper}" IsVisible="{Binding ShowWallpaperOption}" />
+                                <CheckBox Name="IncludeThemeBox" Content="{l:T Presets.Include.Theme}"
+                                          IsChecked="{Binding IncludeTheme}" IsVisible="{Binding ShowThemeOption}" />
+                                <CheckBox Name="IncludeIconsBox" Content="{l:T Presets.Include.Icons}"
+                                          IsChecked="{Binding IncludeIcons}" IsVisible="{Binding ShowIconsOption}" />
+                                <CheckBox Name="IncludeWidgetBox" Content="{l:T Presets.Include.Widget}" IsChecked="{Binding IncludeWidget}" />
+                                <CheckBox Content="{l:T Presets.Include.ImageWidget}" IsChecked="{Binding IncludeImageWidget}" />
+                                <CheckBox Content="{l:T Presets.Include.FileWidget}" IsChecked="{Binding IncludeFileWidget}" />
+                                <CheckBox Name="IncludeMediaBox" Content="{l:T Presets.Include.MediaWidget}"
+                                          IsChecked="{Binding IncludeMediaWidget}" IsVisible="{Binding ShowMediaOption}" />
+                                <Button Content="{l:T Presets.SaveNew}" Classes="primary"
+                                        Command="{Binding SaveNewCommand}" Margin="0,12,0,0" HorizontalAlignment="Stretch" />
+                                <TextBlock Text="{l:T Presets.Save.Hint}" Classes="hint" Margin="0,10,0,0" />
+
+                                <!-- 아이콘 배치의 한계 안내: 위치만 저장되고 파일은 저장되지 않음 -->
+                                <Border Name="IconWarning" Margin="0,12,0,0" Padding="10,8" CornerRadius="6" BorderThickness="1"
+                                        BorderBrush="{DynamicResource DangerBrush}" Background="{DynamicResource HoverBrush}"
+                                        IsVisible="{Binding ShowIconsOption}">
+                                    <StackPanel>
+                                        <TextBlock Text="{l:T Presets.IconWarning.Title}" FontWeight="Bold"
+                                                   Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{l:T Presets.IconWarning.Text}" Classes="hint" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ===== 정보 위젯 ===== -->
+            <TabItem Header="{l:T Tab.InfoWidget}" AutomationProperties.Name="{l:T Tab.InfoWidget}">
+                <Grid ColumnDefinitions="*,16,*">
+                    <Border Classes="card">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="{l:T Common.Display}" Classes="section-title" />
+                                <CheckBox Content="{l:T Widget.Show}" IsChecked="{Binding WidgetVisible}" />
+                                <CheckBox Content="{l:T Widget.EditPosition}" IsChecked="{Binding EditMode}" />
+                                <TextBlock Text="{l:T Widget.Hint}" Classes="hint" Margin="0,4,0,0" />
+
+                                <TextBlock Text="{l:T Common.Style}" Classes="section-title" Margin="0,16,0,8" />
+                                <ComboBox Name="StyleBox" ItemsSource="{Binding Styles}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Style}"
+                                          ItemTemplate="{StaticResource StyleOptionTemplate}" Width="160" HorizontalAlignment="Left" />
+
+                                <TextBlock Text="{l:T Widget.Font}" Classes="hint" Margin="0,12,0,2" />
+                                <ComboBox Name="FontBox" ItemsSource="{Binding FontChoices}" SelectedItem="{Binding Font}" Width="260"
+                                          HorizontalAlignment="Left" IsTextSearchEnabled="True" MaxDropDownHeight="320">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate DataType="vm:FontChoice">
+                                            <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+
+                                <TextBlock Classes="hint" Margin="0,12,0,2">
+                                    <Run Text="{l:T Common.BackgroundOpacity}" /><Run Text=" " /><Run Text="{Binding WidgetOpacity, StringFormat={}{0:P0}}" />
+                                </TextBlock>
+                                <Slider Minimum="0" Maximum="1" Value="{Binding WidgetOpacity}" SmallChange="0.05" LargeChange="0.1" />
+
+                                <!-- 너비/높이/배율 슬라이더는 제거됨 (값은 설정·프리셋에 저장된 그대로 사용) -->
+
+                                <TextBlock Text="{l:T Widget.GraphColor}" Classes="hint" Margin="0,14,0,2" />
+                                <v:ColorPickerView DataContext="{Binding GraphColor}" HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <Border Grid.Column="2" Classes="card">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{l:T Widget.Sections}" Classes="section-title" />
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="{l:T Widget.Sections.Up}" Command="{Binding MoveSectionUpCommand}" />
+                                <Button Content="{l:T Widget.Sections.Down}" Command="{Binding MoveSectionDownCommand}" />
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="vm:SectionToggleViewModel">
+                                        <CheckBox Content="{Binding DisplayName}" IsChecked="{Binding IsEnabled}" Margin="0" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ===== 사진 위젯 ===== -->
+            <TabItem Header="{l:T Tab.ImageWidget}" AutomationProperties.Name="{l:T Tab.ImageWidget}">
+                <Grid ColumnDefinitions="*,16,*" DataContext="{Binding Image}" x:DataType="vm:ImageWidgetViewModel">
+                    <!-- 왼쪽: 사진 고르기 + 미리보기 -->
+                    <Border Classes="card">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{l:T Image.Picture}" Classes="section-title" />
+                            <StackPanel DockPanel.Dock="Bottom">
+                                <TextBlock Text="{Binding ImageName}" TextTrimming="CharacterEllipsis" Margin="0,8,0,0"
+                                           ToolTip.Tip="{Binding ImageName}" />
+                                <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DangerBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <UniformGrid Columns="2" Margin="0,8,0,0">
+                                    <Button Content="{l:T Image.Choose}" Classes="primary" Command="{Binding ChooseImageCommand}"
+                                            Margin="0,0,4,0" Padding="6,6" HorizontalAlignment="Stretch" />
+                                    <Button Content="{l:T Common.Remove}" Command="{Binding RemoveImageCommand}" Margin="4,0,0,0" Padding="6,6"
+                                            HorizontalAlignment="Stretch" IsEnabled="{Binding HasImage}" />
+                                </UniformGrid>
+                                <TextBlock Text="{l:T Image.Formats}" Classes="hint" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource StrokeBrush}"
+                                    Background="{DynamicResource HoverBrush}" MinHeight="160">
+                                <Panel>
+                                    <Image Source="{Binding Thumbnail}" Stretch="Uniform" Margin="8"
+                                           RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                    <TextBlock Text="{l:T Image.Empty}" Classes="hint" TextAlignment="Center" Margin="12"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               IsVisible="{Binding !HasImage}" />
+                                </Panel>
+                            </Border>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- 오른쪽: 표시 / 크기 / 모양 -->
+                    <Border Grid.Column="2" Classes="card">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,10,0" IsEnabled="{Binding HasImage}">
+                                <TextBlock Text="{l:T Common.Display}" Classes="section-title" />
+                                <CheckBox Content="{l:T Image.Show}" IsChecked="{Binding IsShown}" />
+                                <CheckBox Content="{l:T Common.MoveResize}" IsChecked="{Binding EditMode}" />
+                                <TextBlock Text="{l:T Image.Hint}" Classes="hint" Margin="0,4,0,0" />
+
+                                <TextBlock Classes="hint" Margin="0,16,0,2">
+                                    <Run Text="{l:T Image.Size}" /><Run Text=" " /><Run Text="{Binding SizeText}" />
+                                </TextBlock>
+                                <Slider Minimum="48" Maximum="{Binding MaxWidth}" Value="{Binding ImageWidth}" SmallChange="8" LargeChange="64" />
+
+                                <TextBlock Classes="hint" Margin="0,12,0,2">
+                                    <Run Text="{l:T Image.Opacity}" /><Run Text=" " /><Run Text="{Binding ImageOpacity, StringFormat={}{0:P0}}" />
+                                </TextBlock>
+                                <Slider Minimum="0.1" Maximum="1" Value="{Binding ImageOpacity}" SmallChange="0.05" LargeChange="0.1" />
+
+                                <TextBlock Classes="hint" Margin="0,12,0,2">
+                                    <Run Text="{l:T Image.CornerRadius}" /><Run Text=" " /><Run Text="{Binding CornerRadius, StringFormat={}{0:0}}" />
+                                </TextBlock>
+                                <Slider Minimum="0" Maximum="48" Value="{Binding CornerRadius}" SmallChange="1" LargeChange="4" />
+
+                                <TextBlock Text="{l:T Image.PresetHint}" Classes="hint" Margin="0,16,0,0" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ===== 파일 위젯 ===== -->
+            <TabItem Header="{l:T Tab.FileWidget}" AutomationProperties.Name="{l:T Tab.FileWidget}">
+                <Grid ColumnDefinitions="*,16,*" DataContext="{Binding Files}" x:DataType="vm:FileWidgetSettingsViewModel">
+                    <!-- 왼쪽: 위젯에 보여 줄 폴더 -->
+                    <Border Classes="card">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="{l:T Files.Folders}" Classes="section-title" />
+                            <TextBlock DockPanel.Dock="Top" Text="{l:T Files.FoldersHint}" Classes="hint" Margin="0,0,0,8" />
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                                <Button Content="{l:T Files.AddFolder}" Classes="primary" Command="{Binding AddFolderCommand}" />
+                                <Button Content="{l:T Common.Remove}" Command="{Binding RemoveFolderCommand}" />
+                                <Button Content="▲" Command="{Binding MoveFolderUpCommand}" ToolTip.Tip="{l:T Common.MoveUp}" Padding="10,6" />
+                                <Button Content="▼" Command="{Binding MoveFolderDownCommand}" ToolTip.Tip="{l:T Common.MoveDown}" Padding="10,6" />
+                            </StackPanel>
+                            <Border CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource StrokeBrush}">
+                                <Panel>
+                                    <ListBox ItemsSource="{Binding Folders}" SelectedItem="{Binding SelectedFolder}"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             AutomationProperties.Name="{l:T Files.List.Name}">
+                                        <ListBox.Styles>
+                                            <Style Selector="ListBoxItem" x:DataType="vm:SidebarFolderViewModel">
+                                                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+                                            </Style>
+                                        </ListBox.Styles>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate DataType="vm:SidebarFolderViewModel">
+                                                <DockPanel ToolTip.Tip="{Binding ToolTip}" Background="Transparent">
+                                                    <Image DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,8,0"
+                                                           VerticalAlignment="Center" Source="{Binding Icon}" />
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Path}" Classes="hint" TextWrapping="NoWrap"
+                                                                   TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                    <TextBlock Text="{l:T Files.Empty}" Classes="hint" TextAlignment="Center" Margin="12"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               IsVisible="{Binding !HasFolders}" />
+                                </Panel>
+                            </Border>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- 오른쪽: 표시 / 모양 -->
+                    <Border Grid.Column="2" Classes="card">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,10,0" IsEnabled="{Binding HasFolders}">
+                                <TextBlock Text="{l:T Common.Display}" Classes="section-title" />
+                                <CheckBox Content="{l:T Files.Show}" IsChecked="{Binding IsShown}" />
+                                <CheckBox Content="{l:T Common.MoveResize}" IsChecked="{Binding EditMode}" />
+                                <TextBlock Text="{l:T Files.Hint}" Classes="hint" Margin="0,4,0,0" />
+
+                                <TextBlock Text="{l:T Common.Style}" Classes="section-title" Margin="0,16,0,8" />
+                                <ComboBox Name="FileStyleBox" ItemsSource="{Binding Styles}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Style}"
+                                          ItemTemplate="{StaticResource StyleOptionTemplate}" Width="160" HorizontalAlignment="Left" />
+
+                                <TextBlock Classes="hint" Margin="0,12,0,2">
+                                    <Run Text="{l:T Common.BackgroundOpacity}" /><Run Text=" " /><Run Text="{Binding WidgetOpacity, StringFormat={}{0:P0}}" />
+                                </TextBlock>
+                                <Slider Minimum="0" Maximum="1" Value="{Binding WidgetOpacity}" SmallChange="0.05" LargeChange="0.1" />
+
+                                <TextBlock Text="{l:T Files.PresetHint}" Classes="hint" Margin="0,16,0,0" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ===== 음악 위젯 ===== -->
+            <TabItem Header="{l:T Tab.MediaWidget}" AutomationProperties.Name="{l:T Tab.MediaWidget}">
+                <Grid ColumnDefinitions="*,16,*" DataContext="{Binding Media}" x:DataType="vm:MediaWidgetSettingsViewModel">
+                    <!-- 왼쪽: 표시 / 음량 / 찾은 플레이어 -->
+                    <Border Classes="card">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel Margin="0,0,10,0">
+                                <TextBlock Text="{l:T Common.Display}" Classes="section-title" />
+                                <CheckBox Name="MediaShowBox" Content="{l:T Media.Show}" IsChecked="{Binding IsShown}" IsEnabled="{Binding IsSupported}" />
+                                <CheckBox Name="MediaMoveBox" Content="{l:T Common.MoveResize}" IsChecked="{Binding EditMode}" IsEnabled="{Binding IsSupported}" />
+                                <TextBlock Text="{l:T Media.Hint}" Classes="hint" Margin="0,4,0,0" />
+
+                                <TextBlock Text="{l:T Media.Volume.Title}" Classes="section-title" Margin="0,16,0,6" />
+                                <!-- 언어가 바뀌면 목록이 새로 바뀐다. view model이 선택 번호를 다시 넣어 준다 -->
+                                <ComboBox Name="VolumeTargetBox" ItemsSource="{Binding VolumeTargets}" SelectedIndex="{Binding VolumeTargetIndex}"
+                                          HorizontalAlignment="Left" MinWidth="220" />
+                                <TextBlock Text="{l:T Media.Volume.Hint}" Classes="hint" Margin="0,4,0,0" />
+
+                                <TextBlock Text="{l:T Media.Players.Title}" Classes="section-title" Margin="0,16,0,6" />
+                                <TextBlock Text="{Binding PlayersText}" TextWrapping="Wrap" FontWeight="Normal" FontSize="12.5"
+                                           Foreground="{DynamicResource TextBrush}" />
+                                <TextBlock Text="{l:T Media.Players.Hint}" Classes="hint" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- 오른쪽: 모양 -->
+                    <Border Grid.Column="2" Classes="card">
+                        <StackPanel>
+                            <TextBlock Text="{l:T Common.Style}" Classes="section-title" Margin="0,0,0,8" />
+                            <ComboBox Name="MediaStyleBox" ItemsSource="{Binding Styles}" SelectedValueBinding="{ReflectionBinding Value}" SelectedValue="{Binding Style}"
+                                          ItemTemplate="{StaticResource StyleOptionTemplate}" Width="160" HorizontalAlignment="Left" />
+
+                            <TextBlock Classes="hint" Margin="0,12,0,2">
+                                <Run Text="{l:T Common.BackgroundOpacity}" /><Run Text=" " /><Run Text="{Binding WidgetOpacity, StringFormat={}{0:P0}}" />
+                            </TextBlock>
+                            <Slider Minimum="0" Maximum="1" Value="{Binding WidgetOpacity}" SmallChange="0.05" LargeChange="0.1" />
+
+                            <TextBlock Text="{l:T Media.ButtonColor}" Classes="hint" Margin="0,14,0,2" />
+                            <v:ColorPickerView DataContext="{Binding ButtonColor}" HorizontalAlignment="Left" />
+
+                            <TextBlock Text="{l:T Media.PresetHint}" Classes="hint" Margin="0,16,0,0" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ===== 일반 ===== -->
+            <TabItem Header="{l:T Tab.General}" AutomationProperties.Name="{l:T Tab.General}">
+                <Border Classes="card">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="0,0,10,0">
+                            <TextBlock Text="{l:T Tab.General}" Classes="section-title" />
+                            <!-- 언어: 고르면 바로 바뀌고 저장된다 -->
+                            <TextBlock Text="{l:T General.Language}" Classes="hint" Margin="0,0,0,4" />
+                            <ComboBox Name="LanguageBox" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}"
+                                      Width="200" HorizontalAlignment="Left" Margin="0,0,0,8">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="vm:LanguageOption">
+                                        <TextBlock Text="{Binding DisplayName}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <CheckBox Name="StartupBox" Content="{l:T General.StartWithWindows}" IsChecked="{Binding StartWithWindows}"
+                                      IsVisible="{Binding ShowStartupOption}" IsEnabled="{Binding StartupOptionEnabled}" />
+                            <!-- 설치되지 않은 개발 실행: 체크박스가 막힌 이유 -->
+                            <TextBlock Name="StartupHint" Text="{l:T General.StartupUnavailable}" Classes="hint" Margin="0,2,0,0"
+                                       IsVisible="{Binding ShowStartupUnavailableHint}" />
+                            <TextBlock Text="{l:T General.DataFolder}" Classes="hint" Margin="0,16,0,4" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="{l:T General.OpenFolder}" Command="{Binding OpenDataFolderCommand}"
+                                        Margin="8,0,0,0" />
+                                <TextBox Text="{Binding DataDirectory, Mode=OneWay}" IsReadOnly="True" />
+                            </DockPanel>
+                            <TextBlock Text="{l:T General.Updates}" Classes="section-title" Margin="0,20,0,6" />
+                            <TextBlock Margin="0,0,0,4">
+                                <Run Text="{l:T General.Version}" Foreground="{DynamicResource SubtleTextBrush}" /><Run Text=" " /><Run Text="{Binding Version}" FontWeight="SemiBold" />
+                            </TextBlock>
+                            <TextBlock Text="{Binding UpdateStatus}" Classes="hint" Margin="0,0,0,8" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="{l:T General.CheckUpdates}" Command="{Binding CheckUpdatesCommand}" Height="34" />
+                                <Button Content="{l:T General.UpdateRestart}" Classes="primary" Command="{Binding InstallUpdateCommand}"
+                                        Height="34" Margin="8,0,0,0" IsVisible="{Binding UpdateAvailable}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

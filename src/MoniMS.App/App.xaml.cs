@@ -13,6 +13,7 @@ using MoniMS.Core.Media;
 using MoniMS.Core.Presets;
 using MoniMS.Core.Settings;
 using MoniMS.Core.SystemInfo;
+using MoniMS.Platform.Windows;
 
 namespace MoniMS.App;
 
@@ -84,16 +85,17 @@ public partial class App : Application
             b.AddProvider(new FileLoggerProvider(Path.Combine(AppPaths.DataDirectory, "logs")));
         });
 
+        // OS별 구현
+        if (OperatingSystem.IsWindows())
+            services.AddWindowsPlatform();
+        else
+            throw new PlatformNotSupportedException("MoniMS doesn't run on this OS yet.");
+
         // Core
         services.AddSingleton<ISettingsStore, SettingsStore>();
         services.AddSingleton<IPresetStore>(sp => new PresetStore(logger: sp.GetRequiredService<ILogger<PresetStore>>()));
-        services.AddSingleton<IWallpaperService, WallpaperService>();
-        services.AddSingleton<IThemeService, ThemeService>();
-        services.AddSingleton<IDesktopIconService, DesktopIconService>();
         services.AddSingleton<ISystemMonitor, SystemMonitor>();
         services.AddSingleton<PresetService>();
-        services.AddSingleton<MediaSessions>();
-        services.AddSingleton<AudioVolume>();
 
         // App
         services.AddSingleton<WidgetViewModel>();
