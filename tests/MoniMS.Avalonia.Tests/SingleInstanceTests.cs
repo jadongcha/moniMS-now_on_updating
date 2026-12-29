@@ -47,4 +47,17 @@ public sealed class SingleInstanceTests : IDisposable
         using var instance = new LockFileInstance(LockPath);
         Assert.True(instance.TryAcquire());
     }
+
+    // 예전 빌드 넘겨받기는 앱 실행 파일(MoniMS.exe)만 끈다. 테스트·도구 실행 파일은 이름이 MoniMS로 시작해도 건드리지 않는다.
+    [Theory]
+    [InlineData("MoniMS", true)]
+    [InlineData("moniMS", true)]
+    [InlineData("MONIMS", true)]
+    [InlineData("MoniMS.Avalonia", false)]
+    [InlineData("MoniMS.App.Tests", false)]
+    [InlineData("MoniMS.Diagnose", false)]
+    [InlineData("MoniMSx", false)]
+    [InlineData("", false)]
+    public void Only_the_exact_app_name_counts_as_an_older_build(string name, bool expected) =>
+        Assert.Equal(expected, SingleInstance.IsMoniMSProcess(name));
 }

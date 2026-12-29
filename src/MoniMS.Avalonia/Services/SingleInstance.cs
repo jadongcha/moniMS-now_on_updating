@@ -26,6 +26,13 @@ public static class SingleInstance
 #else
         new LockFileInstance(Path.Combine(AppPaths.DataDirectory, "moniMS.lock"));
 #endif
+
+    /// <summary>
+    /// 예전 빌드 넘겨받기의 대상인지. 앱 실행 파일 이름은 MoniMS.exe 하나이므로 이름이 정확히 같은 것만 본다.
+    /// 이름이 MoniMS로 시작하는 테스트·도구 실행 파일(MoniMS.App.Tests 등)은 건드리지 않는다.
+    /// </summary>
+    internal static bool IsMoniMSProcess(string processName) =>
+        string.Equals(processName, "MoniMS", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -119,7 +126,7 @@ internal sealed class NamedEventInstance : ISingleInstance
     /// <summary>
     /// 실행 중인 다른 MoniMS가 지금 exe 파일보다 먼저 시작됐다면 예전 빌드로 보고 종료시킨다.
     /// (같은 exe를 두 번 실행한 경우는 false → 기존 인스턴스 활성화)
-    /// 프로세스 이름 앞부분(MoniMS)으로 찾으므로 WPF 앱(MoniMS.exe)과 이 앱(MoniMS.Avalonia.exe)이 서로를 찾는다.
+    /// 교체 뒤 앱 실행 파일 이름은 MoniMS.exe 하나다. 테스트·도구 실행 파일은 건드리지 않는다 (<see cref="SingleInstance.IsMoniMSProcess"/>).
     /// </summary>
     private bool TakeOverOlderInstance()
     {
@@ -130,7 +137,7 @@ internal sealed class NamedEventInstance : ISingleInstance
         var myId = Environment.ProcessId;
 
         var older = System.Diagnostics.Process.GetProcesses()
-            .Where(p => p.Id != myId && p.ProcessName.StartsWith("MoniMS", StringComparison.OrdinalIgnoreCase))
+            .Where(p => p.Id != myId && SingleInstance.IsMoniMSProcess(p.ProcessName))
             .Where(p =>
             {
                 try
