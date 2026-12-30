@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using MoniMS.Core.Desktop;
 using MoniMS.Core.SystemInfo;
+using MoniMS.Platform.Linux.Desktop;
 
 namespace MoniMS.Platform.Linux.Tests;
 
@@ -19,6 +21,15 @@ public class LinuxPlatformServicesTests
         using var provider = new ServiceCollection().AddLinuxPlatform(root.Root).BuildServiceProvider();
 
         Assert.NotNull(provider.GetRequiredService(service));
+    }
+
+    [Fact]
+    public void Widget_windows_use_the_x11_platform()
+    {
+        using var root = new FakeRoot();
+        using var provider = new ServiceCollection().AddLinuxPlatform(root.Root).BuildServiceProvider();
+
+        Assert.IsType<X11WidgetWindowPlatform>(provider.GetRequiredService<IWidgetWindowPlatform>());
     }
 
     [Fact]

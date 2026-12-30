@@ -108,38 +108,6 @@ internal sealed class NullStartupRegistration : IStartupRegistration
     {
     }
 }
-
-internal sealed class NullWidgetWindowPlatform : IWidgetWindowPlatform
-{
-    public event EventHandler? DesktopRestarted
-    {
-        add { }
-        remove { }
-    }
-
-    public event EventHandler<bool>? SessionLockChanged
-    {
-        add { }
-        remove { }
-    }
-
-    public void Apply(nint handle, WidgetWindowOptions options)
-    {
-    }
-
-    public void SetClickThrough(nint handle, bool enabled)
-    {
-    }
-
-    public nint? ProcessMessage(nint handle, uint message, nint wParam, nint lParam) => null;
-
-    public bool IsOccluded(nint handle) => false;
-
-    public void Forget(nint handle)
-    {
-    }
-}
-
 /// <summary>리눅스에는 SkiaSharp 밖의 대체 디코더가 없다 (TIFF는 Windows에서만, WIC로 읽는다).</summary>
 internal sealed class NullImageDecoder : IFallbackImageDecoder
 {

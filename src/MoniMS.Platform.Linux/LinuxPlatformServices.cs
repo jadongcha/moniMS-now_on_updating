@@ -1,10 +1,12 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using MoniMS.Core;
 using MoniMS.Core.Desktop;
 using MoniMS.Core.Files;
 using MoniMS.Core.Media;
 using MoniMS.Core.Settings;
 using MoniMS.Core.SystemInfo;
+using MoniMS.Platform.Linux.Desktop;
 using MoniMS.Platform.Linux.SystemInfo;
 
 namespace MoniMS.Platform.Linux;
@@ -37,7 +39,8 @@ public static class LinuxPlatformServices
         services.AddSingleton<IMediaSessionSource, NullMediaSessionSource>();
         services.AddSingleton<IAudioVolumeControl, NullAudioVolumeControl>();
         services.AddSingleton<IStartupRegistration, NullStartupRegistration>();
-        services.AddSingleton<IWidgetWindowPlatform, NullWidgetWindowPlatform>();
+        services.AddSingleton<IWidgetWindowPlatform>(sp =>
+            new X11WidgetWindowPlatform(sp.GetService<ILogger<X11WidgetWindowPlatform>>()));
         services.AddSingleton<IFileNameComparer, NaturalNameComparer>();
         services.AddSingleton<IFileShell, NullFileShell>();
         services.AddSingleton<IFileIconSource, NullFileIconSource>();
