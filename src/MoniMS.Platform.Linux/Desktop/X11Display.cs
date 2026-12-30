@@ -6,10 +6,16 @@ namespace MoniMS.Platform.Linux.Desktop;
 /// <summary>
 /// libX11·libXext로 하는 <see cref="IX11Display"/>. 앱(Avalonia)과 따로 연결을 하나 연다
 /// (X11에서는 다른 연결이 만든 창의 속성도 바꿀 수 있다).
-/// 오류 처리기(XSetErrorHandler)는 프로세스 전체에 하나뿐이고 Avalonia.X11이 이미 걸어 두므로 바꾸지 않는다.
+/// X 오류(이미 닫힌 창 등)는 비동기로 오고, Xlib 기본 처리기는 프로세스를 끝낸다. 오류 처리기는 프로세스 전체에
+/// 하나뿐이라, 우리 처리기를 앞에 끼워 우리 연결의 오류만 삼키고 나머지(Avalonia 연결)는 원래 처리기로 넘긴다.
 /// </summary>
-internal sealed partial class X11Display : IX11Display
+internal sealed unsafe partial class X11Display : IX11Display
 {
+    /// <summary>오류를 삼킬 우리 연결과, 끼우기 전의 처리기. 연결은 앱에 하나다.</summary>
+    private static nint s_ownDisplay;
+    private static nint s_previousHandler;
+    private static bool s_handlerInstalled;
+
     private const string X11 = "libX11.so.6";
     private const string Xext = "libXext.so.6";
 
@@ -31,6 +37,12 @@ internal sealed partial class X11Display : IX11Display
     private X11Display(nint display)
     {
         _display = display;
+        s_ownDisplay = display;
+        if (!s_handlerInstalled)
+        {
+            s_handlerInstalled = true;
+            s_previousHandler = XSetErrorHandler(&OnError);
+        }
         _root = XDefaultRootWindow(display);
         _netWmState = InternAtom("_NET_WM_STATE");
     }
@@ -100,7 +112,21 @@ internal sealed partial class X11Display : IX11Display
 
     public void Flush() => _ = XFlush(_display);
 
-    public void Dispose() => _ = XCloseDisplay(_display);
+    public void Dispose()
+    {
+        if (s_ownDisplay == _display)
+            s_ownDisplay = 0;
+        _ = XCloseDisplay(_display);
+    }
+
+    /// <summary>우리 연결의 오류는 무시한다 (닫힌 창에 대한 늦은 호출 등). 다른 연결의 오류는 원래 처리기로.</summary>
+    [UnmanagedCallersOnly(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    private static int OnError(nint display, nint error)
+    {
+        if (display == s_ownDisplay || s_previousHandler == 0)
+            return 0;
+        return ((delegate* unmanaged[Cdecl]<nint, nint, int>)s_previousHandler)(display, error);
+    }
 
     private List<nint> ReadLongs(nint window, nint property, nint type)
     {
@@ -189,6 +215,9 @@ internal sealed partial class X11Display : IX11Display
 
     [LibraryImport(X11)]
     private static partial int XFlush(nint display);
+
+    [LibraryImport(X11)]
+    private static partial nint XSetErrorHandler(delegate* unmanaged[Cdecl]<nint, nint, int> handler);
 
     [LibraryImport(Xext)]
     private static partial void XShapeCombineRectangles(nint display, nint window, int kind, int x, int y, nint rectangles,
