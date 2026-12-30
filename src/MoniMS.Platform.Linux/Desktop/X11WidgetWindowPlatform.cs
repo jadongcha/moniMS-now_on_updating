@@ -72,7 +72,43 @@ public sealed class X11WidgetWindowPlatform : IWidgetWindowPlatform
     /// <summary>X11은 창 메시지를 앱이 받지 않는다 (Windows 전용).</summary>
     public nint? ProcessMessage(nint handle, uint message, nint wParam, nint lParam) => null;
 
-    public bool IsOccluded(nint handle) => false;
+    /// <summary>
+    /// 위젯 위에 쌓인 창 하나가 위젯을 통째로 덮으면 true. X11 세션에서만 본다:
+    /// Wayland 세션에서는 XWayland 창만 보여서 Wayland 창이 덮어도 알 수 없다.
+    /// </summary>
+    public bool IsOccluded(nint handle)
+    {
+        if (handle == 0 || !string.Equals(_sessionType(), "x11", StringComparison.OrdinalIgnoreCase) || Display() is not { } x)
+            return false;
+        var a = _atoms!;
+        if (x.GetFrameRect(handle) is not { } widget)
+            return false;
+        var stack = x.GetRootWindowList(a.ClientListStacking); // 아래에서 위
+        var index = -1;
+        for (var i = 0; i < stack.Count; i++)
+        {
+            if (stack[i] == handle)
+                index = i;
+        }
+        if (index < 0)
+            return false;
+        for (var i = index + 1; i < stack.Count; i++)
+        {
+            var window = stack[i];
+            // 최소화된 창은 건너뛴다. 다른 데스크톱의 창은 맵되어 있지 않아 사각형이 없다
+            if (x.GetAtoms(window, a.State).Contains(a.Hidden))
+                continue;
+            if (x.GetFrameRect(window) is { } rect && Covers(rect, widget))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary><paramref name="outer"/>가 <paramref name="inner"/>를 통째로 덮는지.</summary>
+    internal static bool Covers(X11Rect outer, X11Rect inner) =>
+        outer.X <= inner.X && outer.Y <= inner.Y
+        && (long)outer.X + outer.Width >= (long)inner.X + inner.Width
+        && (long)outer.Y + outer.Height >= (long)inner.Y + inner.Height;
 
     public void Forget(nint handle) => _clickThrough.Remove(handle);
 
@@ -96,5 +132,7 @@ public sealed class X11WidgetWindowPlatform : IWidgetWindowPlatform
         public nint Sticky { get; } = x.InternAtom("_NET_WM_STATE_STICKY");
         public nint SkipTaskbar { get; } = x.InternAtom("_NET_WM_STATE_SKIP_TASKBAR");
         public nint SkipPager { get; } = x.InternAtom("_NET_WM_STATE_SKIP_PAGER");
+        public nint Hidden { get; } = x.InternAtom("_NET_WM_STATE_HIDDEN");
+        public nint ClientListStacking { get; } = x.InternAtom("_NET_CLIENT_LIST_STACKING");
     }
 }
