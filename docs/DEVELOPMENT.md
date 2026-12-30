@@ -88,8 +88,9 @@ MoniMS.sln
 │  ├─ Media/                  미디어 세션 감시·조작(MediaSessions), 앱 ID → 앱 이름·프로세스(MediaApps),
 │  │                          앱별·전체 음량(AudioVolume, Core Audio)
 │  └─ Interop/                Win32 P/Invoke, COM 인터페이스 (배경화면, Core Audio)
-├─ src/MoniMS.Platform.Linux  Core 인터페이스의 리눅스 구현 (net10.0, 지금은 시스템 정보만)
+├─ src/MoniMS.Platform.Linux  Core 인터페이스의 리눅스 구현 (net10.0, 시스템 정보와 위젯 창)
 │  ├─ LinuxPlatformServices   AddLinuxPlatform(): 구현을 DI에 등록. 앱에는 Phase 3에서 연결 (IFileShell·IFileIconSource는 빈 구현)
+│  ├─ Desktop/                위젯 창 (X11: 아래층·sticky·작업 표시줄 숨김, XShape 클릭 통과, 가려짐 감지)
 │  └─ SystemInfo/             CPU·메모리(/proc), GPU(sysfs, NVML), OS·하드웨어 정보, 디스크(/proc/self/mounts), 온도·팬(hwmon)
 ├─ src/MoniMS.App             앱 (Avalonia, 실행 파일 MoniMS.exe, MVVM: CommunityToolkit.Mvvm, DI: Microsoft.Extensions.DependencyInjection)
 │  ├─ Program.cs              시작점: Velopack 처리 → --diagnose면 진단만 출력하고 끝 → Avalonia 앱 실행
@@ -162,6 +163,7 @@ MoniMS.sln
 | 사진 불러오기 | SkiaSharp `SKCodec` (`Imaging/ImageLoader`): EXIF 회전, GIF는 `RequiredFrame`으로 합성하고 뒤 프레임이 쓰는 캔버스만 보관. 규칙은 예전 WPF 버전과 같다(최대 변 2048, 프레임 1000개, 160 MB, 지연 0~10 ms → 100 ms). SkiaSharp가 못 읽는 형식은 `IFallbackImageDecoder`로 넘기며, Windows는 WIC(`WicImageDecoder`, TIFF용), 리눅스는 없음 |
 | 음악 위젯 | `MediaWidgetViewModel`이 Core의 세션·음량 인터페이스를 쓰고, 이벤트는 UI 스레드에서 처리한다. 시간 막대는 슬라이더가 끌 때마다 값을 바꾸므로 누를 때 `BeginSeek`, 뗄 때 `EndSeek`로 한 번만 옮긴다. 창은 `WidgetControllerBase`와 `WidgetEditDrag`를 쓰고, 편집 모드 끌기는 끝난 뒤 `DelayedSave`로 저장한다 (Avalonia 12의 Win32 `BeginMoveDrag`는 이동이 끝나기 전에 돌아온다) |
 | 파일 위젯 | 셸 기능은 Core의 `IFileShell`(열기·복사·이동·삭제·클립보드·속성·관련 메뉴)과 `IFileIconSource`(아이콘 픽셀) 뒤에 있고 UI 스레드에서만 부른다 (클립보드 소유 창이 스레드에 묶임). `FileWidgetActions`가 동작과 오류 안내를 맡고 `FileMenuBuilder`가 메뉴를 만든다. 끌어 놓기는 `DoDragDropAsync`, 받기는 `DataTransfer.TryGetFiles()`. 리눅스는 `SupportsFileActions=false`라 폴더 보기·이동·정렬만 된다 |
+| 리눅스 위젯 창 | X11(Wayland 세션에서는 XWayland). 창이 보일 때마다 `_NET_WM_STATE`에 BELOW·STICKY·SKIP_TASKBAR·SKIP_PAGER를 속성으로 덧붙이고 루트로 요청 메시지도 보냄. 클릭 통과는 XShape 입력 영역 비우기. 가려짐은 X11 세션에서만 `_NET_CLIENT_LIST_STACKING`으로 판단. 앱과 별도의 X 연결을 쓰고, 그 연결의 X 오류는 삼킴 (Xlib 기본 처리기는 프로세스를 끝냄). 위젯 자석은 없음 |
 | CPU | `Processor Information\% Processor Utility` (작업 관리자와 같은 값). 없으면 `Processor\% Processor Time` |
 | GPU | `GPU Engine` 성능 카운터를 엔진별로(프로세스 합산) 더한 뒤 최댓값 (작업 관리자 방식). 인스턴스가 수백 개라서 틱마다 카테고리를 한 번만 읽고 이전 샘플과의 차이로 직접 계산. 메모리는 `GPU Adapter Memory`의 전용 사용량이고, 전용 사용량이 거의 없는 내장 GPU는 공유 사용량 |
 | 네트워크 | 기본 게이트웨이가 있는 활성 어댑터(여럿이면 가장 빠른 것)를 주 네트워크로 봄. 네트워크 변경 알림이 오거나 60초가 지나면 다시 고름 |

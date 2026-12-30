@@ -391,10 +391,31 @@ WPF와 일부러 다르게 한 점
 - 테스트 (Windows): Core 241, Platform.Windows 127, Platform.Linux 134, App 505
 
 ### Phase 4. 리눅스 위젯 창 (바탕화면 고정·클릭 통과)
-- [ ] X11: 창 타입 DESKTOP 또는 BELOW + sticky + skip taskbar/pager, XShape로 입력 영역 비우기(편집 모드에서는 되돌림)
-- [ ] Wayland: layer-shell 지원 컴포지터면 background/bottom 레이어 + anchor/margin으로 위치 저장. 미지원(GNOME)이면 일반 창 + 설정 창에 안내
-- [ ] 가려짐 감지: X11만, 아니면 끔
+- [ ] X11: 창 타입 DESKTOP 또는 BELOW + sticky + skip taskbar/pager, XShape로 입력 영역 비우기(편집 모드에서는 되돌림) — 코드 완료(BELOW 방식), VM 미검증
+- [ ] Wayland: ~~layer-shell~~ → XWayland로 X11 방식을 그대로 쓴다. Avalonia의 Wayland 백엔드는 12.1에서 실험 단계이고 layer-shell을 붙일 길이 없어서, Avalonia가 길을 열 때까지 미룬다. GNOME 안내도 그때 — VM 미검증
+- [ ] 가려짐 감지: X11만, 아니면 끔 — 코드 완료, VM 미검증
 - [ ] 완료 조건: KDE Plasma(X11, Wayland 둘 다)에서 위젯이 창 아래·바탕화면 위에 고정, 클릭 통과, 편집 모드에서 이동·크기 조절, 재시작 후 위치 유지
+
+
+설계: [Phase 4 설계](superpowers/specs/2026-12-30-phase4-linux-widget-windows-design.md), 계획: [Phase 4 계획](superpowers/plans/2026-12-30-phase4-linux-widget-windows.md)
+
+**Phase 4 코드 완료 (2026-12-30, VM 확인 전)**
+- `MoniMS.Platform.Linux/Desktop/`: `X11WidgetWindowPlatform`(위젯 창), `IX11Display`(좁은 X11 호출), `X11Display`(libX11·libXext, 새 패키지 없음). `NullWidgetWindowPlatform`은 지웠다
+- 창이 보일 때마다 `_NET_WM_STATE`에 BELOW·STICKY·SKIP_TASKBAR·SKIP_PAGER를 속성으로 덧붙이고, 루트로 같은 요청 메시지도 보낸다 (창 관리자가 관리하기 전·후 모두 대비). 창 종류는 Avalonia가 정한 값 그대로
+- 클릭 통과는 XShape 입력 영역 비우기/되돌리기. 창별 상태를 기억해 다시 보일 때 적용
+- 가려짐 감지는 `XDG_SESSION_TYPE=x11`일 때만: `_NET_CLIENT_LIST_STACKING`에서 위젯 위의 창 하나가 통째로 덮으면 가려짐 (최소화·다른 데스크톱 창 제외)
+- X 오류 처리: Xlib 기본 처리기는 오류가 나면 프로세스를 끝낸다. WSL에서 테스트가 가짜 창 번호로 부르자 실제로 테스트 프로세스가 죽었다. 우리 처리기를 앞에 끼워 우리 연결의 오류만 삼키고 나머지는 원래 처리기(Avalonia)로 넘긴다
+- X11을 못 쓰면(라이브러리 없음, 디스플레이 없음) 경고 한 번 남기고 위젯은 일반 창으로 둔다
+- 테스트: Windows Core 241, Platform.Windows 127, Platform.Linux 150, App 505. WSL2(`b2930a8`) 새 앱 빌드 경고 0개, Core 241, Linux 150(진짜 X 서버로 네 번), App 505
+
+**미검증 (VM에서 볼 것, X11·Wayland 세션 각각)**
+- 위젯이 창 아래·바탕화면 위에 있고, 작업 표시줄·창 전환기에 없고, 모든 데스크톱에 보이는지
+- 정보·사진 위젯 클릭 통과, 편집 모드에서 잡히는지, 이동·크기 조절, 다시 켠 뒤 위치 유지 (`PositionChanged`가 X11에서 오는지)
+- 투명 배경, X11 세션에서 가려지면 GIF가 멈추는지
+- KWin이 XWayland 창에서도 BELOW와 입력 영역 비우기를 지키는지. 안 되면 창 종류 `_NET_WM_WINDOW_TYPE_DESKTOP`을 시험한다
+- 한글 글꼴(Phase 3에서 넘김), 리눅스 트레이
+
+**VM 준비 상태:** VMware의 `Kubuntu-MoniMS`(Kubuntu 26.04.1, 메모리 8 GB, CPU 4개)는 설치되어 있고 일시 중지해 두었다. VMware가 프로그램이 보낸 키 입력을 받지 않아 SSH는 아직 없다. 사용자가 할 일: VM 터미널에서 `sudo apt install -y openssh-server`와 `hostname -I`, Windows PowerShell에서 `~/.ssh/monims_vm.pub`를 VM의 `~/.ssh/authorized_keys`에 등록 (명령은 2026-12-30 대화에 있다)
 
 ### Phase 5. 리눅스 바탕화면 기능
 - [ ] 배경화면: GNOME, KDE, XFCE 구현 + 감지 (`XDG_CURRENT_DESKTOP`). 모르는 데스크톱은 기능 숨김
