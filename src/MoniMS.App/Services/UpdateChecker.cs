@@ -23,18 +23,13 @@ public sealed class UpdateChecker(
     {
         for (var attempt = 0; attempt < Delays.Count; attempt++)
         {
+            string? version;
             try
             {
                 await _delay(Delays[attempt], cancellation);
-                var version = await check(cancellation);
+                version = await check(cancellation);
                 // 확인을 기다리는 동안 앱이 끝나기 시작했으면 알림을 띄우지 않는다 (아래 조용한 취소로 간다)
                 cancellation.ThrowIfCancellationRequested();
-                if (version is not null)
-                {
-                    notifier.Notify(Localizer.Instance["Notify.Update.Title"],
-                        Localizer.Instance.Format("Notify.Update", version));
-                }
-                return;
             }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             {
@@ -46,7 +41,23 @@ public sealed class UpdateChecker(
                     logger.LogWarning(ex, "Background update check failed");
                 else
                     logger.LogInformation("Background update check failed, retrying later: {Message}", ex.Message);
+                continue;
             }
+
+            // 확인은 끝났다. 알림을 못 띄워도 다시 확인하지 않는다 (다시 확인하면 알림이 두 번 갈 수 있다)
+            if (version is not null)
+            {
+                try
+                {
+                    notifier.Notify(Localizer.Instance["Notify.Update.Title"],
+                        Localizer.Instance.Format("Notify.Update", version));
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Showing the update notification failed");
+                }
+            }
+            return;
         }
     }
 }

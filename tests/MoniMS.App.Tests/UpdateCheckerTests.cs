@@ -46,6 +46,26 @@ public sealed class UpdateCheckerTests
     }
 
     [Fact]
+    public async Task Failed_notification_does_not_check_again()
+    {
+        // 알림을 못 띄운 것은 확인 실패가 아니다: 다시 확인하면 알림이 두 번 갈 수 있다
+        var calls = 0;
+        var checker = new UpdateChecker(_ => { calls++; return Task.FromResult<string?>("1.2.3"); },
+            new ThrowingNotifier(), NullLogger<UpdateChecker>.Instance, Delay);
+
+        await checker.RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, calls);
+        Assert.Equal([TimeSpan.FromSeconds(15)], _waited);
+    }
+
+    private sealed class ThrowingNotifier : INotifier
+    {
+        public void Notify(string title, string message, bool warning = false) =>
+            throw new InvalidOperationException("tray is gone");
+    }
+
+    [Fact]
     public async Task Notifies_once_when_an_update_is_found()
     {
         var calls = 0;
