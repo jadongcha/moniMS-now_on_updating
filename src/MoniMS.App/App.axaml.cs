@@ -95,8 +95,15 @@ public partial class App : Application
             windows.ShowManager();
     }
 
-    private void Stop(CancellationTokenSource stopping)
+    /// <summary>종료 정리를 이미 했는지. Exit가 두 번 와도(리눅스) 한 번만 정리한다.</summary>
+    private bool _stopped;
+
+    /// <summary>앱이 끝날 때 한 번만 정리한다 (테스트용 internal).</summary>
+    internal void Stop(CancellationTokenSource stopping)
     {
+        if (_stopped)
+            return;
+        _stopped = true;
         _logger?.LogInformation("MoniMS stopped");
         // 백그라운드 작업을 멈추고, 아이콘이 트레이에 남지 않도록 서비스보다 먼저 지운다
         stopping.Cancel();
