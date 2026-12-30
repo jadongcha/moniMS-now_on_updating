@@ -15,7 +15,7 @@ Write upcoming changes under **[Unreleased]**; `release.ps1` moves them into the
 - MoniMS is rebuilt on a new cross-platform UI, the first step toward Linux support. Widgets, presets and settings work as before, and your settings, presets and pictures are kept when you update.
 - MoniMS now needs only the .NET 10 Runtime instead of the .NET 10 Desktop Runtime. If it is missing, the setup installs it for you.
 - The tray menu always uses the light style.
-- PNG and BMP pictures larger than 100 megapixels can't be opened in the image widget.
+- PNG, BMP and animated GIF pictures larger than 100 megapixels can't be opened in the image widget.
 
 ### Fixed
 - In the file widget, paste, New folder and drag and drop now work in an empty folder.

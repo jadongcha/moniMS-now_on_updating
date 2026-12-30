@@ -381,6 +381,30 @@ public sealed class ImageLoaderTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Animated_gif_over_the_pixel_cap_is_refused()
+    {
+        // GIF는 합성용 캔버스를 논리 화면 크기 그대로 만들어서, 화면이 아주 크면 메모리를 잡기 전에 거절한다
+        var loader = new ImageLoader(_fallback, _log) { MaxDecodePixels = 15 };
+        var path = _images.Gif(4, 4, new GifFrame(0, 0, 4, 4, 0), new GifFrame(0, 0, 1, 1, 1));
+
+        Assert.Null(loader.Load(path));
+        Assert.Equal(1, _log.Warnings);
+        Assert.Contains("image too large (4x4)", _log.Entries.Single().Message, StringComparison.Ordinal);
+    }
+
+    [AvaloniaFact]
+    public void Animated_gif_at_the_pixel_cap_loads()
+    {
+        var loader = new ImageLoader(_fallback, _log) { MaxDecodePixels = 16 };
+        var path = _images.Gif(4, 4, new GifFrame(0, 0, 4, 4, 0), new GifFrame(0, 0, 1, 1, 1));
+
+        using var image = loader.Load(path);
+
+        Assert.NotNull(image);
+        Assert.Equal(2, image.Frames.Count);
+    }
+
+    [AvaloniaFact]
     public void Png_under_the_cap_loads()
     {
         var loader = new ImageLoader(_fallback, _log) { MaxDecodePixels = 1_000_000 };

@@ -73,7 +73,7 @@ public sealed class ImageLoader(IFallbackImageDecoder fallback, ILogger<ImageLoa
             using var data = SKData.CreateCopy(bytes);
             using var codec = SKCodec.Create(data);
             if (codec is not null && codec.FrameCount > 1)
-                return LoadAnimation(codec) ?? Fail<LoadedImage>(path, "damaged file");
+                return LoadAnimation(codec, out var animationFailure) ?? Fail<LoadedImage>(path, animationFailure);
             var failure = "unsupported or damaged file";
             var still = codec is null ? FromFallback(bytes, MaxSide) : DecodeStill(codec, MaxSide, out failure);
             return still is null ? Fail<LoadedImage>(path, failure) : new LoadedImage([still], [TimeSpan.Zero]);
@@ -281,15 +281,23 @@ public sealed class ImageLoader(IFallbackImageDecoder fallback, ILogger<ImageLoa
     /// <summary>
     /// 여러 프레임 이미지(GIF). 프레임마다 FrameInfo.RequiredFrame(그 위에 그려야 하는 앞 프레임)의 합성 결과를 복사하고
     /// 그 위에 그린다. 위치·투명색·disposal은 SkiaSharp가 처리한다. 뒤 프레임이 RequiredFrame으로 가리키는 프레임의
-    /// 전체 크기 캔버스만 보관하고 나머지는 바로 버린다. 프레임이 깨지면 그 앞까지만 쓴다. 하나도 없으면 null.
+    /// 전체 크기 캔버스만 보관하고 나머지는 바로 버린다. 프레임이 깨지면 그 앞까지만 쓴다. 하나도 없으면 null이고
+    /// failure에 로그에 남길 사유가 들어간다.
     /// </summary>
-    private static LoadedImage? LoadAnimation(SKCodec codec)
+    private LoadedImage? LoadAnimation(SKCodec codec, out string failure)
     {
+        failure = "damaged file";
         var (w, h) = (codec.Info.Width, codec.Info.Height);
         var infos = codec.FrameInfo;
         var count = Math.Min(infos.Length, MaxFrames);
         if (w <= 0 || h <= 0 || count == 0)
             return null;
+        // 합성용 캔버스는 논리 화면 크기 그대로라(GIF는 최대 65535x65535) 너무 크면 메모리를 잡기 전에 거절한다
+        if ((long)w * h > MaxDecodePixels)
+        {
+            failure = $"image too large ({w}x{h})";
+            return null;
+        }
 
         var scale = Math.Min(1.0, Math.Min(
             Math.Sqrt(AnimationBudgetBytes / ((double)w * h * 4 * count)),
